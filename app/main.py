@@ -6,8 +6,7 @@ from pathlib import Path
 from typing import Literal
 from fastapi.responses import FileResponse
 
-from database import get_connection
-
+from .database import get_connection
 
 app = FastAPI(
     title="SookhtYar API",
@@ -32,6 +31,63 @@ def initialize_database():
                 priority TEXT NOT NULL DEFAULT 'عادی',
                 status TEXT NOT NULL DEFAULT 'NEW',
                 created_at TEXT NOT NULL
+            )
+        """)
+
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS fault_status_history (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                fault_id INTEGER NOT NULL,
+                old_status TEXT,
+                new_status TEXT NOT NULL,
+                changed_at TEXT NOT NULL,
+                FOREIGN KEY (fault_id)
+                    REFERENCES fault_reports(id)
+                    ON DELETE CASCADE
+            )
+        """)
+
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS technicians (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                full_name TEXT NOT NULL,
+                phone TEXT,
+                specialty TEXT,
+                is_active INTEGER NOT NULL DEFAULT 1
+            )
+        """)
+
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS fault_assignments (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                fault_id INTEGER NOT NULL,
+                technician_id INTEGER NOT NULL,
+                assigned_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                ended_at TEXT,
+                notes TEXT,
+                FOREIGN KEY (fault_id)
+                    REFERENCES fault_reports(id)
+                    ON DELETE CASCADE,
+                FOREIGN KEY (technician_id)
+                    REFERENCES technicians(id)
+                    ON DELETE RESTRICT
+            )
+        """)
+
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS repair_actions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                fault_id INTEGER NOT NULL,
+                technician_id INTEGER NOT NULL,
+                action_description TEXT NOT NULL,
+                performed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                notes TEXT,
+                FOREIGN KEY (fault_id)
+                    REFERENCES fault_reports(id)
+                    ON DELETE CASCADE,
+                FOREIGN KEY (technician_id)
+                    REFERENCES technicians(id)
+                    ON DELETE RESTRICT
             )
         """)
 
@@ -71,6 +127,53 @@ class FaultReport(BaseModel):
 class FaultStatusUpdate(BaseModel):
     status: Literal["NEW", "IN_PROGRESS", "COMPLETED"]
 
+# مدل اطلاعات تعمیرکار
+class TechnicianCreate(BaseModel):
+    full_name: str = Field(min_length=2)
+    phone: str | None = None
+    specialty: str | None = None
+
+# مدل ویرایش تعمیرکار
+class TechnicianUpdate(BaseModel):
+    full_name: str = Field(min_length=2)
+    phone: str | None = None
+    specialty: str | None = None
+
+# مدل تخصیص تعمیرکار به درخواست خرابی
+class FaultAssignmentCreate(BaseModel):
+    technician_id: int
+    notes: str | None = None
+
+
+# مدل ثبت اقدام تعمیراتی
+class RepairActionCreate(BaseModel):
+    technician_id: int
+    action_description: str = Field(min_length=5)
+    notes: str | None = None
+
+# مدل ثبت جایگاه جدید
+class StationCreate(BaseModel):
+    station_id: str = Field(min_length=1)
+    station_name: str = Field(min_length=2)
+    city_or_district: str | None = None
+    county: str | None = None
+    address_or_location_code: str | None = None
+    fuel_types: str | None = None
+    phone: str | None = None
+    verification_status: str | None = None
+    source: str | None = None
+
+
+# مدل ویرایش اطلاعات جایگاه
+class StationUpdate(BaseModel):
+    station_name: str = Field(min_length=2)
+    city_or_district: str | None = None
+    county: str | None = None
+    address_or_location_code: str | None = None
+    fuel_types: str | None = None
+    phone: str | None = None
+    verification_status: str | None = None
+    source: str | None = None
 
 # صفحه اصلی سامانه
 @app.get("/")
@@ -186,12 +289,85 @@ def get_faults():
         connection.close()
 
 
-# تغییر وضعیت درخواست خرابی
+
+# تغییر وضعیت درخواست خرابی و ثبت تاریخچه
 @app.patch("/faults/{fault_id}/status")
 def update_fault_status(
     fault_id: int,
     update: FaultStatusUpdate
 ):
+    connection = get_connection()
+
+    try:
+        fault = connection.execute(
+            "SELECT id, status FROM fault_reports WHERE id = ?",
+            (fault_id,)
+        ).fetchone()
+
+        if fault is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Fault report not found"
+            )
+
+        old_status = fault["status"]
+        new_status = update.status
+
+        if old_status == new_status:
+            raise HTTPException(
+                status_code=400,
+                detail="Fault report already has this status"
+            )
+        
+        if old_status == "COMPLETED":
+            raise HTTPException(
+                status_code=400,
+                detail="Completed fault reports cannot be changed"
+            )
+
+        connection.execute("""
+            UPDATE fault_reports
+            SET status = ?
+            WHERE id = ?
+        """, (
+            new_status,
+            fault_id
+        ))
+
+        connection.execute("""
+            INSERT INTO fault_status_history (
+                fault_id,
+                old_status,
+                new_status,
+                changed_at
+            )
+            VALUES (?, ?, ?, datetime('now'))
+        """, (
+            fault_id,
+            old_status,
+            new_status
+        ))
+
+        connection.commit()
+
+        return {
+            "message": "Fault status updated successfully",
+            "fault_id": fault_id,
+            "old_status": old_status,
+            "new_status": new_status
+        }
+
+    except Exception:
+        connection.rollback()
+        raise
+
+    finally:
+        connection.close()
+
+
+# دریافت تاریخچه تغییر وضعیت یک درخواست خرابی
+@app.get("/faults/{fault_id}/history")
+def get_fault_history(fault_id: int):
     connection = get_connection()
 
     try:
@@ -206,21 +382,631 @@ def update_fault_status(
                 detail="Fault report not found"
             )
 
-        connection.execute("""
-            UPDATE fault_reports
-            SET status = ?
-            WHERE id = ?
+        history = connection.execute("""
+            SELECT
+                id,
+                fault_id,
+                old_status,
+                new_status,
+                changed_at
+            FROM fault_status_history
+            WHERE fault_id = ?
+            ORDER BY id ASC
+        """, (fault_id,)).fetchall()
+
+        return {
+            "fault_id": fault_id,
+            "history": [dict(row) for row in history]
+        }
+
+    finally:
+        connection.close()
+
+# ثبت تعمیرکار جدید
+@app.post("/technicians")
+def create_technician(technician: TechnicianCreate):
+    connection = get_connection()
+
+    try:
+        cursor = connection.execute("""
+            INSERT INTO technicians (
+                full_name,
+                phone,
+                specialty
+            )
+            VALUES (?, ?, ?)
         """, (
-            update.status,
-            fault_id
+            technician.full_name.strip(),
+            technician.phone,
+            technician.specialty
         ))
 
         connection.commit()
 
         return {
-            "message": "Fault status updated successfully",
+            "message": "Technician created successfully",
+            "technician_id": cursor.lastrowid
+        }
+
+    except Exception:
+        connection.rollback()
+        raise
+
+    finally:
+        connection.close()
+
+
+# دریافت فهرست تعمیرکاران
+@app.get("/technicians")
+def get_technicians():
+    connection = get_connection()
+
+    try:
+        technicians = connection.execute("""
+            SELECT *
+            FROM technicians
+            ORDER BY id DESC
+        """).fetchall()
+
+        return [dict(row) for row in technicians]
+
+    finally:
+        connection.close()
+
+
+# دریافت اطلاعات یک تعمیرکار
+@app.get("/technicians/{technician_id}")
+def get_technician(technician_id: int):
+    connection = get_connection()
+
+    try:
+        technician = connection.execute("""
+            SELECT *
+            FROM technicians
+            WHERE id = ?
+        """, (technician_id,)).fetchone()
+
+        if technician is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Technician not found"
+            )
+
+        return dict(technician)
+
+    finally:
+        connection.close()
+
+
+# ویرایش اطلاعات تعمیرکار
+@app.put("/technicians/{technician_id}")
+def update_technician(
+    technician_id: int,
+    technician: TechnicianUpdate
+):
+    connection = get_connection()
+
+    try:
+        existing = connection.execute("""
+            SELECT id
+            FROM technicians
+            WHERE id = ?
+        """, (technician_id,)).fetchone()
+
+        if existing is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Technician not found"
+            )
+
+        connection.execute("""
+            UPDATE technicians
+            SET full_name = ?,
+                phone = ?,
+                specialty = ?
+            WHERE id = ?
+        """, (
+            technician.full_name.strip(),
+            technician.phone,
+            technician.specialty,
+            technician_id
+        ))
+
+        connection.commit()
+
+        return {
+            "message": "Technician updated successfully",
+            "technician_id": technician_id
+        }
+
+    except Exception:
+        connection.rollback()
+        raise
+
+    finally:
+        connection.close()
+
+
+# غیرفعال کردن تعمیرکار
+@app.patch("/technicians/{technician_id}/deactivate")
+def deactivate_technician(technician_id: int):
+    connection = get_connection()
+
+    try:
+        technician = connection.execute("""
+            SELECT id, is_active
+            FROM technicians
+            WHERE id = ?
+        """, (technician_id,)).fetchone()
+
+        if technician is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Technician not found"
+            )
+
+        if technician["is_active"] == 0:
+            raise HTTPException(
+                status_code=400,
+                detail="Technician is already inactive"
+            )
+
+        connection.execute("""
+            UPDATE technicians
+            SET is_active = 0
+            WHERE id = ?
+        """, (technician_id,))
+
+        connection.commit()
+
+        return {
+            "message": "Technician deactivated successfully",
+            "technician_id": technician_id
+        }
+
+    except Exception:
+        connection.rollback()
+        raise
+
+    finally:
+        connection.close()
+        # تخصیص تعمیرکار به درخواست خرابی
+@app.post("/faults/{fault_id}/assign")
+def assign_technician(
+    fault_id: int,
+    assignment: FaultAssignmentCreate
+):
+    connection = get_connection()
+
+    try:
+        # بررسی وجود درخواست خرابی
+        fault = connection.execute("""
+            SELECT id, status
+            FROM fault_reports
+            WHERE id = ?
+        """, (fault_id,)).fetchone()
+
+        if fault is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Fault report not found"
+            )
+
+        if fault["status"] == "COMPLETED":
+            raise HTTPException(
+                status_code=400,
+                detail="Completed fault reports cannot be assigned"
+            )
+
+        # بررسی وجود و فعال بودن تعمیرکار
+        technician = connection.execute("""
+            SELECT id, is_active
+            FROM technicians
+            WHERE id = ?
+        """, (assignment.technician_id,)).fetchone()
+
+        if technician is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Technician not found"
+            )
+
+        if technician["is_active"] == 0:
+            raise HTTPException(
+                status_code=400,
+                detail="Inactive technicians cannot be assigned"
+            )
+
+        # بررسی مسئول فعلی درخواست
+        current_assignment = connection.execute("""
+            SELECT id, technician_id
+            FROM fault_assignments
+            WHERE fault_id = ?
+              AND ended_at IS NULL
+        """, (fault_id,)).fetchone()
+
+        if current_assignment is not None:
+            if current_assignment["technician_id"] == assignment.technician_id:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Technician is already assigned to this fault"
+                )
+
+            # پایان دادن به تخصیص قبلی
+            connection.execute("""
+                UPDATE fault_assignments
+                SET ended_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+            """, (current_assignment["id"],))
+
+        # ثبت تخصیص جدید
+        cursor = connection.execute("""
+            INSERT INTO fault_assignments (
+                fault_id,
+                technician_id,
+                notes
+            )
+            VALUES (?, ?, ?)
+        """, (
+            fault_id,
+            assignment.technician_id,
+            assignment.notes
+        ))
+
+        connection.commit()
+
+        return {
+            "message": "Technician assigned successfully",
+            "assignment_id": cursor.lastrowid,
             "fault_id": fault_id,
-            "status": update.status
+            "technician_id": assignment.technician_id
+        }
+
+    except Exception:
+        connection.rollback()
+        raise
+
+    finally:
+        connection.close()
+
+
+# مشاهده سوابق تخصیص تعمیرکاران به یک درخواست
+@app.get("/faults/{fault_id}/assignments")
+def get_fault_assignments(fault_id: int):
+    connection = get_connection()
+
+    try:
+        fault = connection.execute("""
+            SELECT id
+            FROM fault_reports
+            WHERE id = ?
+        """, (fault_id,)).fetchone()
+
+        if fault is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Fault report not found"
+            )
+
+        assignments = connection.execute("""
+            SELECT
+                fa.id,
+                fa.fault_id,
+                fa.technician_id,
+                t.full_name AS technician_name,
+                t.phone AS technician_phone,
+                t.specialty,
+                fa.assigned_at,
+                fa.ended_at,
+                fa.notes
+            FROM fault_assignments AS fa
+            JOIN technicians AS t
+                ON fa.technician_id = t.id
+            WHERE fa.fault_id = ?
+            ORDER BY fa.id DESC
+        """, (fault_id,)).fetchall()
+
+        return [dict(row) for row in assignments]
+
+    finally:
+        connection.close()
+
+
+# ثبت اقدام تعمیراتی برای درخواست خرابی
+@app.post("/faults/{fault_id}/actions")
+def create_repair_action(
+    fault_id: int,
+    action: RepairActionCreate
+):
+    connection = get_connection()
+
+    try:
+        # بررسی وجود درخواست خرابی
+        fault = connection.execute("""
+            SELECT id, status
+            FROM fault_reports
+            WHERE id = ?
+        """, (fault_id,)).fetchone()
+
+        if fault is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Fault report not found"
+            )
+
+        if fault["status"] == "COMPLETED":
+            raise HTTPException(
+                status_code=400,
+                detail="Completed fault reports cannot receive new actions"
+            )
+
+        # بررسی اینکه تعمیرکار مسئول فعلی این درخواست باشد
+        assignment = connection.execute("""
+            SELECT id
+            FROM fault_assignments
+            WHERE fault_id = ?
+              AND technician_id = ?
+              AND ended_at IS NULL
+        """, (
+            fault_id,
+            action.technician_id
+        )).fetchone()
+
+        if assignment is None:
+            raise HTTPException(
+                status_code=400,
+                detail="Technician is not currently assigned to this fault"
+            )
+
+        # ثبت اقدام تعمیراتی
+        cursor = connection.execute("""
+            INSERT INTO repair_actions (
+                fault_id,
+                technician_id,
+                action_description,
+                notes
+            )
+            VALUES (?, ?, ?, ?)
+        """, (
+            fault_id,
+            action.technician_id,
+            action.action_description.strip(),
+            action.notes
+        ))
+
+        connection.commit()
+
+        return {
+            "message": "Repair action recorded successfully",
+            "action_id": cursor.lastrowid,
+            "fault_id": fault_id,
+            "technician_id": action.technician_id
+        }
+
+    except Exception:
+        connection.rollback()
+        raise
+
+    finally:
+        connection.close()
+
+
+# مشاهده اقدامات تعمیراتی یک درخواست
+@app.get("/faults/{fault_id}/actions")
+def get_repair_actions(fault_id: int):
+    connection = get_connection()
+
+    try:
+        fault = connection.execute("""
+            SELECT id
+            FROM fault_reports
+            WHERE id = ?
+        """, (fault_id,)).fetchone()
+
+        if fault is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Fault report not found"
+            )
+
+        actions = connection.execute("""
+            SELECT
+                ra.id,
+                ra.fault_id,
+                ra.technician_id,
+                t.full_name AS technician_name,
+                ra.action_description,
+                ra.performed_at,
+                ra.notes
+            FROM repair_actions AS ra
+            JOIN technicians AS t
+                ON ra.technician_id = t.id
+            WHERE ra.fault_id = ?
+            ORDER BY ra.id DESC
+        """, (fault_id,)).fetchall()
+
+        return [dict(row) for row in actions]
+
+    finally:
+        connection.close()
+        # ثبت جایگاه جدید
+@app.post("/stations", status_code=201)
+def create_station(station: StationCreate):
+    connection = get_connection()
+
+    try:
+        # بررسی تکراری نبودن شناسه جایگاه
+        existing = connection.execute("""
+            SELECT id
+            FROM stations
+            WHERE station_id = ?
+        """, (station.station_id,)).fetchone()
+
+        if existing is not None:
+            raise HTTPException(
+                status_code=400,
+                detail="Station ID already exists"
+            )
+
+        cursor = connection.execute("""
+            INSERT INTO stations (
+                station_id,
+                station_name,
+                city_or_district,
+                county,
+                address_or_location_code,
+                fuel_types,
+                phone,
+                verification_status,
+                source
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (
+            station.station_id,
+            station.station_name.strip(),
+            station.city_or_district,
+            station.county,
+            station.address_or_location_code,
+            station.fuel_types,
+            station.phone,
+            station.verification_status,
+            station.source
+        ))
+
+        connection.commit()
+
+        return {
+            "message": "Station created successfully",
+            "id": cursor.lastrowid,
+            "station_id": station.station_id
+        }
+
+    finally:
+        connection.close()
+
+
+# مشاهده جزئیات یک جایگاه
+@app.get("/stations/{station_id}")
+def get_station(station_id: str):
+    connection = get_connection()
+
+    try:
+        station = connection.execute("""
+            SELECT *
+            FROM stations
+            WHERE station_id = ?
+        """, (station_id,)).fetchone()
+
+        if station is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Station not found"
+            )
+
+        return dict(station)
+
+    finally:
+        connection.close()
+
+
+# ویرایش اطلاعات جایگاه
+@app.put("/stations/{station_id}")
+def update_station(
+    station_id: str,
+    station: StationUpdate
+):
+    connection = get_connection()
+
+    try:
+        existing = connection.execute("""
+            SELECT id
+            FROM stations
+            WHERE station_id = ?
+        """, (station_id,)).fetchone()
+
+        if existing is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Station not found"
+            )
+
+        connection.execute("""
+            UPDATE stations
+            SET
+                station_name = ?,
+                city_or_district = ?,
+                county = ?,
+                address_or_location_code = ?,
+                fuel_types = ?,
+                phone = ?,
+                verification_status = ?,
+                source = ?
+            WHERE station_id = ?
+        """, (
+            station.station_name.strip(),
+            station.city_or_district,
+            station.county,
+            station.address_or_location_code,
+            station.fuel_types,
+            station.phone,
+            station.verification_status,
+            station.source,
+            station_id
+        ))
+
+        connection.commit()
+
+        return {
+            "message": "Station updated successfully",
+            "station_id": station_id
+        }
+
+    finally:
+        connection.close()
+
+
+# حذف امن جایگاه
+@app.delete("/stations/{station_id}")
+def delete_station(station_id: str):
+    connection = get_connection()
+
+    try:
+        station = connection.execute("""
+            SELECT id
+            FROM stations
+            WHERE station_id = ?
+        """, (station_id,)).fetchone()
+
+        if station is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Station not found"
+            )
+
+        # بررسی وجود درخواست خرابی برای این جایگاه
+        fault = connection.execute("""
+            SELECT id
+            FROM fault_reports
+            WHERE station_id = ?
+            LIMIT 1
+        """, (station_id,)).fetchone()
+
+        if fault is not None:
+            raise HTTPException(
+                status_code=400,
+                detail="Station cannot be deleted because it has fault reports"
+            )
+
+        connection.execute("""
+            DELETE FROM stations
+            WHERE station_id = ?
+        """, (station_id,))
+
+        connection.commit()
+
+        return {
+            "message": "Station deleted successfully",
+            "station_id": station_id
         }
 
     finally:

@@ -659,12 +659,27 @@ tr:hover td { background: #fffdf3; }
       </div>
 
       <div class="form-group">
+        <label>محل دقیق خرابی</label>
+        <input
+          id="affectedArea"
+          placeholder="مثلاً نازل شماره ۲ یا اتاقک کمپرسور"
+        >
+      </div>
+
+      <div class="form-group">
         <label>اولویت خرابی</label>
         <select id="priority" required>
           <option value="فوری">فوری</option>
           <option value="متوسط">متوسط</option>
           <option value="عادی">عادی</option>
         </select>
+      </div>
+
+            <div class="form-group">
+        <label>
+          <input type="checkbox" id="isSafetyRisk">
+          آیا خرابی دارای ریسک ایمنی است؟
+        </label>
       </div>
 
       <div class="form-group">
@@ -683,6 +698,20 @@ tr:hover td { background: #fffdf3; }
       </div>
 
     </form>
+  </div>
+</div>
+
+<div class="modal" id="historyModal">
+  <div class="modal-content">
+    <h3>تاریخچه تغییر وضعیت</h3>
+
+    <div id="historyContent">
+      در حال دریافت تاریخچه...
+    </div>
+
+    <button class="action" onclick="closeHistoryModal()">
+      بستن
+    </button>
   </div>
 </div>
 
@@ -862,12 +891,19 @@ function render() {
             }">${escapeHTML(r.status)}</span>
           </td>
           <td>${escapeHTML(r.worker)}</td>
-          <td>
+                    <td>
             <button
               class="action"
               id="status-button-${r.id}"
-              onclick="changeStatus(${r.id})">
+              onclick="changeStatus(${r.id})"
+              ${r.statusCode === "COMPLETED" ? "disabled" : ""}>
               تغییر وضعیت
+            </button>
+
+            <button
+              class="action"
+              onclick="showHistory(${r.id})">
+              تاریخچه
             </button>
           </td>
         </tr>
@@ -923,7 +959,13 @@ async function changeStatus(id) {
     return;
   }
 
-  const nextStatus = states[(currentIndex + 1) % states.length];
+  // جلوگیری از تغییر وضعیت درخواست تکمیل‌شده
+  if (request.statusCode === "COMPLETED") {
+    alert("این درخواست قبلاً تکمیل شده است.");
+    return;
+  }
+
+  const nextStatus = states[currentIndex + 1];
 
   const button = document.getElementById(`status-button-${id}`);
 
@@ -971,6 +1013,65 @@ function closeModal() {
   document.getElementById("modal").classList.remove("show");
 }
 
+
+// دریافت و نمایش تاریخچه تغییر وضعیت
+async function showHistory(id) {
+  const modal = document.getElementById("historyModal");
+  const content = document.getElementById("historyContent");
+
+  modal.classList.add("show");
+  content.textContent = "در حال دریافت تاریخچه...";
+
+  try {
+    const response = await fetch(
+      `${API_URL}/faults/${id}/history`
+    );
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+
+    const data = await response.json();
+
+    if (data.history.length === 0) {
+      content.textContent = "هنوز تغییری برای این درخواست ثبت نشده است.";
+      return;
+    }
+
+    const statusNames = {
+      NEW: "جدید",
+      IN_PROGRESS: "در حال بررسی",
+      COMPLETED: "تکمیل شده"
+    };
+
+    content.innerHTML = `
+      <div class="history-list">
+        ${data.history.map(item => `
+          <div class="history-item">
+            <p>
+              ${escapeHTML(statusNames[item.old_status] || "شروع")}
+              ←
+              ${escapeHTML(statusNames[item.new_status] || item.new_status)}
+            </p>
+            <small>
+              ${escapeHTML(item.changed_at)}
+            </small>
+          </div>
+        `).join("")}
+      </div>
+    `;
+
+  } catch (error) {
+    console.error("History loading error:", error);
+    content.textContent = "دریافت تاریخچه ناموفق بود.";
+  }
+}
+
+// بستن پنجره تاریخچه
+function closeHistoryModal() {
+  document.getElementById("historyModal").classList.remove("show");
+}
+
 // ثبت درخواست جدید
 document.getElementById("requestForm").addEventListener(
   "submit",
@@ -979,6 +1080,7 @@ document.getElementById("requestForm").addEventListener(
 
     const stationId = document.getElementById("station").value;
     const equipment = document.getElementById("equipment").value.trim();
+    const affectedArea = document.getElementById("affectedArea").value.trim();
     const priority = document.getElementById("priority").value;
     const description = document.getElementById("description").value.trim();
 
@@ -1013,8 +1115,8 @@ document.getElementById("requestForm").addEventListener(
           equipment_type: equipment,
           description: description,
           priority: priority,
-          affected_area: "",
-          is_safety_risk: priority === "فوری"
+          affected_area: affectedArea,
+          is_safety_risk: document.getElementById("isSafetyRisk").checked
         })
       });
 
@@ -1062,4 +1164,3 @@ loadFaults();
 
 </body>
 </html>
-// translateStatus
