@@ -33,6 +33,7 @@ def initialize_database():
                 affected_area TEXT,
                 is_safety_risk INTEGER NOT NULL DEFAULT 0,
                 priority TEXT NOT NULL DEFAULT 'عادی',
+                priority_reason TEXT,
                 status TEXT NOT NULL DEFAULT 'NEW',
                 created_at TEXT NOT NULL
             )
@@ -108,6 +109,12 @@ def initialize_database():
                 ADD COLUMN priority TEXT NOT NULL DEFAULT 'عادی'
             """)
 
+        if "priority_reason" not in columns:
+            connection.execute("""
+                ALTER TABLE fault_reports
+                ADD COLUMN priority_reason TEXT
+            """)
+
         connection.commit()
 
     finally:
@@ -121,49 +128,46 @@ initialize_database()
 # مدل‌های اطلاعاتی
 # =========================================================
 
-# مدل اطلاعات درخواست خرابی
 class FaultReport(BaseModel):
     station_id: str
     equipment_type: str
     description: str = Field(min_length=5)
-    priority: Literal["فوری", "متوسط", "عادی"] = "عادی"
+
+    # این فیلد برای سازگاری با فرم قبلی حفظ شده است.
+    # اولویت نهایی توسط بک‌اند محاسبه می‌شود.
+    priority: Literal["فوری", "متوسط", "عادی"] | None = None
+
     affected_area: str = ""
     is_safety_risk: bool = False
 
 
-# مدل تغییر وضعیت درخواست
 class FaultStatusUpdate(BaseModel):
     status: Literal["NEW", "IN_PROGRESS", "COMPLETED"]
 
 
-# مدل اطلاعات تعمیرکار
 class TechnicianCreate(BaseModel):
     full_name: str = Field(min_length=2)
     phone: str | None = None
     specialty: str | None = None
 
 
-# مدل ویرایش تعمیرکار
 class TechnicianUpdate(BaseModel):
     full_name: str = Field(min_length=2)
     phone: str | None = None
     specialty: str | None = None
 
 
-# مدل تخصیص تعمیرکار به درخواست خرابی
 class FaultAssignmentCreate(BaseModel):
     technician_id: int
     notes: str | None = None
 
 
-# مدل ثبت اقدام تعمیراتی
 class RepairActionCreate(BaseModel):
     technician_id: int
     action_description: str = Field(min_length=5)
     notes: str | None = None
 
 
-# مدل ثبت جایگاه جدید
 class StationCreate(BaseModel):
     station_id: str = Field(min_length=1)
     station_name: str = Field(min_length=2)
@@ -176,7 +180,6 @@ class StationCreate(BaseModel):
     source: str | None = None
 
 
-# مدل ویرایش اطلاعات جایگاه
 class StationUpdate(BaseModel):
     station_name: str = Field(min_length=2)
     city_or_district: str | None = None
@@ -186,6 +189,129 @@ class StationUpdate(BaseModel):
     phone: str | None = None
     verification_status: str | None = None
     source: str | None = None
+
+
+# =========================================================
+# الگوریتم قانون‌محور تعیین اولویت خرابی
+# =========================================================
+
+def normalize_text(value: str) -> str:
+    """
+    یکسان‌سازی برخی حروف عربی و فارسی
+    برای بهتر شدن تشخیص عبارت‌ها.
+    """
+
+    value = value.strip().lower()
+
+    replacements = {
+        "ي": "ی",
+        "ك": "ک",
+        "ۀ": "ه",
+        "ة": "ه",
+        "\u200c": " ",
+    }
+
+    for old, new in replacements.items():
+        value = value.replace(old, new)
+
+    return " ".join(value.split())
+
+
+def determine_fault_priority(report: FaultReport):
+    """
+    تعیین خودکار اولویت خرابی.
+
+    خروجی:
+        priority
+        priority_reason
+    """
+
+    description = normalize_text(report.description)
+    equipment = normalize_text(report.equipment_type)
+
+    text = f"{equipment} {description}"
+
+    # خطرهای ایمنی
+    safety_keywords = [
+        "نشت گاز",
+        "نشتی گاز",
+        "بوی گاز",
+        "آتش سوزی",
+        "حریق",
+        "انفجار",
+        "جرقه",
+        "برق گرفتگی",
+        "اتصال کوتاه",
+        "سیم لخت",
+        "نشت سوخت",
+        "نشتی سوخت",
+        "بوی شدید سوخت",
+    ]
+
+    # اختلال‌های جدی
+    urgent_keywords = [
+        "از کار افتاده",
+        "کاملا از کار افتاده",
+        "قطع کامل",
+        "توقف کامل",
+        "سوخت رسانی متوقف",
+        "سوخت رسانی قطع",
+        "کار نمی کند",
+        "کار نمی‌کند",
+        "خرابی کامل",
+        "توقف فعالیت جایگاه",
+    ]
+
+    # اختلال‌های متوسط
+    medium_keywords = [
+        "اختلال",
+        "عملکرد نامناسب",
+        "کاهش فشار",
+        "کاهش سرعت",
+        "صدای غیرعادی",
+        "خطای دستگاه",
+        "روشن نمی شود",
+        "روشن نمی‌شود",
+        "عملکرد ناقص",
+        "نوسان",
+    ]
+
+    # خطر ایمنی اعلام‌شده توسط گزارش‌دهنده
+    if report.is_safety_risk:
+        return (
+            "فوری",
+            "خطر ایمنی توسط گزارش‌دهنده اعلام شده است."
+        )
+
+    # بررسی عبارت‌های مربوط به خطر ایمنی
+    for keyword in safety_keywords:
+        if keyword in text:
+            return (
+                "فوری",
+                f"نشانه احتمالی خطر ایمنی شناسایی شد: {keyword}"
+            )
+
+    # بررسی اختلال جدی
+    for keyword in urgent_keywords:
+        if keyword in text:
+            return (
+                "فوری",
+                f"نشانه اختلال جدی شناسایی شد: {keyword}"
+            )
+
+    # بررسی اختلال متوسط
+    for keyword in medium_keywords:
+        if keyword in text:
+            return (
+                "متوسط",
+                f"نشانه اختلال عملکردی شناسایی شد: {keyword}"
+            )
+
+    # اولویت پیش‌فرض
+    return (
+        "عادی",
+        "نشانه مشخصی از خطر ایمنی یا اختلال جدی شناسایی نشد."
+    )
 
 
 # =========================================================
@@ -202,7 +328,6 @@ def home():
 # مدیریت جایگاه‌ها
 # =========================================================
 
-# دریافت فهرست جایگاه‌ها
 @app.get("/stations")
 def get_stations():
     connection = get_connection()
@@ -225,7 +350,6 @@ def get_stations():
         connection.close()
 
 
-# ثبت جایگاه جدید
 @app.post("/stations", status_code=201)
 def create_station(station: StationCreate):
     connection = get_connection()
@@ -280,7 +404,6 @@ def create_station(station: StationCreate):
         connection.close()
 
 
-# مشاهده جزئیات یک جایگاه
 @app.get("/stations/{station_id}")
 def get_station(station_id: str):
     connection = get_connection()
@@ -304,7 +427,6 @@ def get_station(station_id: str):
         connection.close()
 
 
-# ویرایش اطلاعات جایگاه
 @app.put("/stations/{station_id}")
 def update_station(
     station_id: str,
@@ -360,7 +482,6 @@ def update_station(
         connection.close()
 
 
-# حذف امن جایگاه
 @app.delete("/stations/{station_id}")
 def delete_station(station_id: str):
     connection = get_connection()
@@ -411,7 +532,6 @@ def delete_station(station_id: str):
 # مدیریت درخواست‌های خرابی
 # =========================================================
 
-# ثبت درخواست خرابی جدید
 @app.post("/faults", status_code=201)
 def create_fault(report: FaultReport):
     connection = get_connection()
@@ -428,6 +548,9 @@ def create_fault(report: FaultReport):
                 detail="Station not found"
             )
 
+        # تعیین خودکار اولویت و دلیل آن
+        priority, priority_reason = determine_fault_priority(report)
+
         created_at = datetime.now().isoformat(timespec="seconds")
 
         cursor = connection.execute("""
@@ -438,17 +561,19 @@ def create_fault(report: FaultReport):
                 affected_area,
                 is_safety_risk,
                 priority,
+                priority_reason,
                 status,
                 created_at
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             report.station_id,
             report.equipment_type,
             report.description,
             report.affected_area,
             int(report.is_safety_risk),
-            report.priority,
+            priority,
+            priority_reason,
             "NEW",
             created_at
         ))
@@ -459,15 +584,19 @@ def create_fault(report: FaultReport):
             "message": "Fault report registered successfully",
             "fault_id": cursor.lastrowid,
             "status": "NEW",
-            "priority": report.priority,
+            "priority": priority,
+            "priority_reason": priority_reason,
             "created_at": created_at
         }
+
+    except Exception:
+        connection.rollback()
+        raise
 
     finally:
         connection.close()
 
 
-# دریافت تمام درخواست‌های خرابی
 @app.get("/faults")
 def get_faults():
     connection = get_connection()
@@ -495,7 +624,6 @@ def get_faults():
         connection.close()
 
 
-# تغییر وضعیت درخواست خرابی و ثبت تاریخچه
 @app.patch("/faults/{fault_id}/status")
 def update_fault_status(
     fault_id: int,
@@ -570,7 +698,6 @@ def update_fault_status(
         connection.close()
 
 
-# دریافت تاریخچه تغییر وضعیت یک درخواست خرابی
 @app.get("/faults/{fault_id}/history")
 def get_fault_history(fault_id: int):
     connection = get_connection()
@@ -612,7 +739,6 @@ def get_fault_history(fault_id: int):
 # مدیریت تعمیرکاران
 # =========================================================
 
-# ثبت تعمیرکار جدید
 @app.post("/technicians")
 def create_technician(technician: TechnicianCreate):
     connection = get_connection()
@@ -646,7 +772,6 @@ def create_technician(technician: TechnicianCreate):
         connection.close()
 
 
-# دریافت فهرست تعمیرکاران
 @app.get("/technicians")
 def get_technicians():
     connection = get_connection()
@@ -664,7 +789,6 @@ def get_technicians():
         connection.close()
 
 
-# دریافت اطلاعات یک تعمیرکار
 @app.get("/technicians/{technician_id}")
 def get_technician(technician_id: int):
     connection = get_connection()
@@ -688,7 +812,6 @@ def get_technician(technician_id: int):
         connection.close()
 
 
-# ویرایش اطلاعات تعمیرکار
 @app.put("/technicians/{technician_id}")
 def update_technician(
     technician_id: int,
@@ -738,7 +861,6 @@ def update_technician(
         connection.close()
 
 
-# غیرفعال کردن تعمیرکار
 @app.patch("/technicians/{technician_id}/deactivate")
 def deactivate_technician(technician_id: int):
     connection = get_connection()
@@ -783,8 +905,6 @@ def deactivate_technician(technician_id: int):
         connection.close()
 
 
-
-# فعال‌سازی مجدد تعمیرکار
 @app.patch("/technicians/{technician_id}/activate")
 def activate_technician(technician_id: int):
     connection = get_connection()
@@ -828,11 +948,11 @@ def activate_technician(technician_id: int):
     finally:
         connection.close()
 
+
 # =========================================================
 # تخصیص تعمیرکار و اقدامات تعمیراتی
 # =========================================================
 
-# تخصیص تعمیرکار به درخواست خرابی
 @app.post("/faults/{fault_id}/assign")
 def assign_technician(
     fault_id: int,
@@ -927,7 +1047,6 @@ def assign_technician(
         connection.close()
 
 
-# مشاهده سوابق تخصیص تعمیرکاران به یک درخواست
 @app.get("/faults/{fault_id}/assignments")
 def get_fault_assignments(fault_id: int):
     connection = get_connection()
@@ -969,7 +1088,6 @@ def get_fault_assignments(fault_id: int):
         connection.close()
 
 
-# ثبت اقدام تعمیراتی برای درخواست خرابی
 @app.post("/faults/{fault_id}/actions")
 def create_repair_action(
     fault_id: int,
@@ -1045,7 +1163,6 @@ def create_repair_action(
         connection.close()
 
 
-# مشاهده اقدامات تعمیراتی یک درخواست
 @app.get("/faults/{fault_id}/actions")
 def get_repair_actions(fault_id: int):
     connection = get_connection()
@@ -1089,7 +1206,6 @@ def get_repair_actions(fault_id: int):
 # گزارش‌ها و آمار عملکرد
 # =========================================================
 
-# گزارش آمار کلی سامانه
 @app.get("/reports/summary")
 def get_reports_summary():
     connection = get_connection()
@@ -1162,7 +1278,6 @@ def get_reports_summary():
         connection.close()
 
 
-# گزارش عملکرد جایگاه‌ها
 @app.get("/reports/stations")
 def get_stations_report():
     connection = get_connection()
@@ -1226,7 +1341,7 @@ def get_stations_report():
     finally:
         connection.close()
 
-# گزارش عملکرد تعمیرکاران
+
 @app.get("/reports/technicians")
 def get_technicians_report():
     connection = get_connection()
@@ -1289,3 +1404,14 @@ def get_technicians_report():
 
     finally:
         connection.close()
+from fastapi.staticfiles import StaticFiles
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+STATIC_DIR = BASE_DIR / "static"
+
+app.mount(
+    "/static",
+    StaticFiles(directory=STATIC_DIR),
+    name="static"
+)

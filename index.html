@@ -1,799 +1,189 @@
-```html
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
+
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>پیشخوان مدیریت خدمات سوخت</title>
-
-<style>
-@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap');
-
-:root {
-  --yellow: #facc15;
-  --black: #171717;
-  --bg: #f4f5f7;
-  --white: #ffffff;
-  --muted: #858585;
-  --border: #e9e9e9;
-  --red: #dc4444;
-  --green: #159968;
-}
-
-* { box-sizing: border-box; }
-
-body {
-  margin: 0;
-  font-family: 'Vazirmatn', sans-serif;
-  background: var(--bg);
-  color: var(--black);
-}
-
-button, input, select { font-family: inherit; }
-
-.layout {
-  display: flex;
-  min-height: 100vh;
-}
-
-.sidebar {
-  width: 250px;
-  background: var(--black);
-  color: white;
-  padding: 25px 17px;
-  position: fixed;
-  right: 0;
-  top: 0;
-  bottom: 0;
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 5px 8px 28px;
-  border-bottom: 1px solid #333;
-}
-
-.logo {
-  background: var(--yellow);
-  color: black;
-  width: 43px;
-  height: 43px;
-  display: grid;
-  place-items: center;
-  border-radius: 12px;
-  font-size: 22px;
-  font-weight: 800;
-}
-
-.brand h2 { font-size: 17px; margin: 0; }
-.brand small { color: #aaa; font-size: 11px; }
-
-.menu-title {
-  color: #888;
-  font-size: 11px;
-  margin: 28px 10px 12px;
-}
-
-.nav-item {
-  padding: 12px;
-  margin: 5px 0;
-  border-radius: 9px;
-  color: #ccc;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 13px;
-  transition: .2s;
-}
-
-.nav-item:hover, .nav-item.active {
-  background: var(--yellow);
-  color: var(--black);
-  font-weight: 700;
-}
-
-.sidebar-bottom {
-  position: absolute;
-  bottom: 22px;
-  right: 17px;
-  left: 17px;
-  padding: 15px;
-  background: #292929;
-  border-radius: 12px;
-  font-size: 12px;
-  color: #ccc;
-}
-
-.main {
-  margin-right: 250px;
-  width: calc(100% - 250px);
-  padding: 27px 32px;
-}
-
-.topbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 30px;
-}
-
-.topbar h1 {
-  font-size: 22px;
-  margin: 0 0 5px;
-}
-
-.topbar p {
-  color: var(--muted);
-  font-size: 12px;
-  margin: 0;
-}
-
-.profile {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  background: white;
-  padding: 9px 14px;
-  border-radius: 12px;
-  font-size: 12px;
-}
-
-.avatar {
-  width: 35px;
-  height: 35px;
-  background: var(--yellow);
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-weight: 800;
-}
-
-.btn {
-  border: none;
-  background: var(--yellow);
-  padding: 12px 18px;
-  border-radius: 9px;
-  cursor: pointer;
-  font-weight: 700;
-  font-size: 12px;
-  transition: .2s;
-}
-
-.btn:hover { background: #eab308; }
-.btn:disabled { opacity: .6; cursor: not-allowed; }
-
-.btn-dark {
-  background: var(--black);
-  color: white;
-}
-
-.btn-dark:hover { background: #333; }
-
-.stats {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-  margin-bottom: 25px;
-}
-
-.stat-card {
-  background: white;
-  padding: 20px;
-  border-radius: 13px;
-  border: 1px solid var(--border);
-}
-
-.stat-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.stat-icon {
-  width: 38px;
-  height: 38px;
-  display: grid;
-  place-items: center;
-  border-radius: 10px;
-  background: #fff5c2;
-  font-size: 19px;
-}
-
-.stat-card h2 {
-  font-size: 27px;
-  margin: 16px 0 3px;
-}
-
-.stat-card p {
-  font-size: 12px;
-  color: var(--muted);
-  margin: 0;
-}
-
-.section {
-  background: white;
-  border: 1px solid var(--border);
-  border-radius: 13px;
-  padding: 22px;
-  margin-bottom: 22px;
-}
-
-.section-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 20px;
-}
-
-.section-header h3 {
-  font-size: 16px;
-  margin: 0;
-}
-
-.filters {
-  display: flex;
-  gap: 9px;
-  flex-wrap: wrap;
-}
-
-input, select {
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: white;
-  outline: none;
-  font-size: 12px;
-}
-
-input:focus, select:focus {
-  border-color: var(--yellow);
-}
-
-.table-wrap { overflow-x: auto; }
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-  white-space: nowrap;
-  text-align: right;
-}
-
-th {
-  color: #888;
-  font-size: 11px;
-  background: #fafafa;
-  padding: 13px;
-}
-
-td {
-  padding: 15px 13px;
-  border-bottom: 1px solid #eee;
-  font-size: 12px;
-}
-
-tr:hover td { background: #fffdf3; }
-
-.priority, .status {
-  padding: 5px 10px;
-  border-radius: 20px;
-  font-size: 10px;
-  font-weight: 700;
-}
-
-.high { background: #ffe5e5; color: #c52c2c; }
-.medium { background: #fff1c4; color: #9a6900; }
-.low { background: #e5f5ec; color: #168452; }
-
-.pending { background: #fff1c4; color: #956600; }
-.progress { background: #e5efff; color: #2862b5; }
-.done { background: #e3f5e9; color: #168452; }
-
-.action {
-  background: #f1f1f1;
-  border: none;
-  border-radius: 7px;
-  padding: 7px 11px;
-  cursor: pointer;
-  font-size: 11px;
-}
-
-.action:hover { background: var(--yellow); }
-.action:disabled { opacity: .5; cursor: not-allowed; }
-
-.bottom-grid {
-  display: grid;
-  grid-template-columns: 1.4fr 1fr;
-  gap: 20px;
-}
-
-.worker {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 13px 0;
-  border-bottom: 1px solid #eee;
-  font-size: 12px;
-}
-
-.worker:last-child { border: 0; }
-
-.worker-info {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.worker-avatar {
-  width: 36px;
-  height: 36px;
-  background: #eee;
-  display: grid;
-  place-items: center;
-  border-radius: 10px;
-}
-
-.online { color: var(--green); }
-.busy { color: #c58b00; }
-
-.modal {
-  display: none;
-  position: fixed;
-  inset: 0;
-  background: #0009;
-  z-index: 10;
-  align-items: center;
-  justify-content: center;
-  padding: 15px;
-}
-
-.modal.show { display: flex; }
-
-.modal-content {
-  background: white;
-  width: 450px;
-  max-width: 100%;
-  padding: 25px;
-  border-radius: 15px;
-}
-
-.modal-content h3 { margin-top: 0; }
-
-.form-group { margin-bottom: 14px; }
-
-.form-group label {
-  display: block;
-  font-size: 12px;
-  margin-bottom: 7px;
-  font-weight: 600;
-}
-
-.form-group input, .form-group select {
-  width: 100%;
-}
-
-.form-actions {
-  display: flex;
-  gap: 10px;
-  margin-top: 20px;
-}
-
-.message {
-  font-size: 11px;
-  margin-top: 8px;
-  color: var(--muted);
-}
-
-.message.error { color: var(--red); }
-.message.success { color: var(--green); }
-
-.empty-state {
-  text-align: center;
-  padding: 30px;
-  color: #888;
-  font-size: 12px;
-}
-
-/* صفحات داخلی */
-.page-hidden { display: none !important; }
-
-/* صفحه مدیریت جایگاه‌ها */
-.station-summary {
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:14px;
-  margin-bottom:20px;
-}
-
-.station-summary .stat-card { margin:0; }
-
-.station-toolbar {
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:12px;
-  flex-wrap:wrap;
-  margin-bottom:16px;
-}
-
-.station-toolbar input { min-width:220px; flex:1; }
-
-.station-actions { display:flex; gap:6px; }
-.station-actions .action { white-space:nowrap; }
-
-.station-form-grid {
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:0 14px;
-}
-
-.station-form-grid .full-width { grid-column:1 / -1; }
-
-.detail-grid {
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:12px;
-}
-
-.detail-item {
-  padding:11px;
-  background:#f8f8f8;
-  border-radius:8px;
-  min-width:0;
-}
-
-.detail-item small {
-  display:block;
-  color:#888;
-  margin-bottom:5px;
-}
-
-.detail-item strong {
-  font-size:12px;
-  overflow-wrap:anywhere;
-}
-
-.danger-action { color:#bd3030; }
-
-
-/* صفحه مدیریت تعمیرکاران */
-.technician-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:20px}
-.technician-toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
-.technician-toolbar input{flex:1;min-width:220px}
-.technician-status{display:inline-block;padding:5px 10px;border-radius:20px;font-size:10px;font-weight:700}
-.technician-status.active{background:#e3f5e9;color:#168452}
-.technician-status.inactive{background:#ffe5e5;color:#bd3030}
-.technician-actions{display:flex;gap:6px}
-.technician-actions .action{white-space:nowrap}
-@media(max-width:700px){.technician-summary{grid-template-columns:1fr;gap:9px}.technician-toolbar input{min-width:100%}.technician-actions{flex-wrap:wrap}}
-
-/* صفحه گزارش عملکرد */
-.report-section-title {
-  font-size:15px;
-  margin:0 0 15px;
-}
-
-.report-stats {
-  display:grid;
-  grid-template-columns:repeat(4,minmax(0,1fr));
-  gap:14px;
-  margin-bottom:22px;
-}
-
-.report-card {
-  background:white;
-  border:1px solid var(--border);
-  border-radius:12px;
-  padding:18px;
-}
-
-.report-card p {
-  color:var(--muted);
-  font-size:12px;
-  margin:0;
-}
-
-.report-card h2 {
-  font-size:26px;
-  margin:12px 0 0;
-}
-
-.report-grid {
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:18px;
-}
-
-.report-bar-row {
-  display:grid;
-  grid-template-columns:105px 1fr 35px;
-  align-items:center;
-  gap:10px;
-  margin:15px 0;
-  font-size:12px;
-}
-
-.report-bar {
-  height:12px;
-  background:#f0f0f0;
-  border-radius:20px;
-  overflow:hidden;
-}
-
-.report-bar-fill {
-  height:100%;
-  border-radius:20px;
-  background:var(--yellow);
-}
-
-.report-table td, .report-table th { text-align:right; }
-
-.report-loading {
-  text-align:center;
-  color:#888;
-  padding:25px;
-  font-size:12px;
-}
-
-.report-status {
-  display:inline-block;
-  padding:5px 9px;
-  border-radius:20px;
-  font-size:10px;
-}
-
-@media(max-width:1000px) {
-  .stats { grid-template-columns: repeat(2, 1fr); }
-  .bottom-grid { grid-template-columns: 1fr; }
-  .report-stats { grid-template-columns:repeat(2,1fr); }
-  .report-grid { grid-template-columns:1fr; }
-}
-
-@media(max-width:700px) {
-  .station-summary { gap:9px; }
-  .station-form-grid, .detail-grid { grid-template-columns:1fr; }
-  .station-form-grid .full-width { grid-column:auto; }
-  .station-toolbar input { min-width:100%; }
-  .station-actions { flex-wrap:wrap; }
-
-  .sidebar {
-    width: 65px;
-    padding: 15px 8px;
-  }
-
-  .brand { padding: 5px 2px 20px; }
-
-  .brand div:last-child, .menu-title,
-  .nav-item span, .sidebar-bottom { display: none; }
-
-  .nav-item { justify-content: center; padding: 13px 5px; }
-
-  .main {
-    margin-right: 65px;
-    width: calc(100% - 65px);
-    padding: 18px 12px;
-  }
-
-  .topbar { align-items: flex-start; }
-  .topbar h1 { font-size: 17px; }
-  .profile { display: none; }
-  .stats { gap: 9px; }
-  .stat-card { padding: 13px; }
-  .stat-card h2 { font-size: 22px; }
-  .section { padding: 13px; }
-  .report-stats { grid-template-columns:repeat(2,1fr); }
-  .report-card { padding:12px; }
-  .report-card h2 { font-size:21px; }
-  .report-bar-row { grid-template-columns:85px 1fr 25px; }
-}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>پیشخوان مدیریت خدمات سوخت</title>
+
+<link rel="stylesheet" href="/static/style.css">
 </head>
 
 <body>
 
-<div class="layout">
+  <div class="layout">
 
-<aside class="sidebar">
+    <aside class="sidebar">
 
-  <div class="brand">
-    <div class="logo">S</div>
-    <div>
-      <h2>سوخت‌یار</h2>
-      <small>مدیریت هوشمند خدمات</small>
-    </div>
-  </div>
-
-  <div class="menu-title">منوی اصلی</div>
-
-  <div class="nav-item active" data-page="dashboard" onclick="showPage('dashboard')">▦ <span>پیشخوان</span></div>
-  <div class="nav-item" data-page="faults" onclick="showPage('faults')">⚠ <span>درخواست‌های خرابی</span></div>
-  <div class="nav-item" data-page="stations" onclick="showPage('stations')">⛽ <span>جایگاه‌های سوخت</span></div>
-  <div class="nav-item" data-page="technicians" onclick="showPage('technicians')">♙ <span>تعمیرکاران</span></div>
-  <div class="nav-item" data-page="reports" onclick="showPage('reports')">▤ <span>گزارش عملکرد</span></div>
-
-  <div class="menu-title">تنظیمات</div>
-  <div class="nav-item">⚙ <span>تنظیمات سامانه</span></div>
-
-  <div class="sidebar-bottom">
-    <strong>سوخت‌یار</strong>
-    <p>نسخه آزمایشی 1.0</p>
-    <span>سامانه مدیریت خدمات جایگاه‌ها</span>
-  </div>
-
-</aside>
-
-<main class="main">
-
-  <!-- صفحه پیشخوان و درخواست‌های خرابی -->
-  <div id="dashboardPage">
-
-  <header class="topbar">
-    <div>
-      <h1>پیشخوان مدیریت خدمات</h1>
-      <p>نمای کلی وضعیت خرابی‌ها و عملیات تعمیرات</p>
-    </div>
-
-    <div class="profile">
-      <div class="avatar">م</div>
-      <div>
-        <strong>مدیر خدمات</strong><br>
-        <span style="color:#888">شرکت خدمات‌رسان</span>
-      </div>
-    </div>
-  </header>
-
-  <div class="stats">
-
-    <div class="stat-card">
-      <div class="stat-top">
-        <p>کل درخواست‌ها</p>
-        <div class="stat-icon">▤</div>
-      </div>
-      <h2 id="total">۰</h2>
-      <p>تمام درخواست‌های ثبت‌شده</p>
-    </div>
-
-    <div class="stat-card">
-      <div class="stat-top">
-        <p>خرابی‌های فوری</p>
-        <div class="stat-icon">⚠</div>
-      </div>
-      <h2 id="urgent">۰</h2>
-      <p>نیازمند بررسی سریع</p>
-    </div>
-
-    <div class="stat-card">
-      <div class="stat-top">
-        <p>در حال تعمیر</p>
-        <div class="stat-icon">🔧</div>
-      </div>
-      <h2 id="working">۰</h2>
-      <p>درخواست‌های در دست اقدام</p>
-    </div>
-
-    <div class="stat-card">
-      <div class="stat-top">
-        <p>تعمیرات تکمیل‌شده</p>
-        <div class="stat-icon">✓</div>
-      </div>
-      <h2 id="completed">۰</h2>
-      <p>درخواست‌های پایان‌یافته</p>
-    </div>
-
-  </div>
-
-  <section class="section" id="sectionFaults">
-
-    <div class="section-header">
-      <div>
-        <h3>درخواست‌های خرابی</h3>
-        <p style="font-size:11px;color:#888">
-          مدیریت و اولویت‌بندی درخواست‌های جایگاه‌ها
-        </p>
-      </div>
-
-      <button class="btn" onclick="openModal()">
-        + ثبت خرابی جدید
-      </button>
-    </div>
-
-    <div class="filters">
-      <input id="search" placeholder="جستجوی جایگاه یا تجهیز...">
-
-      <select id="filter" onchange="render()">
-        <option value="all">همه درخواست‌ها</option>
-        <option value="فوری">فوری</option>
-        <option value="متوسط">متوسط</option>
-        <option value="عادی">عادی</option>
-      </select>
-    </div>
-
-    <div class="table-wrap" style="margin-top:18px">
-      <table>
-        <thead>
-          <tr>
-            <th>شناسه</th>
-            <th>نام جایگاه</th>
-            <th>تجهیز</th>
-            <th>اولویت</th>
-            <th>وضعیت</th>
-            <th>تعمیرکار</th>
-            <th>عملیات</th>
-          </tr>
-        </thead>
-        <tbody id="requestList"></tbody>
-      </table>
-    </div>
-
-  </section>
-
-  <div class="bottom-grid">
-
-    <section class="section">
-      <div class="section-header">
-        <h3>وضعیت تعمیرکاران</h3>
-        <span style="font-size:11px;color:#888">نیروهای عملیاتی</span>
-      </div>
-
-      <div class="worker">
-        <div class="worker-info">
-          <div class="worker-avatar">👨🏻‍🔧</div>
-          <div>
-            <strong>علی محمدی</strong><br>
-            <span style="color:#888">تعمیرکار تجهیزات</span>
-          </div>
+      <div class="brand">
+        <div class="logo">S</div>
+        <div>
+          <h2>سوخت‌یار</h2>
+          <small>مدیریت هوشمند خدمات</small>
         </div>
-        <span class="online">● آماده اعزام</span>
       </div>
 
-      <div class="worker">
-        <div class="worker-info">
-          <div class="worker-avatar">👨🏻‍🔧</div>
+      <div class="menu-title">منوی اصلی</div>
+
+      <div class="nav-item active" data-page="dashboard" onclick="showPage('dashboard')">▦ <span>پیشخوان</span></div>
+      <div class="nav-item" data-page="faults" onclick="showPage('faults')">⚠ <span>درخواست‌های خرابی</span></div>
+      <div class="nav-item" data-page="stations" onclick="showPage('stations')">⛽ <span>جایگاه‌های سوخت</span></div>
+      <div class="nav-item" data-page="technicians" onclick="showPage('technicians')">♙ <span>تعمیرکاران</span></div>
+      <div class="nav-item" data-page="reports" onclick="showPage('reports')">▤ <span>گزارش عملکرد</span></div>
+
+      <div class="menu-title">تنظیمات</div>
+      <div class="nav-item">⚙ <span>تنظیمات سامانه</span></div>
+
+      <div class="sidebar-bottom">
+        <strong>سوخت‌یار</strong>
+        <p>نسخه آزمایشی 1.0</p>
+        <span>سامانه مدیریت خدمات جایگاه‌ها</span>
+      </div>
+
+    </aside>
+
+    <main class="main">
+
+      <!-- صفحه پیشخوان و درخواست‌های خرابی -->
+      <div id="dashboardPage">
+
+        <header class="topbar">
           <div>
-            <strong>رضا احمدی</strong><br>
-            <span style="color:#888">تعمیرکار برق</span>
+            <h1>پیشخوان مدیریت خدمات</h1>
+            <p>نمای کلی وضعیت خرابی‌ها و عملیات تعمیرات</p>
           </div>
-        </div>
-        <span class="busy">● مشغول تعمیر</span>
-      </div>
 
-      <div class="worker">
-        <div class="worker-info">
-          <div class="worker-avatar">👨🏻‍🔧</div>
-          <div>
-            <strong>حسین کریمی</strong><br>
-            <span style="color:#888">تعمیرکار مکانیک</span>
+          <div class="profile">
+            <div class="avatar">م</div>
+            <div>
+              <strong>مدیر خدمات</strong><br>
+              <span style="color:#888">شرکت خدمات‌رسان</span>
+            </div>
           </div>
+        </header>
+
+        <div class="stats">
+
+          <div class="stat-card">
+            <div class="stat-top">
+              <p>کل درخواست‌ها</p>
+              <div class="stat-icon">▤</div>
+            </div>
+            <h2 id="total">۰</h2>
+            <p>تمام درخواست‌های ثبت‌شده</p>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-top">
+              <p>خرابی‌های فوری</p>
+              <div class="stat-icon">⚠</div>
+            </div>
+            <h2 id="urgent">۰</h2>
+            <p>نیازمند بررسی سریع</p>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-top">
+              <p>در حال تعمیر</p>
+              <div class="stat-icon">🔧</div>
+            </div>
+            <h2 id="working">۰</h2>
+            <p>درخواست‌های در دست اقدام</p>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-top">
+              <p>تعمیرات تکمیل‌شده</p>
+              <div class="stat-icon">✓</div>
+            </div>
+            <h2 id="completed">۰</h2>
+            <p>درخواست‌های پایان‌یافته</p>
+          </div>
+
         </div>
-        <span class="online">● آماده اعزام</span>
-      </div>
-    </section>
 
-    <section class="section">
-      <div class="section-header">
-        <h3>اولویت رسیدگی</h3>
-      </div>
+        <section class="section" id="sectionFaults">
 
-      <div style="padding:12px;background:#fff0ef;border-radius:9px;margin-bottom:12px">
-        <strong style="color:#c52c2c;font-size:13px">🔴 فوری</strong>
-        <p style="font-size:11px;color:#777">خرابی با اختلال جدی یا ریسک ایمنی</p>
-      </div>
+          <div class="section-header">
+            <div>
+              <h3>درخواست‌های خرابی</h3>
+              <p style="font-size:11px;color:#888">
+                مدیریت و اولویت‌بندی درخواست‌های جایگاه‌ها
+              </p>
+            </div>
 
-      <div style="padding:12px;background:#fff7dc;border-radius:9px;margin-bottom:12px">
-        <strong style="color:#946900;font-size:13px">🟡 متوسط</strong>
-        <p style="font-size:11px;color:#777">نیازمند رسیدگی در اولویت بعدی</p>
-      </div>
+            <button class="btn" onclick="openModal()">
+              + ثبت خرابی جدید
+            </button>
+          </div>
 
-      <div style="padding:12px;background:#e9f7ef;border-radius:9px">
-        <strong style="color:#168452;font-size:13px">🟢 عادی</strong>
-        <p style="font-size:11px;color:#777">قابل برنامه‌ریزی برای تعمیر</p>
-      </div>
-    </section>
+          <div class="filters">
+            <input id="search" placeholder="جستجوی جایگاه یا تجهیز...">
 
-  </div>
+            <select id="filter" onchange="render()">
+              <option value="all">همه درخواست‌ها</option>
+              <option value="فوری">فوری</option>
+              <option value="متوسط">متوسط</option>
+              <option value="عادی">عادی</option>
+            </select>
+          </div>
+
+          <div class="table-wrap" style="margin-top:18px">
+            <table>
+              <thead>
+                <tr>
+                  <th>شناسه</th>
+                  <th>نام جایگاه</th>
+                  <th>تجهیز</th>
+                  <th>اولویت</th>
+                  <th>وضعیت</th>
+                  <th>تعمیرکار</th>
+                  <th>عملیات</th>
+                </tr>
+              </thead>
+              <tbody id="requestList"></tbody>
+            </table>
+          </div>
+
+        </section>
+
+        <section class="section">
+          <div class="section-header">
+            <h3>وضعیت تعمیرکاران</h3>
+            <div style="display:flex;align-items:center;gap:10px">
+              <span style="font-size:11px;color:#888">نیروهای عملیاتی</span>
+              <button class="action" type="button" onclick="loadDashboardTechnicians()">↻</button>
+            </div>
+          </div>
+
+          <div id="dashboardTechnicians">
+            <div class="empty-state">در حال دریافت وضعیت تعمیرکاران...</div>
+          </div>
+
+          <div id="dashboardTechniciansMessage" class="message"></div>
+        </section>
+
+        <section class="section">
+          <div class="section-header">
+            <h3>اولویت رسیدگی</h3>
+          </div>
+
+          <div style="padding:12px;background:#fff0ef;border-radius:9px;margin-bottom:12px">
+            <strong style="color:#c52c2c;font-size:13px">🔴 فوری</strong>
+            <p style="font-size:11px;color:#777">خرابی با اختلال جدی یا ریسک ایمنی</p>
+          </div>
+
+          <div style="padding:12px;background:#fff7dc;border-radius:9px;margin-bottom:12px">
+            <strong style="color:#946900;font-size:13px">🟡 متوسط</strong>
+            <p style="font-size:11px;color:#777">نیازمند رسیدگی در اولویت بعدی</p>
+          </div>
+
+          <div style="padding:12px;background:#e9f7ef;border-radius:9px">
+            <strong style="color:#168452;font-size:13px">🟢 عادی</strong>
+            <p style="font-size:11px;color:#777">قابل برنامه‌ریزی برای تعمیر</p>
+          </div>
+        </section>
+
   </div>
 
   <!-- صفحه مدیریت جایگاه‌ها -->
@@ -808,12 +198,18 @@ tr:hover td { background: #fffdf3; }
 
     <div class="station-summary">
       <div class="stat-card">
-        <div class="stat-top"><p>تعداد کل جایگاه‌ها</p><div class="stat-icon">⛽</div></div>
+        <div class="stat-top">
+          <p>تعداد کل جایگاه‌ها</p>
+          <div class="stat-icon">⛽</div>
+        </div>
         <h2 id="stationTotal">۰</h2>
         <p>جایگاه‌های ثبت‌شده در سامانه</p>
       </div>
       <div class="stat-card">
-        <div class="stat-top"><p>نتایج نمایش‌داده‌شده</p><div class="stat-icon">▤</div></div>
+        <div class="stat-top">
+          <p>نتایج نمایش‌داده‌شده</p>
+          <div class="stat-icon">▤</div>
+        </div>
         <h2 id="stationVisible">۰</h2>
         <p>مطابق جست‌وجوی فعلی</p>
       </div>
@@ -834,12 +230,19 @@ tr:hover td { background: #fffdf3; }
         <table>
           <thead>
             <tr>
-              <th>شناسه</th><th>نام جایگاه</th><th>شهر / منطقه</th><th>شهرستان</th>
-              <th>نوع سوخت</th><th>وضعیت بررسی</th><th>عملیات</th>
+              <th>شناسه</th>
+              <th>نام جایگاه</th>
+              <th>شهر / منطقه</th>
+              <th>شهرستان</th>
+              <th>نوع سوخت</th>
+              <th>وضعیت بررسی</th>
+              <th>عملیات</th>
             </tr>
           </thead>
           <tbody id="stationList">
-            <tr><td colspan="7" class="empty-state">در حال دریافت اطلاعات...</td></tr>
+            <tr>
+              <td colspan="7" class="empty-state">در حال دریافت اطلاعات...</td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -851,26 +254,73 @@ tr:hover td { background: #fffdf3; }
   <!-- صفحه مدیریت تعمیرکاران -->
   <section id="techniciansPage" class="page-hidden">
     <header class="topbar">
-      <div><h1>مدیریت تعمیرکاران</h1><p>ثبت، مشاهده، ویرایش و مدیریت وضعیت نیروهای تعمیراتی</p></div>
+      <div>
+        <h1>مدیریت تعمیرکاران</h1>
+        <p>ثبت، مشاهده، ویرایش و مدیریت وضعیت نیروهای تعمیراتی</p>
+      </div>
       <button class="btn" type="button" onclick="openTechnicianModal()">+ ثبت تعمیرکار جدید</button>
     </header>
     <div class="technician-summary">
-      <div class="stat-card"><div class="stat-top"><p>کل تعمیرکاران</p><div class="stat-icon">♙</div></div><h2 id="technicianTotal">۰</h2><p>تمام نیروهای ثبت‌شده</p></div>
-      <div class="stat-card"><div class="stat-top"><p>تعمیرکاران فعال</p><div class="stat-icon">✓</div></div><h2 id="technicianActive">۰</h2><p>قابل انتخاب برای عملیات</p></div>
-      <div class="stat-card"><div class="stat-top"><p>تعمیرکاران غیرفعال</p><div class="stat-icon">—</div></div><h2 id="technicianInactive">۰</h2><p>سوابق آن‌ها حفظ شده است</p></div>
+      <div class="stat-card">
+        <div class="stat-top">
+          <p>کل تعمیرکاران</p>
+          <div class="stat-icon">♙</div>
+        </div>
+        <h2 id="technicianTotal">۰</h2>
+        <p>تمام نیروهای ثبت‌شده</p>
+      </div>
+      <div class="stat-card">
+        <div class="stat-top">
+          <p>تعمیرکاران فعال</p>
+          <div class="stat-icon">✓</div>
+        </div>
+        <h2 id="technicianActive">۰</h2>
+        <p>قابل انتخاب برای عملیات</p>
+      </div>
+      <div class="stat-card">
+        <div class="stat-top">
+          <p>تعمیرکاران غیرفعال</p>
+          <div class="stat-icon">—</div>
+        </div>
+        <h2 id="technicianInactive">۰</h2>
+        <p>سوابق آن‌ها حفظ شده است</p>
+      </div>
     </div>
     <section class="section">
-      <div class="section-header"><div><h3>فهرست تعمیرکاران</h3><p style="font-size:11px;color:#888;margin:5px 0 0">اطلاعات از پایگاه داده دریافت می‌شود.</p></div>
+      <div class="section-header">
+        <div>
+          <h3>فهرست تعمیرکاران</h3>
+          <p style="font-size:11px;color:#888;margin:5px 0 0">اطلاعات از پایگاه داده دریافت می‌شود.</p>
+        </div>
         <button class="action" type="button" onclick="loadTechnicians()">↻ به‌روزرسانی</button>
       </div>
       <div class="technician-toolbar">
         <input id="technicianSearch" type="search" placeholder="جست‌وجو بر اساس نام، تلفن یا تخصص...">
-        <select id="technicianFilter"><option value="all">همه تعمیرکاران</option><option value="active">فقط فعال</option><option value="inactive">فقط غیرفعال</option></select>
+        <select id="technicianFilter">
+          <option value="all">همه تعمیرکاران</option>
+          <option value="active">فقط فعال</option>
+          <option value="inactive">فقط غیرفعال</option>
+        </select>
       </div>
-      <div class="table-wrap"><table>
-        <thead><tr><th>شناسه</th><th>نام و نام خانوادگی</th><th>شماره تماس</th><th>تخصص</th><th>وضعیت</th><th>عملیات</th></tr></thead>
-        <tbody id="technicianList"><tr><td colspan="6" class="empty-state">در حال دریافت اطلاعات...</td></tr></tbody>
-      </table></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>شناسه</th>
+              <th>نام و نام خانوادگی</th>
+              <th>شماره تماس</th>
+              <th>تخصص</th>
+              <th>وضعیت</th>
+              <th>عملیات</th>
+            </tr>
+          </thead>
+          <tbody id="technicianList">
+            <tr>
+              <td colspan="6" class="empty-state">در حال دریافت اطلاعات...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
       <div id="technicianPageMessage" class="message"></div>
     </section>
   </section>
@@ -944,7 +394,9 @@ tr:hover td { background: #fffdf3; }
             </tr>
           </thead>
           <tbody id="stationReportList">
-            <tr><td colspan="7" class="report-loading">در حال دریافت اطلاعات...</td></tr>
+            <tr>
+              <td colspan="7" class="report-loading">در حال دریافت اطلاعات...</td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -969,7 +421,9 @@ tr:hover td { background: #fffdf3; }
             </tr>
           </thead>
           <tbody id="technicianReportList">
-            <tr><td colspan="7" class="report-loading">در حال دریافت اطلاعات...</td></tr>
+            <tr>
+              <td colspan="7" class="report-loading">در حال دریافت اطلاعات...</td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -977,1408 +431,151 @@ tr:hover td { background: #fffdf3; }
 
   </section>
 
-</main>
-</div>
-
-<!-- پنجره ثبت و ویرایش جایگاه -->
-<div class="modal" id="stationModal">
-  <div class="modal-content" style="width:650px;max-height:90vh;overflow-y:auto">
-    <h3 id="stationModalTitle">ثبت جایگاه جدید</h3>
-    <p style="font-size:12px;color:#888">اطلاعات جایگاه را وارد کنید. فیلدهای ستاره‌دار الزامی هستند.</p>
-    <form id="stationForm">
-      <div class="station-form-grid">
-        <div class="form-group"><label for="stationIdInput">شناسه جایگاه *</label><input id="stationIdInput" required minlength="1" placeholder="مثلاً SEM-010"></div>
-        <div class="form-group"><label for="stationNameInput">نام جایگاه *</label><input id="stationNameInput" required minlength="2" placeholder="نام جایگاه"></div>
-        <div class="form-group"><label for="stationCityInput">شهر / منطقه</label><input id="stationCityInput" placeholder="مثلاً سمنان"></div>
-        <div class="form-group"><label for="stationCountyInput">شهرستان</label><input id="stationCountyInput" placeholder="مثلاً سمنان"></div>
-        <div class="form-group full-width"><label for="stationAddressInput">نشانی یا کد موقعیت</label><input id="stationAddressInput" placeholder="نشانی یا کد موقعیت جایگاه"></div>
-        <div class="form-group"><label for="stationFuelInput">نوع سوخت</label><input id="stationFuelInput" placeholder="مثلاً CNG، بنزین"></div>
-        <div class="form-group"><label for="stationPhoneInput">شماره تماس</label><input id="stationPhoneInput" placeholder="شماره تماس جایگاه"></div>
-        <div class="form-group"><label for="stationVerificationInput">وضعیت بررسی</label><input id="stationVerificationInput" placeholder="مثلاً تأییدشده"></div>
-        <div class="form-group"><label for="stationSourceInput">منبع اطلاعات</label><input id="stationSourceInput" placeholder="منبع ثبت اطلاعات"></div>
-      </div>
-      <div id="stationFormMessage" class="message"></div>
-      <div class="form-actions">
-        <button class="btn" id="stationSaveButton" type="submit">ذخیره اطلاعات</button>
-        <button class="btn btn-dark" type="button" onclick="closeStationModal()">انصراف</button>
-      </div>
-    </form>
+  </main>
   </div>
-</div>
 
-<!-- پنجره جزئیات جایگاه -->
-<div class="modal" id="stationDetailsModal">
-  <div class="modal-content" style="width:650px">
-    <h3>جزئیات جایگاه</h3>
-    <div id="stationDetailsContent"></div>
-    <div class="form-actions">
-      <button class="btn btn-dark" type="button" onclick="closeStationDetails()">بستن</button>
+  <!-- پنجره ثبت و ویرایش جایگاه -->
+  <div class="modal" id="stationModal">
+    <div class="modal-content" style="width:650px;max-height:90vh;overflow-y:auto">
+      <h3 id="stationModalTitle">ثبت جایگاه جدید</h3>
+      <p style="font-size:12px;color:#888">اطلاعات جایگاه را وارد کنید. فیلدهای ستاره‌دار الزامی هستند.</p>
+      <form id="stationForm">
+        <div class="station-form-grid">
+          <div class="form-group"><label for="stationIdInput">شناسه جایگاه *</label><input id="stationIdInput" required
+              minlength="1" placeholder="مثلاً SEM-010"></div>
+          <div class="form-group"><label for="stationNameInput">نام جایگاه *</label><input id="stationNameInput"
+              required minlength="2" placeholder="نام جایگاه"></div>
+          <div class="form-group"><label for="stationCityInput">شهر / منطقه</label><input id="stationCityInput"
+              placeholder="مثلاً سمنان"></div>
+          <div class="form-group"><label for="stationCountyInput">شهرستان</label><input id="stationCountyInput"
+              placeholder="مثلاً سمنان"></div>
+          <div class="form-group full-width"><label for="stationAddressInput">نشانی یا کد موقعیت</label><input
+              id="stationAddressInput" placeholder="نشانی یا کد موقعیت جایگاه"></div>
+          <div class="form-group"><label for="stationFuelInput">نوع سوخت</label><input id="stationFuelInput"
+              placeholder="مثلاً CNG، بنزین"></div>
+          <div class="form-group"><label for="stationPhoneInput">شماره تماس</label><input id="stationPhoneInput"
+              placeholder="شماره تماس جایگاه"></div>
+          <div class="form-group"><label for="stationVerificationInput">وضعیت بررسی</label><input
+              id="stationVerificationInput" placeholder="مثلاً تأییدشده"></div>
+          <div class="form-group"><label for="stationSourceInput">منبع اطلاعات</label><input id="stationSourceInput"
+              placeholder="منبع ثبت اطلاعات"></div>
+        </div>
+        <div id="stationFormMessage" class="message"></div>
+        <div class="form-actions">
+          <button class="btn" id="stationSaveButton" type="submit">ذخیره اطلاعات</button>
+          <button class="btn btn-dark" type="button" onclick="closeStationModal()">انصراف</button>
+        </div>
+      </form>
     </div>
   </div>
-</div>
 
-
-<!-- پنجره ثبت و ویرایش تعمیرکار -->
-<div class="modal" id="technicianModal"><div class="modal-content">
-  <h3 id="technicianModalTitle">ثبت تعمیرکار جدید</h3>
-  <p style="font-size:12px;color:#888">اطلاعات تعمیرکار را وارد کنید.</p>
-  <form id="technicianForm">
-    <div class="form-group"><label for="technicianNameInput">نام و نام خانوادگی *</label><input id="technicianNameInput" required minlength="2" placeholder="نام تعمیرکار"></div>
-    <div class="form-group"><label for="technicianPhoneInput">شماره تماس</label><input id="technicianPhoneInput" type="tel" placeholder="شماره تماس"></div>
-    <div class="form-group"><label for="technicianSpecialtyInput">تخصص</label><input id="technicianSpecialtyInput" placeholder="مثلاً تعمیر تجهیزات CNG"></div>
-    <div id="technicianFormMessage" class="message"></div>
-    <div class="form-actions"><button class="btn" id="technicianSaveButton" type="submit">ذخیره اطلاعات</button><button class="btn btn-dark" type="button" onclick="closeTechnicianModal()">انصراف</button></div>
-  </form>
-</div></div>
-<div class="modal" id="technicianDetailsModal"><div class="modal-content">
-  <h3>جزئیات تعمیرکار</h3><div id="technicianDetailsContent">در حال دریافت اطلاعات...</div>
-  <div class="form-actions"><button class="btn btn-dark" type="button" onclick="closeTechnicianDetails()">بستن</button></div>
-</div></div>
-
-<!-- پنجره ثبت خرابی -->
-<div class="modal" id="modal">
-  <div class="modal-content">
-
-    <h3>ثبت درخواست خرابی جدید</h3>
-    <p style="font-size:12px;color:#888">
-      اطلاعات خرابی جایگاه را وارد کنید.
-    </p>
-
-    <form id="requestForm">
-
-      <div class="form-group">
-        <label>نام جایگاه</label>
-        <select id="station" required>
-          <option value="">در حال دریافت جایگاه‌ها...</option>
-        </select>
-        <div id="stationMessage" class="message"></div>
-      </div>
-
-      <div class="form-group">
-        <label>نوع تجهیز</label>
-        <input id="equipment" required placeholder="مثلاً نازل سوخت">
-      </div>
-
-      <div class="form-group">
-        <label>محل دقیق خرابی</label>
-        <input id="affectedArea" placeholder="مثلاً نازل شماره ۲ یا اتاقک کمپرسور">
-      </div>
-
-      <div class="form-group">
-        <label>اولویت خرابی</label>
-        <select id="priority" required>
-          <option value="فوری">فوری</option>
-          <option value="متوسط">متوسط</option>
-          <option value="عادی">عادی</option>
-        </select>
-      </div>
-
-      <div class="form-group">
-        <label>
-          <input type="checkbox" id="isSafetyRisk">
-          آیا خرابی دارای ریسک ایمنی است؟
-        </label>
-      </div>
-
-      <div class="form-group">
-        <label>شرح خرابی</label>
-        <input id="description" minlength="5" required placeholder="توضیح کوتاه خرابی">
-      </div>
-
+  <!-- پنجره جزئیات جایگاه -->
+  <div class="modal" id="stationDetailsModal">
+    <div class="modal-content" style="width:650px">
+      <h3>جزئیات جایگاه</h3>
+      <div id="stationDetailsContent"></div>
       <div class="form-actions">
-        <button class="btn" id="submitButton" type="submit">ثبت درخواست</button>
-        <button class="btn btn-dark" type="button" onclick="closeModal()">انصراف</button>
+        <button class="btn btn-dark" type="button" onclick="closeStationDetails()">بستن</button>
       </div>
-
-    </form>
-  </div>
-</div>
-
-<!-- پنجره تاریخچه -->
-<div class="modal" id="historyModal">
-  <div class="modal-content">
-    <h3>تاریخچه تغییر وضعیت</h3>
-    <div id="historyContent">در حال دریافت تاریخچه...</div>
-    <button class="action" onclick="closeHistoryModal()">بستن</button>
-  </div>
-</div>
-
-<script>
-
-// آدرس API؛ چون پنل از همان FastAPI سرو می‌شود، از آدرس نسبی استفاده می‌کنیم.
-const API_URL = "";
-
-let requests = [];
-
-// تبدیل وضعیت دیتابیس به متن فارسی
-function translateStatus(status) {
-  const statuses = {
-    "NEW": "در انتظار",
-    "IN_PROGRESS": "در حال تعمیر",
-    "COMPLETED": "تکمیل شده"
-  };
-
-  return statuses[status] || "در انتظار";
-}
-
-// جلوگیری از تفسیر داده‌های دریافتی به عنوان HTML
-function escapeHTML(value) {
-  return String(value ?? "").replace(/[&<>"']/g, character => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#039;"
-  })[character]);
-}
-
-// دریافت جایگاه‌ها برای فرم ثبت خرابی
-async function loadStations() {
-  const stationSelect = document.getElementById("station");
-  const message = document.getElementById("stationMessage");
-
-  stationSelect.innerHTML =
-    '<option value="">در حال دریافت اطلاعات...</option>';
-
-  try {
-    const response = await fetch(`${API_URL}/stations`);
-
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
-    }
-
-    const data = await response.json();
-
-    if (!Array.isArray(data.stations)) {
-      throw new Error("Invalid stations response");
-    }
-
-    stationSelect.innerHTML =
-      '<option value="">انتخاب جایگاه</option>';
-
-    data.stations.forEach(station => {
-      const option = document.createElement("option");
-      option.value = station.station_id;
-      option.textContent =
-        `${station.station_name} - ${station.city_or_district || ""}`;
-      stationSelect.appendChild(option);
-    });
-
-    message.textContent =
-      `${data.total} جایگاه با موفقیت دریافت شد.`;
-    message.className = "message success";
-
-  } catch (error) {
-    console.error("Station loading error:", error);
-
-    stationSelect.innerHTML =
-      '<option value="">دریافت جایگاه‌ها ناموفق بود</option>';
-
-    message.textContent =
-      "ارتباط با سرور برقرار نشد. سرور را بررسی کنید.";
-    message.className = "message error";
-  }
-}
-
-// دریافت درخواست‌های خرابی از دیتابیس
-async function loadFaults() {
-  const requestList = document.getElementById("requestList");
-
-  requestList.innerHTML = `
-    <tr>
-      <td colspan="7" class="empty-state">
-        در حال دریافت درخواست‌ها...
-      </td>
-    </tr>
-  `;
-
-  try {
-    const response = await fetch(`${API_URL}/faults`);
-
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
-    }
-
-    const data = await response.json();
-
-    requests = data.faults.map(fault => ({
-      id: fault.id,
-      station: fault.station_name || fault.station_id,
-      stationId: fault.station_id,
-      equipment: fault.equipment_type,
-      priority: fault.priority || "عادی",
-      description: fault.description,
-      status: translateStatus(fault.status),
-      statusCode: fault.status,
-      worker: "تعیین نشده"
-    }));
-
-    render();
-
-  } catch (error) {
-    console.error("Fault loading error:", error);
-
-    requestList.innerHTML = `
-      <tr>
-        <td colspan="7" class="empty-state">
-          دریافت درخواست‌ها ناموفق بود. ارتباط با سرور را بررسی کنید.
-        </td>
-      </tr>
-    `;
-  }
-}
-
-// نمایش درخواست‌ها و آمار پیشخوان
-function render() {
-  const filter = document.getElementById("filter").value;
-  const search = document.getElementById("search").value.trim();
-
-  let data = requests.filter(r =>
-    (filter === "all" || r.priority === filter) &&
-    (
-      String(r.station || "").includes(search) ||
-      String(r.equipment || "").includes(search)
-    )
-  );
-
-  const order = {
-    "فوری": 0,
-    "متوسط": 1,
-    "عادی": 2
-  };
-
-  data.sort((a, b) =>
-    (order[a.priority] ?? 3) - (order[b.priority] ?? 3)
-  );
-
-  if (data.length === 0) {
-    document.getElementById("requestList").innerHTML = `
-      <tr>
-        <td colspan="7" class="empty-state">
-          درخواستی برای نمایش وجود ندارد.
-        </td>
-      </tr>
-    `;
-  } else {
-    document.getElementById("requestList").innerHTML =
-      data.map(r => `
-        <tr>
-          <td>#${r.id}</td>
-          <td><strong>${escapeHTML(r.station)}</strong></td>
-          <td>${escapeHTML(r.equipment)}</td>
-          <td>
-            <span class="priority ${
-              r.priority === "فوری" ? "high" :
-              r.priority === "متوسط" ? "medium" : "low"
-            }">${escapeHTML(r.priority)}</span>
-          </td>
-          <td>
-            <span class="status ${
-              r.status === "در انتظار" ? "pending" :
-              r.status === "در حال تعمیر" ? "progress" : "done"
-            }">${escapeHTML(r.status)}</span>
-          </td>
-          <td>${escapeHTML(r.worker)}</td>
-          <td>
-            <button
-              class="action"
-              id="status-button-${r.id}"
-              onclick="changeStatus(${r.id})"
-              ${r.statusCode === "COMPLETED" ? "disabled" : ""}>
-              تغییر وضعیت
-            </button>
-
-            <button class="action" onclick="showHistory(${r.id})">
-              تاریخچه
-            </button>
-          </td>
-        </tr>
-      `).join("");
-  }
-
-  document.getElementById("total").innerText = requests.length;
-
-  document.getElementById("urgent").innerText =
-    requests.filter(r =>
-      r.priority === "فوری" && r.statusCode !== "COMPLETED"
-    ).length;
-
-  document.getElementById("working").innerText =
-    requests.filter(r => r.statusCode === "IN_PROGRESS").length;
-
-  document.getElementById("completed").innerText =
-    requests.filter(r => r.statusCode === "COMPLETED").length;
-}
-
-// تغییر وضعیت درخواست و ذخیره آن در دیتابیس
-async function changeStatus(id) {
-  const request = requests.find(item => item.id === id);
-  if (!request) return;
-
-  const states = ["NEW", "IN_PROGRESS", "COMPLETED"];
-  const currentIndex = states.indexOf(request.statusCode);
-
-  if (currentIndex === -1) {
-    alert("وضعیت فعلی درخواست معتبر نیست.");
-    return;
-  }
-
-  if (request.statusCode === "COMPLETED") {
-    alert("این درخواست قبلاً تکمیل شده است.");
-    return;
-  }
-
-  const nextStatus = states[currentIndex + 1];
-  const button = document.getElementById(`status-button-${id}`);
-
-  if (button) {
-    button.disabled = true;
-    button.textContent = "در حال تغییر...";
-  }
-
-  try {
-    const response = await fetch(
-      `${API_URL}/faults/${id}/status`,
-      {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: nextStatus })
-      }
-    );
-
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
-    }
-
-    await loadFaults();
-
-  } catch (error) {
-    console.error("Status update error:", error);
-    alert("تغییر وضعیت انجام نشد. ارتباط با سرور را بررسی کنید.");
-
-    if (button) {
-      button.disabled = false;
-      button.textContent = "تغییر وضعیت";
-    }
-  }
-}
-
-function openModal() {
-  document.getElementById("modal").classList.add("show");
-}
-
-function closeModal() {
-  document.getElementById("modal").classList.remove("show");
-}
-
-// دریافت و نمایش تاریخچه تغییر وضعیت
-async function showHistory(id) {
-  const modal = document.getElementById("historyModal");
-  const content = document.getElementById("historyContent");
-
-  modal.classList.add("show");
-  content.textContent = "در حال دریافت تاریخچه...";
-
-  try {
-    const response = await fetch(`${API_URL}/faults/${id}/history`);
-
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
-    }
-
-    const data = await response.json();
-
-    if (!data.history || data.history.length === 0) {
-      content.textContent = "هنوز تغییری برای این درخواست ثبت نشده است.";
-      return;
-    }
-
-    const statusNames = {
-      NEW: "جدید",
-      IN_PROGRESS: "در حال بررسی",
-      COMPLETED: "تکمیل شده"
-    };
-
-    content.innerHTML = `
-      <div class="history-list">
-        ${data.history.map(item => `
-          <div class="history-item">
-            <p>
-              ${escapeHTML(statusNames[item.old_status] || "شروع")}
-              ←
-              ${escapeHTML(statusNames[item.new_status] || item.new_status)}
-            </p>
-            <small>${escapeHTML(item.changed_at)}</small>
-          </div>
-        `).join("")}
-      </div>
-    `;
-
-  } catch (error) {
-    console.error("History loading error:", error);
-    content.textContent = "دریافت تاریخچه ناموفق بود.";
-  }
-}
-
-function closeHistoryModal() {
-  document.getElementById("historyModal").classList.remove("show");
-}
-
-// ثبت درخواست جدید
-document.getElementById("requestForm").addEventListener(
-  "submit",
-  async function(event) {
-    event.preventDefault();
-
-    const stationId = document.getElementById("station").value;
-    const equipment = document.getElementById("equipment").value.trim();
-    const affectedArea = document.getElementById("affectedArea").value.trim();
-    const priority = document.getElementById("priority").value;
-    const description = document.getElementById("description").value.trim();
-
-    if (!stationId) {
-      alert("لطفاً یک جایگاه انتخاب کنید.");
-      return;
-    }
-
-    if (!equipment) {
-      alert("لطفاً نوع تجهیز را وارد کنید.");
-      return;
-    }
-
-    if (description.length < 5) {
-      alert("شرح خرابی باید حداقل ۵ کاراکتر باشد.");
-      return;
-    }
-
-    const submitButton = document.getElementById("submitButton");
-    submitButton.disabled = true;
-    submitButton.textContent = "در حال ثبت...";
-
-    try {
-      const response = await fetch(`${API_URL}/faults`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          station_id: stationId,
-          equipment_type: equipment,
-          description: description,
-          priority: priority,
-          affected_area: affectedArea,
-          is_safety_risk: document.getElementById("isSafetyRisk").checked
-        })
-      });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          typeof result.detail === "string"
-            ? result.detail
-            : "خطا در ثبت درخواست"
-        );
-      }
-
-      alert(
-        "درخواست با موفقیت ثبت شد.\nشماره درخواست: " +
-        result.fault_id
-      );
-
-      this.reset();
-      closeModal();
-      await loadFaults();
-
-    } catch (error) {
-      console.error("Fault submission error:", error);
-      alert("ثبت درخواست ناموفق بود: " + error.message);
-
-    } finally {
-      submitButton.disabled = false;
-      submitButton.textContent = "ثبت درخواست";
-    }
-  }
-);
-
-document.getElementById("search").addEventListener("input", render);
-
-
-// ---------------- مدیریت صفحات ----------------
-
-let managedStations = [];
-let editingStationId = null;
-
-// نمایش صفحه انتخاب‌شده
-function showPage(page) {
-  const dashboardPage = document.getElementById("dashboardPage");
-  const stationsPage = document.getElementById("stationsPage");
-  const reportsPage = document.getElementById("reportsPage");
-  const techniciansPage = document.getElementById("techniciansPage");
-
-  dashboardPage.classList.toggle(
-    "page-hidden",
-    !["dashboard", "faults"].includes(page)
-  );
-
-  stationsPage.classList.toggle("page-hidden", page !== "stations");
-  reportsPage.classList.toggle("page-hidden", page !== "reports");
-  techniciansPage.classList.toggle("page-hidden", page !== "technicians");
-
-  document.querySelectorAll(".nav-item[data-page]").forEach(item => {
-    item.classList.toggle("active", item.dataset.page === page);
-  });
-
-  if (page === "stations") {
-    loadStationsForManagement();
-  } else if (page === "reports") {
-    loadAllReports();
-  } else if (page === "technicians") {
-    loadTechnicians();
-  } else if (page === "faults") {
-    document.getElementById("sectionFaults")
-      ?.scrollIntoView({ behavior: "smooth" });
-  } else {
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }
-}
-
-
-// ---------------- مدیریت جایگاه‌ها ----------------
-
-function showStationMessage(message, type = "") {
-  const el = document.getElementById("stationPageMessage");
-  el.textContent = message;
-  el.className = `message ${type}`;
-}
-
-async function loadStationsForManagement() {
-  const list = document.getElementById("stationList");
-
-  list.innerHTML = `
-    <tr><td colspan="7" class="empty-state">
-      در حال دریافت اطلاعات جایگاه‌ها...
-    </td></tr>
-  `;
-
-  try {
-    const response = await fetch(`${API_URL}/stations`);
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(
-        typeof data.detail === "string"
-          ? data.detail
-          : "دریافت جایگاه‌ها ناموفق بود."
-      );
-    }
-
-    if (!Array.isArray(data.stations)) {
-      throw new Error("ساختار پاسخ سرور برای فهرست جایگاه‌ها معتبر نیست.");
-    }
-
-    managedStations = data.stations;
-
-    document.getElementById("stationTotal").textContent =
-      data.total ?? managedStations.length;
-
-    renderManagedStations();
-    showStationMessage("اطلاعات جایگاه‌ها با موفقیت دریافت شد.", "success");
-
-  } catch (error) {
-    console.error("Station management loading error:", error);
-
-    list.innerHTML = `
-      <tr><td colspan="7" class="empty-state">
-        ${escapeHTML(error.message || "خطا در دریافت اطلاعات")}
-      </td></tr>
-    `;
-
-    document.getElementById("stationTotal").textContent = "۰";
-    document.getElementById("stationVisible").textContent = "۰";
-
-    showStationMessage(
-      "ارتباط با سرور برقرار نشد یا دریافت اطلاعات با خطا مواجه شد.",
-      "error"
-    );
-  }
-}
-
-function renderManagedStations() {
-  const search = document.getElementById("stationSearch")
-    .value.trim().toLocaleLowerCase();
-
-  const filtered = managedStations.filter(station => {
-    const searchable = [
-      station.station_id,
-      station.station_name,
-      station.city_or_district,
-      station.county,
-      station.fuel_types,
-      station.phone
-    ].join(" ").toLocaleLowerCase();
-
-    return searchable.includes(search);
-  });
-
-  document.getElementById("stationVisible").textContent = filtered.length;
-
-  const list = document.getElementById("stationList");
-
-  if (!filtered.length) {
-    list.innerHTML = `
-      <tr><td colspan="7" class="empty-state">
-        جایگاهی با این مشخصات پیدا نشد.
-      </td></tr>
-    `;
-    return;
-  }
-
-  list.innerHTML = filtered.map(station => `
-    <tr>
-      <td><strong>${escapeHTML(station.station_id)}</strong></td>
-      <td>${escapeHTML(station.station_name)}</td>
-      <td>${escapeHTML(station.city_or_district || "—")}</td>
-      <td>${escapeHTML(station.county || "—")}</td>
-      <td>${escapeHTML(station.fuel_types || "—")}</td>
-      <td>${escapeHTML(station.verification_status || "—")}</td>
-      <td>
-        <div class="station-actions">
-          <button class="action" type="button"
-            onclick="showStationDetails('${escapeHTML(station.station_id)}')">
-            جزئیات
-          </button>
-          <button class="action" type="button"
-            onclick="editStation('${escapeHTML(station.station_id)}')">
-            ویرایش
-          </button>
-          <button class="action danger-action" type="button"
-            onclick="deleteStation('${escapeHTML(station.station_id)}')">
-            حذف
-          </button>
-        </div>
-      </td>
-    </tr>
-  `).join("");
-}
-
-function openStationModal(station = null) {
-  editingStationId = station ? station.station_id : null;
-
-  document.getElementById("stationForm").reset();
-
-  const message = document.getElementById("stationFormMessage");
-  message.textContent = "";
-  message.className = "message";
-
-  document.getElementById("stationModalTitle").textContent =
-    station ? "ویرایش اطلاعات جایگاه" : "ثبت جایگاه جدید";
-
-  document.getElementById("stationIdInput").disabled = !!station;
-
-  const fields = {
-    stationIdInput: station?.station_id,
-    stationNameInput: station?.station_name,
-    stationCityInput: station?.city_or_district,
-    stationCountyInput: station?.county,
-    stationAddressInput: station?.address_or_location_code,
-    stationFuelInput: station?.fuel_types,
-    stationPhoneInput: station?.phone,
-    stationVerificationInput: station?.verification_status,
-    stationSourceInput: station?.source
-  };
-
-  Object.entries(fields).forEach(([id, value]) => {
-    document.getElementById(id).value = value ?? "";
-  });
-
-  document.getElementById("stationModal").classList.add("show");
-}
-
-function closeStationModal() {
-  document.getElementById("stationModal").classList.remove("show");
-  editingStationId = null;
-}
-
-function editStation(stationId) {
-  const station = managedStations.find(
-    item => item.station_id === stationId
-  );
-
-  if (!station) {
-    alert("اطلاعات جایگاه پیدا نشد. فهرست را به‌روزرسانی کنید.");
-    return;
-  }
-
-  openStationModal(station);
-}
-
-async function showStationDetails(stationId) {
-  const content = document.getElementById("stationDetailsContent");
-
-  content.textContent = "در حال دریافت جزئیات...";
-  document.getElementById("stationDetailsModal").classList.add("show");
-
-  try {
-    const response = await fetch(
-      `${API_URL}/stations/${encodeURIComponent(stationId)}`
-    );
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(
-        typeof data.detail === "string"
-          ? data.detail
-          : "دریافت جزئیات ناموفق بود."
-      );
-    }
-
-    const station = data.station || data;
-
-    const details = [
-      ["شناسه جایگاه", station.station_id],
-      ["نام جایگاه", station.station_name],
-      ["شهر / منطقه", station.city_or_district],
-      ["شهرستان", station.county],
-      ["نشانی / کد موقعیت", station.address_or_location_code],
-      ["نوع سوخت", station.fuel_types],
-      ["شماره تماس", station.phone],
-      ["وضعیت بررسی", station.verification_status],
-      ["منبع اطلاعات", station.source]
-    ];
-
-    content.innerHTML = `
-      <div class="detail-grid">
-        ${details.map(([label, value]) => `
-          <div class="detail-item">
-            <small>${escapeHTML(label)}</small>
-            <strong>${escapeHTML(value || "ثبت نشده")}</strong>
-          </div>
-        `).join("")}
-      </div>
-    `;
-
-  } catch (error) {
-    console.error("Station details error:", error);
-    content.textContent =
-      error.message || "دریافت جزئیات جایگاه ناموفق بود.";
-  }
-}
-
-function closeStationDetails() {
-  document.getElementById("stationDetailsModal").classList.remove("show");
-}
-
-async function deleteStation(stationId) {
-  const station = managedStations.find(
-    item => item.station_id === stationId
-  );
-
-  const stationName = station?.station_name || stationId;
-
-  if (!confirm(
-    `آیا از حذف جایگاه «${stationName}» مطمئن هستید؟\nاگر برای این جایگاه درخواست خرابی ثبت شده باشد، سرور اجازه حذف نمی‌دهد.`
-  )) return;
-
-  try {
-    const response = await fetch(
-      `${API_URL}/stations/${encodeURIComponent(stationId)}`,
-      { method: "DELETE" }
-    );
-
-    const data = await response.json().catch(() => ({}));
-
-    if (!response.ok) {
-      throw new Error(
-        typeof data.detail === "string"
-          ? data.detail
-          : "حذف جایگاه ناموفق بود."
-      );
-    }
-
-    alert("جایگاه با موفقیت حذف شد.");
-
-    await loadStationsForManagement();
-    await loadStations();
-
-  } catch (error) {
-    console.error("Station deletion error:", error);
-    alert("حذف جایگاه انجام نشد: " + (error.message || "خطای نامشخص"));
-  }
-}
-
-document.getElementById("stationForm").addEventListener(
-  "submit",
-  async function(event) {
-    event.preventDefault();
-
-    const payload = {
-      station_id: document.getElementById("stationIdInput").value.trim(),
-      station_name: document.getElementById("stationNameInput").value.trim(),
-      city_or_district: document.getElementById("stationCityInput").value.trim() || null,
-      county: document.getElementById("stationCountyInput").value.trim() || null,
-      address_or_location_code: document.getElementById("stationAddressInput").value.trim() || null,
-      fuel_types: document.getElementById("stationFuelInput").value.trim() || null,
-      phone: document.getElementById("stationPhoneInput").value.trim() || null,
-      verification_status: document.getElementById("stationVerificationInput").value.trim() || null,
-      source: document.getElementById("stationSourceInput").value.trim() || null
-    };
-
-    if (payload.station_name.length < 2) {
-      alert("نام جایگاه باید حداقل دو کاراکتر باشد.");
-      return;
-    }
-
-    const saveButton = document.getElementById("stationSaveButton");
-    const message = document.getElementById("stationFormMessage");
-
-    saveButton.disabled = true;
-    saveButton.textContent = "در حال ذخیره...";
-
-    try {
-      const isEdit = Boolean(editingStationId);
-
-      const url = isEdit
-        ? `${API_URL}/stations/${encodeURIComponent(editingStationId)}`
-        : `${API_URL}/stations`;
-
-      const body = { ...payload };
-
-      if (isEdit) delete body.station_id;
-
-      const response = await fetch(url, {
-        method: isEdit ? "PUT" : "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body)
-      });
-
-      const result = await response.json().catch(() => ({}));
-
-      if (!response.ok) {
-        throw new Error(
-          typeof result.detail === "string"
-            ? result.detail
-            : "ذخیره اطلاعات جایگاه ناموفق بود."
-        );
-      }
-
-      closeStationModal();
-
-      alert(
-        isEdit
-          ? "اطلاعات جایگاه با موفقیت ویرایش شد."
-          : "جایگاه جدید با موفقیت ثبت شد."
-      );
-
-      await loadStationsForManagement();
-      await loadStations();
-
-    } catch (error) {
-      console.error("Station save error:", error);
-      message.textContent = error.message || "ذخیره اطلاعات ناموفق بود.";
-      message.className = "message error";
-
-    } finally {
-      saveButton.disabled = false;
-      saveButton.textContent = "ذخیره اطلاعات";
-    }
-  }
-);
-
-document.getElementById("stationSearch").addEventListener(
-  "input",
-  renderManagedStations
-);
-
-
-// ---------------- گزارش عملکرد ----------------
-
-// نمایش اعداد با قالب فارسی
-function formatNumber(value) {
-  return Number(value || 0).toLocaleString("fa-IR");
-}
-
-// ساخت نوار نمودار
-function createReportBar(label, value, maxValue) {
-  const number = Number(value || 0);
-  const max = Math.max(Number(maxValue || 0), 1);
-
-  const width = number === 0
-    ? 0
-    : Math.max((number / max) * 100, 2);
-
-  return `
-    <div class="report-bar-row">
-      <span>${escapeHTML(label)}</span>
-      <div class="report-bar">
-        <div class="report-bar-fill" style="width:${width}%"></div>
-      </div>
-      <strong>${formatNumber(number)}</strong>
     </div>
-  `;
-}
-
-// نمودار وضعیت درخواست‌ها
-function renderStatusChart(faults) {
-  const values = [
-    ["جدید", faults.new_faults],
-    ["در حال تعمیر", faults.in_progress_faults],
-    ["تکمیل‌شده", faults.completed_faults]
-  ];
-
-  const max = Math.max(
-    ...values.map(item => Number(item[1] || 0)),
-    1
-  );
-
-  document.getElementById("statusChart").innerHTML =
-    values.map(item =>
-      createReportBar(item[0], item[1], max)
-    ).join("");
-}
-
-// نمودار اولویت درخواست‌ها
-function renderPriorityChart(faults) {
-  const values = [
-    ["فوری", faults.urgent_faults],
-    ["متوسط", faults.medium_faults],
-    ["عادی", faults.normal_faults]
-  ];
-
-  const max = Math.max(
-    ...values.map(item => Number(item[1] || 0)),
-    1
-  );
-
-  document.getElementById("priorityChart").innerHTML =
-    values.map(item =>
-      createReportBar(item[0], item[1], max)
-    ).join("");
-}
-
-// جدول گزارش جایگاه‌ها
-function renderStationReport(stations) {
-  const list = document.getElementById("stationReportList");
-
-  if (!stations.length) {
-    list.innerHTML = `
-      <tr>
-        <td colspan="7" class="empty-state">
-          اطلاعاتی برای نمایش وجود ندارد.
-        </td>
-      </tr>
-    `;
-    return;
-  }
-
-  list.innerHTML = stations.map(station => `
-    <tr>
-      <td><strong>${escapeHTML(station.station_id)}</strong></td>
-      <td>${escapeHTML(station.station_name)}</td>
-      <td>${escapeHTML(station.county || "—")}</td>
-      <td>${formatNumber(station.total_faults)}</td>
-      <td>${formatNumber(station.urgent_faults)}</td>
-      <td>${formatNumber(station.safety_risk_faults)}</td>
-      <td>${formatNumber(station.completed_faults)}</td>
-    </tr>
-  `).join("");
-}
-
-// جدول گزارش تعمیرکاران
-function renderTechnicianReport(technicians) {
-  const list = document.getElementById("technicianReportList");
-
-  if (!technicians.length) {
-    list.innerHTML = `
-      <tr>
-        <td colspan="7" class="empty-state">
-          اطلاعاتی برای نمایش وجود ندارد.
-        </td>
-      </tr>
-    `;
-    return;
-  }
-
-  list.innerHTML = technicians.map(technician => `
-    <tr>
-      <td><strong>${escapeHTML(technician.full_name)}</strong></td>
-      <td>${escapeHTML(technician.specialty || "—")}</td>
-      <td>
-        <span class="report-status ${
-          technician.is_active ? "done" : "pending"
-        }">
-          ${technician.is_active ? "فعال" : "غیرفعال"}
-        </span>
-      </td>
-      <td>${formatNumber(technician.total_assignments)}</td>
-      <td>${formatNumber(technician.completed_faults)}</td>
-      <td>${formatNumber(technician.active_assignments)}</td>
-      <td>${formatNumber(technician.total_repair_actions)}</td>
-    </tr>
-  `).join("");
-}
-
-// دریافت هم‌زمان هر سه گزارش از API
-async function loadAllReports() {
-  const message = document.getElementById("reportMessage");
-
-  message.textContent = "در حال دریافت گزارش‌ها...";
-  message.className = "message";
-
-  try {
-    const [
-      summaryResponse,
-      stationsResponse,
-      techniciansResponse
-    ] = await Promise.all([
-      fetch(`${API_URL}/reports/summary`),
-      fetch(`${API_URL}/reports/stations`),
-      fetch(`${API_URL}/reports/technicians`)
-    ]);
-
-    if (
-      !summaryResponse.ok ||
-      !stationsResponse.ok ||
-      !techniciansResponse.ok
-    ) {
-      throw new Error("دریافت یکی از گزارش‌ها از سرور ناموفق بود.");
-    }
-
-    const [
-      summary,
-      stationData,
-      technicianData
-    ] = await Promise.all([
-      summaryResponse.json(),
-      stationsResponse.json(),
-      techniciansResponse.json()
-    ]);
-
-    // آمار کلی
-    document.getElementById("reportTotalFaults").textContent =
-      formatNumber(summary.faults.total_faults);
-
-    document.getElementById("reportUrgentFaults").textContent =
-      formatNumber(summary.faults.urgent_faults);
-
-    document.getElementById("reportTotalStations").textContent =
-      formatNumber(summary.stations.total_stations);
-
-    document.getElementById("reportActiveTechnicians").textContent =
-      formatNumber(summary.technicians.active_technicians);
-
-    // نمودارها
-    renderStatusChart(summary.faults);
-    renderPriorityChart(summary.faults);
-
-    // جدول‌ها
-    renderStationReport(stationData.stations || []);
-    renderTechnicianReport(technicianData.technicians || []);
-
-    message.textContent =
-      "تمام گزارش‌ها با موفقیت به‌روزرسانی شدند.";
-
-    message.className = "message success";
-
-  } catch (error) {
-    console.error("Reports loading error:", error);
-
-    message.textContent =
-      "دریافت گزارش‌ها ناموفق بود: " + error.message;
-
-    message.className = "message error";
-  }
-}
+  </div>
 
 
-
-// ---------------- مدیریت تعمیرکاران ----------------
-let managedTechnicians = [];
-let editingTechnicianId = null;
-
-function showTechnicianMessage(message, type = "") {
-  const el = document.getElementById("technicianPageMessage");
-  el.textContent = message;
-  el.className = `message ${type}`;
-}
-
-async function loadTechnicians() {
-  const list = document.getElementById("technicianList");
-  list.innerHTML = '<tr><td colspan="6" class="empty-state">در حال دریافت اطلاعات تعمیرکاران...</td></tr>';
-  try {
-    const response = await fetch(`${API_URL}/technicians`);
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : "دریافت تعمیرکاران ناموفق بود.");
-    const rows = Array.isArray(data) ? data : data.technicians;
-    if (!Array.isArray(rows)) throw new Error("ساختار پاسخ سرور برای فهرست تعمیرکاران معتبر نیست.");
-    managedTechnicians = rows;
-    document.getElementById("technicianTotal").textContent = formatNumber(rows.length);
-    document.getElementById("technicianActive").textContent = formatNumber(rows.filter(t => Boolean(t.is_active)).length);
-    document.getElementById("technicianInactive").textContent = formatNumber(rows.filter(t => !t.is_active).length);
-    renderManagedTechnicians();
-    showTechnicianMessage("اطلاعات تعمیرکاران با موفقیت دریافت شد.", "success");
-  } catch (error) {
-    console.error("Technician loading error:", error);
-    list.innerHTML = `<tr><td colspan="6" class="empty-state">${escapeHTML(error.message || "خطا در دریافت اطلاعات")}</td></tr>`;
-    showTechnicianMessage("ارتباط با سرور برقرار نشد یا دریافت اطلاعات با خطا مواجه شد.", "error");
-  }
-}
-
-
-function renderManagedTechnicians() {
-  const search = document.getElementById("technicianSearch")
-    .value.trim().toLocaleLowerCase();
-
-  const filter = document.getElementById("technicianFilter").value;
-
-  const filtered = managedTechnicians.filter(t => {
-    const active = Boolean(t.is_active);
-
-    const matchesStatus =
-      filter === "all" ||
-      (filter === "active" && active) ||
-      (filter === "inactive" && !active);
-
-    const searchable = [
-      t.id,
-      t.full_name,
-      t.phone,
-      t.specialty
-    ].join(" ").toLocaleLowerCase();
-
-    return matchesStatus && searchable.includes(search);
-  });
-
-  const list = document.getElementById("technicianList");
-
-  if (!filtered.length) {
-    list.innerHTML = `
-      <tr>
-        <td colspan="6" class="empty-state">
-          تعمیرکاری با این مشخصات پیدا نشد.
-        </td>
-      </tr>
-    `;
-    return;
-  }
-
-  list.innerHTML = filtered.map(t => `
-    <tr>
-      <td><strong>#${escapeHTML(t.id)}</strong></td>
-      <td>${escapeHTML(t.full_name || "—")}</td>
-      <td>${escapeHTML(t.phone || "—")}</td>
-      <td>${escapeHTML(t.specialty || "—")}</td>
-
-      <td>
-        <span class="technician-status ${t.is_active ? "active" : "inactive"}">
-          ${t.is_active ? "فعال" : "غیرفعال"}
-        </span>
-      </td>
-
-      <td>
-        <div class="technician-actions">
-
-          <button
-            class="action"
-            type="button"
-            onclick="showTechnicianDetails(${Number(t.id)})">
-            جزئیات
-          </button>
-
-          <button
-            class="action"
-            type="button"
-            onclick="editTechnician(${Number(t.id)})">
-            ویرایش
-          </button>
-
-          ${
-            t.is_active
-              ? `
-                <button
-                  class="action danger-action"
-                  type="button"
-                  onclick="deactivateTechnician(${Number(t.id)})">
-                  غیرفعال‌سازی
-                </button>
-              `
-              : `
-                <button
-                  class="action"
-                  type="button"
-                  onclick="activateTechnician(${Number(t.id)})">
-                  فعال‌سازی مجدد
-                </button>
-              `
-          }
-
+  <!-- پنجره ثبت و ویرایش تعمیرکار -->
+  <div class="modal" id="technicianModal">
+    <div class="modal-content">
+      <h3 id="technicianModalTitle">ثبت تعمیرکار جدید</h3>
+      <p style="font-size:12px;color:#888">اطلاعات تعمیرکار را وارد کنید.</p>
+      <form id="technicianForm">
+        <div class="form-group"><label for="technicianNameInput">نام و نام خانوادگی *</label><input
+            id="technicianNameInput" required minlength="2" placeholder="نام تعمیرکار"></div>
+        <div class="form-group"><label for="technicianPhoneInput">شماره تماس</label><input id="technicianPhoneInput"
+            type="tel" placeholder="شماره تماس"></div>
+        <div class="form-group"><label for="technicianSpecialtyInput">تخصص</label><input id="technicianSpecialtyInput"
+            placeholder="مثلاً تعمیر تجهیزات CNG"></div>
+        <div id="technicianFormMessage" class="message"></div>
+        <div class="form-actions"><button class="btn" id="technicianSaveButton" type="submit">ذخیره
+            اطلاعات</button><button class="btn btn-dark" type="button" onclick="closeTechnicianModal()">انصراف</button>
         </div>
-      </td>
-    </tr>
-  `).join("");
-}
+      </form>
+    </div>
+  </div>
+  <div class="modal" id="technicianDetailsModal">
+    <div class="modal-content">
+      <h3>جزئیات تعمیرکار</h3>
+      <div id="technicianDetailsContent">در حال دریافت اطلاعات...</div>
+      <div class="form-actions"><button class="btn btn-dark" type="button"
+          onclick="closeTechnicianDetails()">بستن</button></div>
+    </div>
+  </div>
 
-function openTechnicianModal(technician = null) {
-  editingTechnicianId = technician ? technician.id : null;
-  document.getElementById("technicianForm").reset();
-  const message = document.getElementById("technicianFormMessage");
-  message.textContent = ""; message.className = "message";
-  document.getElementById("technicianModalTitle").textContent = technician ? "ویرایش اطلاعات تعمیرکار" : "ثبت تعمیرکار جدید";
-  document.getElementById("technicianNameInput").value = technician?.full_name || "";
-  document.getElementById("technicianPhoneInput").value = technician?.phone || "";
-  document.getElementById("technicianSpecialtyInput").value = technician?.specialty || "";
-  document.getElementById("technicianModal").classList.add("show");
-}
-function closeTechnicianModal() {
-  document.getElementById("technicianModal").classList.remove("show");
-  editingTechnicianId = null;
-}
-function editTechnician(id) {
-  const technician = managedTechnicians.find(t => Number(t.id) === Number(id));
-  if (!technician) return alert("اطلاعات تعمیرکار پیدا نشد. فهرست را به‌روزرسانی کنید.");
-  openTechnicianModal(technician);
-}
+  <!-- پنجره ثبت خرابی -->
+  <div class="modal" id="modal">
+    <div class="modal-content">
 
-async function showTechnicianDetails(id) {
-  const content = document.getElementById("technicianDetailsContent");
-  content.textContent = "در حال دریافت جزئیات...";
-  document.getElementById("technicianDetailsModal").classList.add("show");
-  try {
-    const response = await fetch(`${API_URL}/technicians/${encodeURIComponent(id)}`);
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : "دریافت جزئیات ناموفق بود.");
-    const t = data.technician || data;
-    const details = [["شناسه", t.id], ["نام و نام خانوادگی", t.full_name], ["شماره تماس", t.phone], ["تخصص", t.specialty], ["وضعیت", t.is_active ? "فعال" : "غیرفعال"]];
-    content.innerHTML = `<div class="detail-grid">${details.map(([label,value]) => `<div class="detail-item"><small>${escapeHTML(label)}</small><strong>${escapeHTML(value ?? "ثبت نشده")}</strong></div>`).join("")}</div>`;
-  } catch (error) {
-    console.error("Technician details error:", error);
-    content.textContent = error.message || "دریافت جزئیات تعمیرکار ناموفق بود.";
-  }
-}
-function closeTechnicianDetails() {
-  document.getElementById("technicianDetailsModal").classList.remove("show");
-}
+      <h3>ثبت درخواست خرابی جدید</h3>
+      <p style="font-size:12px;color:#888">
+        اطلاعات خرابی جایگاه را وارد کنید.
+      </p>
 
+      <form id="requestForm">
 
-async function deactivateTechnician(id) {
-  const technician = managedTechnicians.find(
-    t => Number(t.id) === Number(id)
-  );
+        <div class="form-group">
+          <label>نام جایگاه</label>
+          <select id="station" required>
+            <option value="">در حال دریافت جایگاه‌ها...</option>
+          </select>
+          <div id="stationMessage" class="message"></div>
+        </div>
 
-  if (!technician) return;
+        <div class="form-group">
+          <label>نوع تجهیز</label>
+          <input id="equipment" required placeholder="مثلاً نازل سوخت">
+        </div>
 
-  if (!confirm(
-    `آیا از غیرفعال‌کردن «${technician.full_name}» مطمئن هستید؟ سوابق و تخصیص‌های قبلی حذف نمی‌شوند.`
-  )) return;
+        <div class="form-group">
+          <label>محل دقیق خرابی</label>
+          <input id="affectedArea" placeholder="مثلاً نازل شماره ۲ یا اتاقک کمپرسور">
+        </div>
 
-  try {
-    const response = await fetch(
-      `${API_URL}/technicians/${encodeURIComponent(id)}/deactivate`,
-      { method: "PATCH" }
-    );
+        <div class="form-group">
+          <label>اولویت‌بندی خودکار</label>
+          <div style="background:#fff8dc;padding:12px;border-radius:8px;font-size:12px;line-height:2;color:#775900">
+            اولویت خرابی به‌صورت خودکار و بر اساس شرح خرابی و ریسک ایمنی توسط سامانه تعیین می‌شود.
+          </div>
+        </div>
 
-    const data = await response.json().catch(() => ({}));
+        <div class="form-group">
+          <label>
+            <input type="checkbox" id="isSafetyRisk">
+            آیا خرابی دارای ریسک ایمنی است؟
+          </label>
+        </div>
 
-    if (!response.ok) {
-      throw new Error(
-        typeof data.detail === "string"
-          ? data.detail
-          : "غیرفعال‌سازی تعمیرکار ناموفق بود."
-      );
-    }
+        <div class="form-group">
+          <label>شرح خرابی</label>
+          <input id="description" minlength="5" required placeholder="توضیح کوتاه خرابی">
+        </div>
 
-    alert("تعمیرکار با موفقیت غیرفعال شد. سوابق قبلی حفظ شده‌اند.");
-    await loadTechnicians();
+        <div class="form-actions">
+          <button class="btn" id="submitButton" type="submit">ثبت درخواست</button>
+          <button class="btn btn-dark" type="button" onclick="closeModal()">انصراف</button>
+        </div>
 
-  } catch (error) {
-    console.error("Technician deactivation error:", error);
-    alert("غیرفعال‌سازی انجام نشد: " + (error.message || "خطای نامشخص"));
-  }
-}
+      </form>
+    </div>
+  </div>
 
-
-// فعال‌سازی مجدد تعمیرکار
-async function activateTechnician(id) {
-  const technician = managedTechnicians.find(
-    t => Number(t.id) === Number(id)
-  );
-
-  if (!technician) return;
-
-  if (!confirm(
-    `آیا می‌خواهید تعمیرکار «${technician.full_name}» دوباره فعال شود؟`
-  )) return;
-
-  try {
-    const response = await fetch(
-      `${API_URL}/technicians/${encodeURIComponent(id)}/activate`,
-      { method: "PATCH" }
-    );
-
-    const data = await response.json().catch(() => ({}));
-
-    if (!response.ok) {
-      throw new Error(
-        typeof data.detail === "string"
-          ? data.detail
-          : "فعال‌سازی مجدد تعمیرکار ناموفق بود."
-      );
-    }
-
-    alert(
-      "تعمیرکار با موفقیت فعال شد. اطلاعات و سوابق قبلی او حفظ شده‌اند."
-    );
-
-    await loadTechnicians();
-
-  } catch (error) {
-    console.error("Technician activation error:", error);
-
-    alert(
-      "فعال‌سازی مجدد انجام نشد: " +
-      (error.message || "خطای نامشخص")
-    );
-  }
-}
-
-
-document.getElementById("technicianForm").addEventListener("submit", async function(event) {
-  event.preventDefault();
-  const payload = {
-    full_name: document.getElementById("technicianNameInput").value.trim(),
-    phone: document.getElementById("technicianPhoneInput").value.trim() || null,
-    specialty: document.getElementById("technicianSpecialtyInput").value.trim() || null
-  };
-  if (payload.full_name.length < 2) return alert("نام تعمیرکار باید حداقل دو کاراکتر باشد.");
-  const button = document.getElementById("technicianSaveButton");
-  const message = document.getElementById("technicianFormMessage");
-  button.disabled = true; button.textContent = "در حال ذخیره...";
-  try {
-    const isEdit = editingTechnicianId !== null;
-    const url = isEdit ? `${API_URL}/technicians/${encodeURIComponent(editingTechnicianId)}` : `${API_URL}/technicians`;
-    const response = await fetch(url, {method:isEdit ? "PUT" : "POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload)});
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : "ذخیره اطلاعات تعمیرکار ناموفق بود.");
-    closeTechnicianModal();
-    alert(isEdit ? "اطلاعات تعمیرکار با موفقیت ویرایش شد." : "تعمیرکار جدید با موفقیت ثبت شد.");
-    await loadTechnicians();
-  } catch (error) {
-    console.error("Technician save error:", error);
-    message.textContent = error.message || "ذخیره اطلاعات ناموفق بود.";
-    message.className = "message error";
-  } finally {
-    button.disabled = false; button.textContent = "ذخیره اطلاعات";
-  }
-});
-document.getElementById("technicianSearch").addEventListener("input", renderManagedTechnicians);
-document.getElementById("technicianFilter").addEventListener("change", renderManagedTechnicians);
-
-// ---------------- اجرای اولیه سامانه ----------------
-
-render();
-loadStations();
-loadFaults();
-
-</script>
+  <!-- پنجره تاریخچه -->
+  <div class="modal" id="historyModal">
+    <div class="modal-content">
+      <h3>تاریخچه تغییر وضعیت</h3>
+      <div id="historyContent">در حال دریافت تاریخچه...</div>
+      <button class="action" onclick="closeHistoryModal()">بستن</button>
+    </div>
+  </div>
+<script src="/static/script.js"></script>
 
 </body>
+
 </html>
