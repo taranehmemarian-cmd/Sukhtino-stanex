@@ -1,11 +1,10 @@
 ﻿
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Literal
 from fastapi.responses import FileResponse
-
+from typing import Literal
 from .database import get_connection
 
 
@@ -96,6 +95,69 @@ def initialize_database():
             )
         """)
 
+
+        # برنامه‌های سرویس و نگهداری پیشگیرانه
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS maintenance_plans (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+                station_id TEXT NOT NULL,
+                equipment_type TEXT NOT NULL,
+
+                interval_days INTEGER NOT NULL
+                    CHECK (interval_days > 0),
+
+                last_service_date TEXT,
+                next_service_date TEXT NOT NULL,
+
+                description TEXT,
+                is_active INTEGER NOT NULL DEFAULT 1,
+
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+                FOREIGN KEY (station_id)
+                    REFERENCES stations(station_id)
+                    ON DELETE RESTRICT
+            )
+        """)
+
+        # سوابق سرویس‌های انجام‌شده
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS maintenance_records (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+                plan_id INTEGER NOT NULL,
+                technician_id INTEGER,
+
+                service_date TEXT NOT NULL,
+                result TEXT NOT NULL,
+                notes TEXT,
+
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+                FOREIGN KEY (plan_id)
+                    REFERENCES maintenance_plans(id)
+                    ON DELETE RESTRICT,
+
+                FOREIGN KEY (technician_id)
+                    REFERENCES technicians(id)
+                    ON DELETE SET NULL
+            )
+        """)
+
+        # ایندکس برای جست‌وجوی سریع‌تر برنامه‌های سرویس
+        connection.execute("""
+            CREATE INDEX IF NOT EXISTS
+            idx_maintenance_station
+            ON maintenance_plans(station_id)
+        """)
+
+        connection.execute("""
+            CREATE INDEX IF NOT EXISTS
+            idx_maintenance_due_date
+            ON maintenance_plans(next_service_date)
+        """)
+
         columns = [
             row["name"]
             for row in connection.execute(
@@ -165,6 +227,30 @@ class FaultAssignmentCreate(BaseModel):
 class RepairActionCreate(BaseModel):
     technician_id: int
     action_description: str = Field(min_length=5)
+    notes: str | None = None
+
+
+class MaintenancePlanCreate(BaseModel):
+    station_id: str = Field(min_length=1)
+    equipment_type: str = Field(min_length=2)
+    interval_days: int = Field(gt=0, le=3650)
+    last_service_date: str | None = None
+    next_service_date: str
+    description: str | None = None
+
+
+class MaintenancePlanUpdate(BaseModel):
+    equipment_type: str = Field(min_length=2)
+    interval_days: int = Field(gt=0, le=3650)
+    last_service_date: str | None = None
+    next_service_date: str
+    description: str | None = None
+
+
+class MaintenanceRecordCreate(BaseModel):
+    technician_id: int | None = None
+    service_date: str
+    result: str = Field(min_length=2)
     notes: str | None = None
 
 
@@ -597,20 +683,27 @@ def create_fault(report: FaultReport):
         connection.close()
 
 
+
 @app.get("/faults")
 def get_faults():
     connection = get_connection()
-
     try:
         cursor = connection.execute("""
             SELECT
-                fault_reports.*,
-                stations.station_name,
-                stations.city_or_district
-            FROM fault_reports
-            LEFT JOIN stations
-                ON fault_reports.station_id = stations.station_id
-            ORDER BY fault_reports.id DESC
+                fr.*,
+                s.station_name,
+                s.city_or_district,
+                t.id AS technician_id,
+                t.full_name AS technician_name
+            FROM fault_reports AS fr
+            LEFT JOIN stations AS s
+                ON fr.station_id = s.station_id
+            LEFT JOIN fault_assignments AS fa
+                ON fr.id = fa.fault_id
+                AND fa.ended_at IS NULL
+            LEFT JOIN technicians AS t
+                ON fa.technician_id = t.id
+            ORDER BY fr.id DESC
         """)
 
         faults = [dict(row) for row in cursor.fetchall()]
@@ -622,6 +715,7 @@ def get_faults():
 
     finally:
         connection.close()
+
 
 
 @app.patch("/faults/{fault_id}/status")
@@ -1402,6 +1496,7 @@ def get_technicians_report():
             "technicians": [dict(row) for row in reports]
         }
 
+
     finally:
         connection.close()
 from fastapi.staticfiles import StaticFiles
@@ -1415,3 +1510,648 @@ app.mount(
     StaticFiles(directory=STATIC_DIR),
     name="static"
 )
+
+@app.get("/reports/fault-trend")
+def get_fault_trend(
+    period: Literal["daily", "weekly", "monthly"] = "daily"
+):
+    connection = get_connection()
+
+    try:
+        # تعیین نحوه گروه‌بندی تاریخ‌ها
+        date_formats = {
+            "daily": "substr(created_at, 1, 10)",
+            "weekly": "strftime('%Y-W%W', created_at)",
+            "monthly": "strftime('%Y-%m', created_at)"
+        }
+
+        date_format = date_formats[period]
+
+        # تعداد خرابی‌های ثبت‌شده در هر بازه
+        reports = connection.execute(f"""
+            SELECT
+                {date_format} AS period,
+                COUNT(*) AS total_faults
+            FROM fault_reports
+            GROUP BY period
+            ORDER BY period DESC
+            LIMIT ?
+        """, (
+            30 if period == "daily"
+            else 12,
+        )).fetchall()
+
+        # مرتب‌سازی از قدیمی به جدید برای نمایش نمودار
+        reports = list(reversed(reports))
+
+        return {
+            "period_type": period,
+            "total_periods": len(reports),
+            "data": [
+                {
+                    "label": row["period"],
+                    "count": row["total_faults"]
+                }
+                for row in reports
+            ]
+        }
+
+    finally:
+        connection.close()
+
+
+@app.get("/reports/equipment")
+def get_equipment_report():
+    connection = get_connection()
+
+    try:
+        reports = connection.execute("""
+            SELECT
+                COALESCE(
+                    NULLIF(TRIM(equipment_type), ''),
+                    'نامشخص'
+                ) AS equipment_type,
+
+                COUNT(*) AS total_faults,
+
+                SUM(
+                    CASE WHEN priority = 'فوری'
+                    THEN 1 ELSE 0 END
+                ) AS urgent_faults,
+
+                SUM(
+                    CASE WHEN status = 'COMPLETED'
+                    THEN 1 ELSE 0 END
+                ) AS completed_faults,
+
+                SUM(
+                    CASE WHEN is_safety_risk = 1
+                    THEN 1 ELSE 0 END
+                ) AS safety_risks
+
+            FROM fault_reports
+
+            GROUP BY equipment_type
+
+            ORDER BY total_faults DESC
+        """).fetchall()
+
+        return {
+            "total_equipment_types": len(reports),
+            "data": [
+                {
+                    "equipment_type": row["equipment_type"],
+                    "total_faults": row["total_faults"],
+                    "urgent_faults": row["urgent_faults"],
+                    "completed_faults": row["completed_faults"],
+                    "safety_risks": row["safety_risks"]
+                }
+                for row in reports
+            ]
+        }
+
+    finally:
+        connection.close()
+
+# =========================================================
+# مدیریت برنامه‌های سرویس و نگهداری پیشگیرانه
+# =========================================================
+
+@app.post("/maintenance/plans", status_code=201)
+def create_maintenance_plan(plan: MaintenancePlanCreate):
+    connection = get_connection()
+
+    try:
+        # بررسی وجود جایگاه
+        station = connection.execute("""
+            SELECT station_id
+            FROM stations
+            WHERE station_id = ?
+        """, (plan.station_id,)).fetchone()
+
+        if station is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Station not found"
+            )
+
+        # بررسی معتبر بودن تاریخ‌ها
+        try:
+            next_date = datetime.strptime(
+                plan.next_service_date, "%Y-%m-%d"
+            ).date()
+
+            last_date = None
+
+            if plan.last_service_date:
+                last_date = datetime.strptime(
+                    plan.last_service_date, "%Y-%m-%d"
+                ).date()
+
+        except ValueError:
+            raise HTTPException(
+                status_code=400,
+                detail="Dates must use YYYY-MM-DD format"
+            )
+
+        if last_date and next_date <= last_date:
+            raise HTTPException(
+                status_code=400,
+                detail="Next service date must be after last service date"
+            )
+
+        # ثبت برنامه سرویس
+        cursor = connection.execute("""
+            INSERT INTO maintenance_plans (
+                station_id,
+                equipment_type,
+                interval_days,
+                last_service_date,
+                next_service_date,
+                description
+            )
+            VALUES (?, ?, ?, ?, ?, ?)
+        """, (
+            plan.station_id,
+            plan.equipment_type.strip(),
+            plan.interval_days,
+            plan.last_service_date,
+            plan.next_service_date,
+            plan.description
+        ))
+
+        connection.commit()
+
+        return {
+            "message": "Maintenance plan created successfully",
+            "plan_id": cursor.lastrowid,
+            "station_id": plan.station_id,
+            "equipment_type": plan.equipment_type,
+            "next_service_date": plan.next_service_date
+        }
+
+    except Exception:
+        connection.rollback()
+        raise
+
+    finally:
+        connection.close()
+
+
+# دریافت فهرست برنامه‌های سرویس
+@app.get("/maintenance/plans")
+def get_maintenance_plans(
+    station_id: str | None = None,
+    is_active: bool | None = None
+):
+    connection = get_connection()
+
+    try:
+        query = """
+            SELECT
+                mp.*,
+                s.station_name,
+
+                CASE
+                    WHEN mp.is_active = 0 THEN 'غیرفعال'
+                    WHEN mp.next_service_date < date('now', 'localtime')
+                        THEN 'عقب‌افتاده'
+                    WHEN mp.next_service_date = date('now', 'localtime')
+                        THEN 'سررسید امروز'
+                    WHEN mp.next_service_date <= date('now', '+7 days', 'localtime')
+                        THEN 'نزدیک به موعد'
+                    ELSE 'برنامه‌ریزی‌شده'
+                END AS service_status
+
+            FROM maintenance_plans mp
+
+            JOIN stations s
+                ON mp.station_id = s.station_id
+
+            WHERE 1 = 1
+        """
+
+        params = []
+
+        if station_id:
+            query += " AND mp.station_id = ?"
+            params.append(station_id)
+
+        if is_active is not None:
+            query += " AND mp.is_active = ?"
+            params.append(int(is_active))
+
+        query += """
+            ORDER BY
+                mp.is_active DESC,
+                mp.next_service_date ASC
+        """
+
+        plans = connection.execute(
+            query, params
+        ).fetchall()
+
+        return {
+            "total": len(plans),
+            "plans": [dict(row) for row in plans]
+        }
+
+    finally:
+        connection.close()
+
+
+# دریافت جزئیات یک برنامه سرویس
+@app.get("/maintenance/plans/{plan_id}")
+def get_maintenance_plan(plan_id: int):
+    connection = get_connection()
+
+    try:
+        plan = connection.execute("""
+            SELECT
+                mp.*,
+                s.station_name
+
+            FROM maintenance_plans mp
+
+            JOIN stations s
+                ON mp.station_id = s.station_id
+
+            WHERE mp.id = ?
+        """, (plan_id,)).fetchone()
+
+        if plan is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Maintenance plan not found"
+            )
+
+        return dict(plan)
+
+    finally:
+        connection.close()
+
+
+# ویرایش برنامه سرویس
+@app.put("/maintenance/plans/{plan_id}")
+def update_maintenance_plan(
+    plan_id: int,
+    plan: MaintenancePlanUpdate
+):
+    connection = get_connection()
+
+    try:
+        existing = connection.execute("""
+            SELECT id
+            FROM maintenance_plans
+            WHERE id = ?
+        """, (plan_id,)).fetchone()
+
+        if existing is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Maintenance plan not found"
+            )
+
+        try:
+            next_date = datetime.strptime(
+                plan.next_service_date, "%Y-%m-%d"
+            ).date()
+
+            last_date = None
+
+            if plan.last_service_date:
+                last_date = datetime.strptime(
+                    plan.last_service_date, "%Y-%m-%d"
+                ).date()
+
+        except ValueError:
+            raise HTTPException(
+                status_code=400,
+                detail="Dates must use YYYY-MM-DD format"
+            )
+
+        if last_date and next_date <= last_date:
+            raise HTTPException(
+                status_code=400,
+                detail="Next service date must be after last service date"
+            )
+
+        connection.execute("""
+            UPDATE maintenance_plans
+            SET
+                equipment_type = ?,
+                interval_days = ?,
+                last_service_date = ?,
+                next_service_date = ?,
+                description = ?
+            WHERE id = ?
+        """, (
+            plan.equipment_type.strip(),
+            plan.interval_days,
+            plan.last_service_date,
+            plan.next_service_date,
+            plan.description,
+            plan_id
+        ))
+
+        connection.commit()
+
+        return {
+            "message": "Maintenance plan updated successfully",
+            "plan_id": plan_id
+        }
+
+    except Exception:
+        connection.rollback()
+        raise
+
+    finally:
+        connection.close()
+
+
+# غیرفعال‌کردن برنامه سرویس
+@app.patch("/maintenance/plans/{plan_id}/deactivate")
+def deactivate_maintenance_plan(plan_id: int):
+    connection = get_connection()
+
+    try:
+        plan = connection.execute("""
+            SELECT id, is_active
+            FROM maintenance_plans
+            WHERE id = ?
+        """, (plan_id,)).fetchone()
+
+        if plan is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Maintenance plan not found"
+            )
+
+        if plan["is_active"] == 0:
+            raise HTTPException(
+                status_code=400,
+                detail="Maintenance plan is already inactive"
+            )
+
+        connection.execute("""
+            UPDATE maintenance_plans
+            SET is_active = 0
+            WHERE id = ?
+        """, (plan_id,))
+
+        connection.commit()
+
+        return {
+            "message": "Maintenance plan deactivated successfully",
+            "plan_id": plan_id
+        }
+
+    except Exception:
+        connection.rollback()
+        raise
+
+    finally:
+        connection.close()
+
+
+# =========================================================
+# ثبت سوابق سرویس و نگهداری پیشگیرانه
+# =========================================================
+
+@app.post("/maintenance/plans/{plan_id}/records", status_code=201)
+def create_maintenance_record(
+    plan_id: int,
+    record: MaintenanceRecordCreate
+):
+    connection = get_connection()
+
+    try:
+        # بررسی وجود برنامه سرویس
+        plan = connection.execute("""
+            SELECT *
+            FROM maintenance_plans
+            WHERE id = ?
+        """, (plan_id,)).fetchone()
+
+        if plan is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Maintenance plan not found"
+            )
+
+        if plan["is_active"] == 0:
+            raise HTTPException(
+                status_code=400,
+                detail="Inactive maintenance plans cannot receive records"
+            )
+
+        # بررسی تاریخ سرویس
+        try:
+            service_date = datetime.strptime(
+                record.service_date, "%Y-%m-%d"
+            ).date()
+
+        except ValueError:
+            raise HTTPException(
+                status_code=400,
+                detail="Service date must use YYYY-MM-DD format"
+            )
+
+        # بررسی تعمیرکار، در صورت انتخاب
+        if record.technician_id is not None:
+            technician = connection.execute("""
+                SELECT id, is_active
+                FROM technicians
+                WHERE id = ?
+            """, (record.technician_id,)).fetchone()
+
+            if technician is None:
+                raise HTTPException(
+                    status_code=404,
+                    detail="Technician not found"
+                )
+
+            if technician["is_active"] == 0:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Inactive technicians cannot perform services"
+                )
+
+        # محاسبه تاریخ سرویس بعدی
+        next_service_date = (
+    service_date + timedelta(days=plan["interval_days"])
+)
+
+        # ثبت سابقه سرویس
+        cursor = connection.execute("""
+            INSERT INTO maintenance_records (
+                plan_id,
+                technician_id,
+                service_date,
+                result,
+                notes
+            )
+            VALUES (?, ?, ?, ?, ?)
+        """, (
+            plan_id,
+            record.technician_id,
+            record.service_date,
+            record.result.strip(),
+            record.notes
+        ))
+
+        # به‌روزرسانی برنامه سرویس
+        connection.execute("""
+            UPDATE maintenance_plans
+            SET
+                last_service_date = ?,
+                next_service_date = ?
+            WHERE id = ?
+        """, (
+            record.service_date,
+            next_service_date.isoformat(),
+            plan_id
+        ))
+
+        connection.commit()
+
+        return {
+            "message": "Maintenance record created successfully",
+            "record_id": cursor.lastrowid,
+            "plan_id": plan_id,
+            "service_date": record.service_date,
+            "next_service_date": next_service_date.isoformat()
+        }
+
+    except Exception:
+        connection.rollback()
+        raise
+
+    finally:
+        connection.close()
+
+
+# دریافت سوابق سرویس یک برنامه
+@app.get("/maintenance/plans/{plan_id}/records")
+def get_maintenance_records(plan_id: int):
+    connection = get_connection()
+
+    try:
+        plan = connection.execute("""
+            SELECT id
+            FROM maintenance_plans
+            WHERE id = ?
+        """, (plan_id,)).fetchone()
+
+        if plan is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Maintenance plan not found"
+            )
+
+        records = connection.execute("""
+            SELECT
+                mr.*,
+                t.full_name AS technician_name,
+                t.specialty AS technician_specialty
+
+            FROM maintenance_records mr
+
+            LEFT JOIN technicians t
+                ON mr.technician_id = t.id
+
+            WHERE mr.plan_id = ?
+
+            ORDER BY mr.service_date DESC, mr.id DESC
+        """, (plan_id,)).fetchall()
+
+        return {
+            "plan_id": plan_id,
+            "total": len(records),
+            "records": [dict(row) for row in records]
+        }
+
+    finally:
+        connection.close()
+
+# =========================================================
+# آمار و گزارش سرویس‌های دوره‌ای
+# =========================================================
+
+@app.get("/maintenance/statistics")
+def get_maintenance_statistics():
+    connection = get_connection()
+
+    try:
+        today = datetime.now().date()
+        today_str = today.isoformat()
+
+        next_week = (
+            today + timedelta(days=7)
+        ).isoformat()
+
+        statistics = connection.execute("""
+            SELECT
+                COUNT(*) AS total_plans,
+
+                SUM(
+                    CASE WHEN is_active = 1
+                    THEN 1 ELSE 0 END
+                ) AS active_plans,
+
+                SUM(
+                    CASE WHEN is_active = 0
+                    THEN 1 ELSE 0 END
+                ) AS inactive_plans,
+
+                SUM(
+                    CASE
+                        WHEN is_active = 1
+                        AND next_service_date < ?
+                        THEN 1 ELSE 0
+                    END
+                ) AS overdue_services,
+
+                SUM(
+                    CASE
+                        WHEN is_active = 1
+                        AND next_service_date = ?
+                        THEN 1 ELSE 0
+                    END
+                ) AS due_today,
+
+                SUM(
+                    CASE
+                        WHEN is_active = 1
+                        AND next_service_date > ?
+                        AND next_service_date <= ?
+                        THEN 1 ELSE 0
+                    END
+                ) AS upcoming_services
+
+            FROM maintenance_plans
+        """, (
+            today_str,
+            today_str,
+            today_str,
+            next_week
+        )).fetchone()
+
+        total_records = connection.execute("""
+            SELECT COUNT(*) AS total
+            FROM maintenance_records
+        """).fetchone()["total"]
+
+        return {
+            "total_plans": statistics["total_plans"] or 0,
+            "active_plans": statistics["active_plans"] or 0,
+            "inactive_plans": statistics["inactive_plans"] or 0,
+            "overdue_services": statistics["overdue_services"] or 0,
+            "due_today": statistics["due_today"] or 0,
+            "upcoming_services": statistics["upcoming_services"] or 0,
+            "total_records": total_records
+        }
+
+    finally:
+        connection.close()
+        
