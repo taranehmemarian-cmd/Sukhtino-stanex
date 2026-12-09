@@ -32,6 +32,12 @@
       <div class="nav-item" data-page="reports" onclick="showPage('reports')">▤ <span>گزارش عملکرد</span></div>
       <div class="nav-item" data-page="maintenance" onclick="showPage('maintenance')">🔧 <span>سرویس‌های دوره‌ای</span>
       </div>
+      <div class="nav-item" data-page="notifications" onclick="showPage('notifications')">
+        🔔
+        <span>اعلان‌ها</span>
+        <span id="notification-badge" class="notification-badge" style="display: none;">0</span>
+      </div>
+
       <div class="menu-title">تنظیمات</div>
       <div class="nav-item">⚙ <span>تنظیمات سامانه</span></div>
 
@@ -464,6 +470,65 @@
 
       </section>
 
+
+      <!-- صفحه مرکز اعلان‌ها -->
+      <section id="notificationsPage" class="page-hidden">
+
+        <header class="topbar">
+          <div>
+            <h1>مرکز اعلان‌ها</h1>
+            <p>پیگیری هشدارها و رویدادهای مهم سامانه</p>
+          </div>
+
+          <button class="btn" type="button" onclick="loadNotifications()">
+            ↻ به‌روزرسانی
+          </button>
+        </header>
+
+        <div class="report-stats">
+          <div class="report-card">
+            <p>کل اعلان‌ها</p>
+            <h2 id="notificationTotal">۰</h2>
+          </div>
+
+          <div class="report-card">
+            <p>خوانده‌نشده</p>
+            <h2 id="notificationUnread">۰</h2>
+          </div>
+
+          <div class="report-card">
+            <p>خوانده‌شده</p>
+            <h2 id="notificationRead">۰</h2>
+          </div>
+        </div>
+
+        <section class="section">
+
+          <div class="section-header">
+            <div>
+              <h3>فهرست اعلان‌ها</h3>
+              <p style="font-size:11px;color:#888;margin-top:5px">
+                هشدارهای ثبت‌شده در سامانه سوخت‌یار
+              </p>
+            </div>
+
+            <button class="action" type="button" onclick="markAllNotificationsAsRead()">
+              خواندن همه اعلان‌ها
+            </button>
+          </div>
+
+          <div id="notificationList">
+            <div class="empty-state">
+              در حال دریافت اعلان‌ها...
+            </div>
+          </div>
+
+          <div id="notificationPageMessage" class="message"></div>
+
+        </section>
+
+      </section>
+
       <!-- صفحه گزارش عملکرد -->
       <section id="reportsPage" class="page-hidden">
 
@@ -727,14 +792,12 @@
 
         <div class="form-group">
           <label for="maintenanceEquipmentInput">نوع تجهیز *</label>
-          <input id="maintenanceEquipmentInput" required minlength="2"
-            placeholder="مثلاً نازل سوخت">
+          <input id="maintenanceEquipmentInput" required minlength="2" placeholder="مثلاً نازل سوخت">
         </div>
 
         <div class="form-group">
           <label for="maintenanceIntervalInput">فاصله بین سرویس‌ها (روز) *</label>
-          <input id="maintenanceIntervalInput" type="number"
-            min="1" max="3650" required placeholder="مثلاً 30">
+          <input id="maintenanceIntervalInput" type="number" min="1" max="3650" required placeholder="مثلاً 30">
         </div>
 
         <div class="form-group">
@@ -749,8 +812,7 @@
 
         <div class="form-group">
           <label for="maintenanceDescriptionInput">توضیحات</label>
-          <textarea id="maintenanceDescriptionInput"
-            rows="3" placeholder="توضیحات مربوط به برنامه سرویس"></textarea>
+          <textarea id="maintenanceDescriptionInput" rows="3" placeholder="توضیحات مربوط به برنامه سرویس"></textarea>
         </div>
 
         <div id="maintenancePlanFormMessage" class="message"></div>
@@ -759,13 +821,130 @@
           <button class="btn" id="maintenancePlanSaveButton" type="submit">
             ذخیره برنامه
           </button>
-          <button class="btn btn-dark" type="button"
-            onclick="closeMaintenancePlanModal()">
+          <button class="btn btn-dark" type="button" onclick="closeMaintenancePlanModal()">
             انصراف
           </button>
         </div>
 
       </form>
+    </div>
+  </div>
+
+  <!-- مودال جزئیات برنامه سرویس -->
+  <div class="modal" id="maintenanceDetailsModal">
+    <div class="modal-content" style="width:650px;max-height:90vh;overflow-y:auto">
+
+      <h3>جزئیات برنامه سرویس</h3>
+
+      <p style="font-size:12px;color:#888">
+        اطلاعات کامل برنامه و وضعیت فعلی سرویس
+      </p>
+
+      <div id="maintenanceDetailsContent">
+        <p class="empty-state">در حال دریافت اطلاعات...</p>
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="btn btn-dark" onclick="closeMaintenanceDetailsModal()">
+          بستن
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- مودال سوابق سرویس‌های دوره‌ای -->
+  <div class="modal" id="maintenanceRecordsModal">
+    <div class="modal-content" style="width:750px;max-height:90vh;overflow-y:auto">
+
+      <h3 id="maintenanceRecordsTitle">سوابق سرویس</h3>
+
+      <p id="maintenanceRecordsSubtitle" style="font-size:12px;color:#888">
+        سوابق سرویس‌های انجام‌شده برای این برنامه
+      </p>
+
+      <div class="section-header" style="margin:20px 0">
+        <h4>فهرست سوابق</h4>
+
+        <button class="btn" type="button" onclick="openMaintenanceRecordForm()">
+          + ثبت سرویس جدید
+        </button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>تاریخ سرویس</th>
+              <th>تعمیرکار</th>
+              <th>نتیجه سرویس</th>
+              <th>توضیحات</th>
+            </tr>
+          </thead>
+
+          <tbody id="maintenanceRecordsList">
+            <tr>
+              <td colspan="4" class="empty-state">
+                در حال دریافت سوابق...
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div id="maintenanceRecordsMessage" class="message"></div>
+
+      <!-- فرم ثبت سرویس جدید -->
+      <div id="maintenanceRecordFormContainer" style="display:none; margin-top:20px;">
+
+        <h4>ثبت سرویس جدید</h4>
+
+        <form id="maintenanceRecordForm">
+
+          <div class="form-group">
+            <label for="maintenanceRecordDate">تاریخ انجام سرویس *</label>
+            <input type="date" id="maintenanceRecordDate" required>
+          </div>
+
+          <div class="form-group">
+            <label for="maintenanceRecordTechnician">تعمیرکار</label>
+            <select id="maintenanceRecordTechnician">
+              <option value="">بدون انتخاب تعمیرکار</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="maintenanceRecordResult">نتیجه سرویس *</label>
+            <input type="text" id="maintenanceRecordResult" required minlength="2"
+              placeholder="مثلاً سرویس با موفقیت انجام شد">
+          </div>
+
+          <div class="form-group">
+            <label for="maintenanceRecordNotes">توضیحات</label>
+            <textarea id="maintenanceRecordNotes" rows="3" placeholder="توضیحات مربوط به سرویس انجام‌شده"></textarea>
+          </div>
+
+          <div id="maintenanceRecordFormMessage" class="message"></div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn" id="maintenanceRecordSaveButton">
+              ثبت سرویس
+            </button>
+
+            <button type="button" class="btn btn-dark" onclick="closeMaintenanceRecordForm()">
+              انصراف
+            </button>
+          </div>
+
+        </form>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn btn-dark" type="button" onclick="closeMaintenanceRecordsModal()">
+          بستن
+        </button>
+      </div>
+
     </div>
   </div>
 
@@ -798,12 +977,17 @@
           <input id="affectedArea" placeholder="مثلاً نازل شماره ۲ یا اتاقک کمپرسور">
         </div>
 
-        <div class="form-group">
-          <label>اولویت‌بندی خودکار</label>
-          <div style="background:#fff8dc;padding:12px;border-radius:8px;font-size:12px;line-height:2;color:#775900">
-            اولویت خرابی به‌صورت خودکار و بر اساس شرح خرابی و ریسک ایمنی توسط سامانه تعیین می‌شود.
-          </div>
-        </div>
+
+
+<div class="form-group">
+  <label for="priority">اولویت خرابی *</label>
+  <select id="priority" required>
+    <option value="فوری">فوری - نیازمند رسیدگی سریع</option>
+    <option value="متوسط" selected>متوسط - نیازمند رسیدگی در اولویت بعدی</option>
+    <option value="عادی">عادی - قابل برنامه‌ریزی</option>
+  </select>
+</div>
+
 
         <div class="form-group">
           <label>

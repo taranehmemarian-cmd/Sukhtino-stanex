@@ -32,6 +32,95 @@ function escapeHTML(value) {
 
 let maintenanceEditingPlanId = null;
 
+
+// شناسه برنامه‌ای که سوابق آن در حال نمایش است
+let currentMaintenancePlanId = null;
+
+
+// باز کردن مودال سوابق سرویس
+async function showMaintenanceRecords(planId) {
+  currentMaintenancePlanId = planId;
+
+  const modal = document.getElementById("maintenanceRecordsModal");
+  const list = document.getElementById("maintenanceRecordsList");
+  const message = document.getElementById("maintenanceRecordsMessage");
+
+  modal.classList.add("show");
+
+  list.innerHTML = `
+    <tr>
+      <td colspan="4" class="empty-state">
+        در حال دریافت سوابق...
+      </td>
+    </tr>
+  `;
+
+  message.textContent = "";
+
+  try {
+    const response = await fetch(
+      `${API_URL}/maintenance/plans/${planId}/records`
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.detail || "دریافت سوابق ناموفق بود.");
+    }
+
+    document.getElementById("maintenanceRecordsTitle").textContent =
+      `سوابق سرویس برنامه شماره ${planId}`;
+
+    renderMaintenanceRecords(data.records);
+
+  } catch (error) {
+    list.innerHTML = `
+      <tr>
+        <td colspan="4" class="empty-state">
+          خطا در دریافت سوابق
+        </td>
+      </tr>
+    `;
+
+    message.textContent = error.message;
+  }
+}
+
+
+// نمایش سوابق در جدول
+function renderMaintenanceRecords(records) {
+  const list = document.getElementById("maintenanceRecordsList");
+
+  if (!records || records.length === 0) {
+    list.innerHTML = `
+      <tr>
+        <td colspan="4" class="empty-state">
+          هنوز سابقه‌ای برای این برنامه ثبت نشده است.
+        </td>
+      </tr>
+    `;
+    return;
+  }
+
+  list.innerHTML = records.map(record => `
+    <tr>
+      <td>${escapeMaintenanceHTML(record.service_date)}</td>
+      <td>${escapeMaintenanceHTML(record.technician_name || "ثبت نشده")}</td>
+      <td>${escapeMaintenanceHTML(record.result)}</td>
+      <td>${escapeMaintenanceHTML(record.notes || "-")}</td>
+    </tr>
+  `).join("");
+}
+
+
+// بستن مودال سوابق
+function closeMaintenanceRecordsModal() {
+  document.getElementById("maintenanceRecordsModal")
+    .classList.remove("show");
+
+  currentMaintenancePlanId = null;
+}
+
 // باز کردن پنجره ثبت برنامه جدید
 async function openMaintenancePlanModal() {
   maintenanceEditingPlanId = null;
@@ -43,6 +132,7 @@ async function openMaintenancePlanModal() {
   const message = document.getElementById("maintenancePlanFormMessage");
 
   form.reset();
+  document.getElementById("maintenanceStationInput").disabled = false;
 
   title.textContent = "ثبت برنامه سرویس جدید";
   saveButton.textContent = "ذخیره برنامه";
@@ -671,21 +761,37 @@ function closeHistoryModal() {
 
 // ---------------- جزئیات کامل درخواست خرابی ----------------
 
-// تبدیل تاریخ دریافتی از سرور به نمایش فارسی
+
+// تبدیل تاریخ دریافتی از سرور به تاریخ و ساعت ایران با نمایش فارسی
 function formatFaultDate(value) {
   if (!value) return "ثبت نشده";
 
-  const date = new Date(value);
+  let normalized = String(value).trim().replace(" ", "T");
+
+  // زمان‌های قدیمی SQLite بدون منطقه زمانی ذخیره شده‌اند و UTC هستند.
+  // برای تشخیص درست، آن‌ها را UTC در نظر می‌گیریم.
+  if (!/[zZ]|[+-]\d{2}:\d{2}$/.test(normalized)) {
+    normalized += "Z";
+  }
+
+  const date = new Date(normalized);
   if (Number.isNaN(date.getTime())) return String(value);
 
-  return date.toLocaleString("fa-IR", {
+  return new Intl.DateTimeFormat("fa-IR", {
+    timeZone: "Asia/Tehran",
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
     hour: "2-digit",
     minute: "2-digit"
-  });
+  }).format(date);
 }
+
+// نمایش اعداد با قالب فارسی
+function formatNumber(value) {
+  return Number(value || 0).toLocaleString("fa-IR");
+}
+
 
 // ساخت یک بخش از جزئیات به‌صورت کارت اطلاعات
 function createFaultDetailItem(label, value) {
@@ -1025,6 +1131,7 @@ function closeFaultDetailsModal() {
 }
 
 
+
 // ثبت درخواست جدید
 document.getElementById("requestForm").addEventListener(
   "submit",
@@ -1035,6 +1142,8 @@ document.getElementById("requestForm").addEventListener(
     const equipment = document.getElementById("equipment").value.trim();
     const affectedArea = document.getElementById("affectedArea").value.trim();
     const description = document.getElementById("description").value.trim();
+    const priority = document.getElementById("priority").value;
+    const safetyRisk = document.getElementById("isSafetyRisk").checked;
 
     if (!stationId) {
       alert("لطفاً یک جایگاه انتخاب کنید.");
@@ -1051,6 +1160,11 @@ document.getElementById("requestForm").addEventListener(
       return;
     }
 
+    if (!priority) {
+      alert("لطفاً اولویت خرابی را انتخاب کنید.");
+      return;
+    }
+
     const submitButton = document.getElementById("submitButton");
     submitButton.disabled = true;
     submitButton.textContent = "در حال ثبت...";
@@ -1064,7 +1178,8 @@ document.getElementById("requestForm").addEventListener(
           equipment_type: equipment,
           description: description,
           affected_area: affectedArea,
-          is_safety_risk: document.getElementById("isSafetyRisk").checked
+          priority: priority,
+          is_safety_risk: safetyRisk
         })
       });
 
@@ -1081,8 +1196,7 @@ document.getElementById("requestForm").addEventListener(
       alert(
         "درخواست با موفقیت ثبت شد." +
         "\nشماره درخواست: " + result.fault_id +
-        "\nاولویت تشخیص‌داده‌شده: " + (result.priority || "نامشخص") +
-        "\nدلیل تشخیص: " + (result.priority_reason || "ثبت نشده")
+        "\nاولویت انتخاب‌شده: " + result.priority
       );
 
       this.reset();
@@ -1123,11 +1237,341 @@ document.getElementById("requestForm").addEventListener(
 
 // ---------------- مدیریت صفحات ----------------
 
+
+// ---------------- مدیریت اعلان‌ها ----------------
+
+// دریافت و نمایش اعلان‌ها
+async function loadNotifications() {
+  const list = document.getElementById("notificationList");
+  const message = document.getElementById("notificationPageMessage");
+
+  if (!list) return;
+
+  list.innerHTML = `
+    <div class="empty-state">
+      در حال دریافت اعلان‌ها...
+    </div>
+  `;
+
+  try {
+    // دریافت همه اعلان‌ها، چه خوانده‌شده و چه خوانده‌نشده
+    const response = await fetch(
+      `${API_URL}/notifications?unread_only=false&limit=100`
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        typeof data.detail === "string"
+          ? data.detail
+          : "دریافت اعلان‌ها ناموفق بود."
+      );
+    }
+
+    if (!Array.isArray(data.notifications)) {
+      throw new Error("ساختار پاسخ اعلان‌ها معتبر نیست.");
+    }
+
+    const notifications = data.notifications;
+    const total = Number(data.total || 0);
+    const unread = Number(data.unread_count || 0);
+    const read = Math.max(total - unread, 0);
+
+    // به‌روزرسانی آمار اعلان‌ها
+    document.getElementById("notificationTotal").textContent =
+      formatNumber(total);
+
+    document.getElementById("notificationUnread").textContent =
+      formatNumber(unread);
+
+    document.getElementById("notificationRead").textContent =
+      formatNumber(read);
+
+    // به‌روزرسانی نشانگر کنار منوی اعلان‌ها
+    const badge = document.getElementById("notification-badge");
+
+    if (badge) {
+      badge.textContent = formatNumber(unread);
+      badge.style.display = unread > 0 ? "inline-flex" : "none";
+    }
+
+    // اگر اعلانی وجود نداشت
+    if (notifications.length === 0) {
+      list.innerHTML = `
+        <div class="empty-state">
+          هیچ اعلانی برای نمایش وجود ندارد.
+        </div>
+      `;
+    } else {
+      renderNotifications(notifications);
+    }
+
+    if (message) {
+      message.textContent = "";
+      message.className = "message";
+    }
+
+  } catch (error) {
+    console.error("Notification loading error:", error);
+
+    list.innerHTML = `
+      <div class="empty-state">
+        ${escapeHTML(error.message || "دریافت اعلان‌ها ناموفق بود.")}
+      </div>
+    `;
+
+    if (message) {
+      message.textContent = "دریافت اعلان‌ها با خطا مواجه شد.";
+      message.className = "message error";
+    }
+  }
+}
+
+
+
+// نمایش فهرست اعلان‌ها
+function renderNotifications(notifications) {
+  const list = document.getElementById("notificationList");
+
+  const typeLabels = {
+    urgent_fault: "خرابی فوری",
+    technician_assigned: "تخصیص تکنسین",
+    fault_status_changed: "تغییر وضعیت خرابی",
+    maintenance_record_created: "سرویس دوره‌ای"
+  };
+
+  list.innerHTML = notifications.map(notification => {
+    const isRead = Number(notification.is_read) === 1;
+
+    return `
+      <div class="notification-item ${isRead ? "read" : "unread"}">
+
+        <div class="notification-content">
+
+          <div class="notification-header">
+            <strong>
+              ${escapeHTML(notification.title)}
+            </strong>
+
+            <span class="notification-type">
+              ${escapeHTML(
+                typeLabels[notification.notification_type] || "اعلان"
+              )}
+            </span>
+          </div>
+
+          <p>
+            ${escapeHTML(notification.message)}
+          </p>
+
+          <div class="notification-meta">
+  <small>
+    ${escapeHTML(formatFaultDate(notification.created_at))}
+  </small>
+
+  <small>
+    ${isRead ? "خوانده‌شده" : "خوانده‌نشده"}
+  </small>
+</div>
+
+${!isRead ? `
+  <button
+    class="action"
+    type="button"
+    onclick="markNotificationAsRead(${Number(notification.id)})">
+    علامت‌گذاری به‌عنوان خوانده‌شده
+  </button>
+` : ""}
+        </div>
+
+      </div>
+    `;
+  }).join("");
+}
+
+
+async function markNotificationAsRead(notificationId) {
+  try {
+    const response = await fetch(
+      `${API_URL}/notifications/${notificationId}/read`,
+      {
+        method: "PATCH"
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        data.detail || "علامت‌گذاری اعلان ناموفق بود."
+      );
+    }
+
+    // دریافت مجدد اعلان‌ها و به‌روزرسانی آمار
+    await loadNotifications();
+
+    const message = document.getElementById(
+      "notificationPageMessage"
+    );
+
+    if (message) {
+      message.textContent = "اعلان با موفقیت خوانده شد.";
+      message.className = "message success";
+    }
+
+  } catch (error) {
+    console.error("Mark notification as read error:", error);
+
+    const message = document.getElementById(
+      "notificationPageMessage"
+    );
+
+    if (message) {
+      message.textContent =
+        error.message || "خطا در خوانده‌شده کردن اعلان.";
+      message.className = "message error";
+    }
+  }
+}
+
+
 let managedStations = [];
 let editingStationId = null;
 
+
+
+// خوانده‌شده کردن یک اعلان
+async function markNotificationAsRead(id) {
+  try {
+    const response = await fetch(
+      `${API_URL}/notifications/${encodeURIComponent(id)}/read`,
+      {
+        method: "PATCH"
+      }
+    );
+
+    const result = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      throw new Error(
+        typeof result.detail === "string"
+          ? result.detail
+          : "تغییر وضعیت اعلان ناموفق بود."
+      );
+    }
+
+    await loadNotifications();
+
+    const message = document.getElementById("notificationPageMessage");
+
+    if (message) {
+      message.textContent = "اعلان با موفقیت خوانده‌شده شد.";
+      message.className = "message success";
+    }
+
+  } catch (error) {
+    console.error("Mark notification as read error:", error);
+
+    const message = document.getElementById("notificationPageMessage");
+
+    if (message) {
+      message.textContent = error.message || "عملیات ناموفق بود.";
+      message.className = "message error";
+    }
+  }
+}
+
+
+async function markAllNotificationsAsRead() {
+  try {
+    const response = await fetch(
+      `${API_URL}/notifications/read-all`,
+      {
+        method: "PATCH"
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        data.detail || "خوانده‌شده کردن اعلان‌ها ناموفق بود."
+      );
+    }
+
+    await loadNotifications();
+
+    const message = document.getElementById(
+      "notificationPageMessage"
+    );
+
+    if (message) {
+      message.textContent = "همه اعلان‌ها با موفقیت خوانده شدند.";
+      message.className = "message success";
+    }
+
+  } catch (error) {
+    console.error("Mark all notifications as read error:", error);
+
+    const message = document.getElementById(
+      "notificationPageMessage"
+    );
+
+    if (message) {
+      message.textContent =
+        error.message || "خطا در خوانده‌شده کردن اعلان‌ها.";
+      message.className = "message error";
+    }
+  }
+}
+
+
+// خوانده‌شده کردن همه اعلان‌ها
+async function markAllNotificationsAsRead() {
+  try {
+    const response = await fetch(
+      `${API_URL}/notifications/read-all`,
+      {
+        method: "PATCH"
+      }
+    );
+
+    const result = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      throw new Error(
+        typeof result.detail === "string"
+          ? result.detail
+          : "خوانده‌شده کردن اعلان‌ها ناموفق بود."
+      );
+    }
+
+    await loadNotifications();
+
+    const message = document.getElementById("notificationPageMessage");
+
+    if (message) {
+      message.textContent = "همه اعلان‌ها با موفقیت خوانده‌شده شدند.";
+      message.className = "message success";
+    }
+
+  } catch (error) {
+    console.error("Mark all notifications as read error:", error);
+
+    const message = document.getElementById("notificationPageMessage");
+
+    if (message) {
+      message.textContent = error.message || "عملیات ناموفق بود.";
+      message.className = "message error";
+    }
+  }
+}
+
+
 // نمایش صفحه انتخاب‌شده
 function showPage(page) {
+  const notificationsPage = document.getElementById("notificationsPage");
   const dashboardPage = document.getElementById("dashboardPage");
   const stationsPage = document.getElementById("stationsPage");
   const reportsPage = document.getElementById("reportsPage");
@@ -1142,10 +1586,14 @@ function showPage(page) {
   stationsPage.classList.toggle("page-hidden", page !== "stations");
   reportsPage.classList.toggle("page-hidden", page !== "reports");
   maintenancePage.classList.toggle(
-  "page-hidden",
-  page !== "maintenance"
-);
+    "page-hidden",
+    page !== "maintenance"
+  );
   techniciansPage.classList.toggle("page-hidden", page !== "technicians");
+notificationsPage.classList.toggle(
+  "page-hidden",
+  page !== "notifications"
+);
 
   document.querySelectorAll(".nav-item[data-page]").forEach(item => {
     item.classList.toggle("active", item.dataset.page === page);
@@ -1155,11 +1603,13 @@ function showPage(page) {
     loadStationsForManagement();
   } else if (page === "reports") {
     loadAllReports();
-  } else if (page === "technicians") {
-  loadTechnicians();
-} else if (page === "maintenance") {
-  loadMaintenancePlans();
-} else if (page === "faults") {
+    } else if (page === "technicians") {
+    loadTechnicians();
+  } else if (page === "maintenance") {
+    loadMaintenancePlans();
+  } else if (page === "notifications") {
+    loadNotifications();
+  } else if (page === "faults") {
     document.getElementById("sectionFaults")
       ?.scrollIntoView({ behavior: "smooth" });
   } else {
@@ -2451,6 +2901,12 @@ function renderMaintenancePlans() {
             onclick="editMaintenancePlan(${plan.id})">
             ویرایش
           </button>
+          <button
+                  class="action"
+                  type="button"
+                  onclick="showMaintenanceDetails(${plan.id})">
+                 جزئیات
+          </button>
           ${plan.is_active ? `
             <button class="action" type="button"
               onclick="deactivateMaintenancePlan(${plan.id})">
@@ -2470,9 +2926,297 @@ document.getElementById("maintenanceSearch")
 document.getElementById("maintenanceStatusFilter")
   ?.addEventListener("change", renderMaintenancePlans);
 
+// ==========================================
+// غیرفعال‌سازی برنامه سرویس
+// ==========================================
+
+async function deactivateMaintenancePlan(planId) {
+  const plan = maintenancePlans.find(item => item.id === planId);
+
+  if (!plan) {
+    alert("برنامه سرویس موردنظر پیدا نشد.");
+    return;
+  }
+
+  const confirmed = confirm(
+    `آیا از غیرفعال‌سازی برنامه سرویس «${plan.equipment_type}» در جایگاه «${plan.station_name}» مطمئن هستید؟`
+  );
+
+  if (!confirmed) return;
+
+  try {
+    const response = await fetch(
+      `${API_URL}/maintenance/plans/${planId}/deactivate`,
+      {
+        method: "PATCH"
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        result.detail || "غیرفعال‌سازی برنامه ناموفق بود."
+      );
+    }
+
+    alert("برنامه سرویس با موفقیت غیرفعال شد.");
+
+    await loadMaintenancePlans();
+
+  } catch (error) {
+    alert(error.message);
+    console.error("Deactivate maintenance plan error:", error);
+  }
+}
+
+// باز کردن فرم ثبت سرویس
+async function openMaintenanceRecordForm() {
+  const container = document.getElementById(
+    "maintenanceRecordFormContainer"
+  );
+
+  const form = document.getElementById("maintenanceRecordForm");
+  const message = document.getElementById(
+    "maintenanceRecordFormMessage"
+  );
+
+  form.reset();
+  message.textContent = "";
+
+  container.style.display = "block";
+
+  // دریافت تعمیرکاران فعال
+  const technicianSelect = document.getElementById(
+    "maintenanceRecordTechnician"
+  );
+
+  technicianSelect.innerHTML =
+    '<option value="">بدون انتخاب تعمیرکار</option>';
+
+  try {
+    const response = await fetch(`${API_URL}/technicians`);
+    const technicians = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        technicians.detail || "دریافت فهرست تعمیرکاران ناموفق بود."
+      );
+    }
+
+    technicians
+      .filter(technician => Number(technician.is_active) === 1)
+      .forEach(technician => {
+        const option = document.createElement("option");
+
+        option.value = technician.id;
+        option.textContent = technician.full_name;
+
+        technicianSelect.appendChild(option);
+      });
+
+  } catch (error) {
+    message.textContent = error.message;
+    console.error("Load technicians error:", error);
+  }
+}
+
+
+// بستن فرم ثبت سرویس
+function closeMaintenanceRecordForm() {
+  document.getElementById(
+    "maintenanceRecordFormContainer"
+  ).style.display = "none";
+
+  document.getElementById("maintenanceRecordForm").reset();
+
+  document.getElementById(
+    "maintenanceRecordFormMessage"
+  ).textContent = "";
+}
+
+// ثبت سرویس جدید
+document.getElementById("maintenanceRecordForm")
+  .addEventListener("submit", async function (event) {
+
+    event.preventDefault();
+
+    if (!currentMaintenancePlanId) {
+      alert("برنامه سرویس انتخاب نشده است.");
+      return;
+    }
+
+    const technicianValue = document.getElementById(
+      "maintenanceRecordTechnician"
+    ).value;
+
+    const data = {
+      technician_id: technicianValue
+        ? Number(technicianValue)
+        : null,
+
+      service_date: document.getElementById(
+        "maintenanceRecordDate"
+      ).value,
+
+      result: document.getElementById(
+        "maintenanceRecordResult"
+      ).value.trim(),
+
+      notes: document.getElementById(
+        "maintenanceRecordNotes"
+      ).value.trim() || null
+    };
+
+    const message = document.getElementById(
+      "maintenanceRecordFormMessage"
+    );
+
+    const saveButton = document.getElementById(
+      "maintenanceRecordSaveButton"
+    );
+
+    message.textContent = "";
+    saveButton.disabled = true;
+    saveButton.textContent = "در حال ثبت...";
+
+    try {
+      const response = await fetch(
+        `${API_URL}/maintenance/plans/${currentMaintenancePlanId}/records`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(data)
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          result.detail || "ثبت سرویس ناموفق بود."
+        );
+      }
+
+      alert(
+        `سرویس با موفقیت ثبت شد.\nموعد بعدی: ${result.next_service_date}`
+      );
+
+      closeMaintenanceRecordForm();
+
+      // به‌روزرسانی سوابق و فهرست برنامه‌ها
+      await showMaintenanceRecords(currentMaintenancePlanId);
+      await loadMaintenancePlans();
+
+    } catch (error) {
+      message.textContent = error.message;
+      console.error("Create maintenance record error:", error);
+
+    } finally {
+      saveButton.disabled = false;
+      saveButton.textContent = "ثبت سرویس";
+    }
+  });
+
+// نمایش جزئیات برنامه سرویس
+async function showMaintenanceDetails(planId) {
+  const modal = document.getElementById("maintenanceDetailsModal");
+  const content = document.getElementById("maintenanceDetailsContent");
+
+  modal.classList.add("show");
+
+  content.innerHTML = `
+    <p class="empty-state">در حال دریافت اطلاعات...</p>
+  `;
+
+  try {
+    const response = await fetch(
+      `${API_URL}/maintenance/plans/${planId}`
+    );
+
+    const plan = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        plan.detail || "دریافت جزئیات برنامه ناموفق بود."
+      );
+    }
+
+    content.innerHTML = `
+      <div class="detail-grid">
+
+        <div class="detail-item">
+          <span>شناسه برنامه</span>
+          <strong>${escapeMaintenanceHTML(plan.id)}</strong>
+        </div>
+
+        <div class="detail-item">
+          <span>نام جایگاه</span>
+          <strong>${escapeMaintenanceHTML(plan.station_name || "-")}</strong>
+        </div>
+
+        <div class="detail-item">
+          <span>نوع تجهیز</span>
+          <strong>${escapeMaintenanceHTML(plan.equipment_type)}</strong>
+        </div>
+
+        <div class="detail-item">
+          <span>فاصله سرویس</span>
+          <strong>${escapeMaintenanceHTML(plan.interval_days)} روز</strong>
+        </div>
+
+        <div class="detail-item">
+          <span>آخرین سرویس</span>
+          <strong>${escapeMaintenanceHTML(plan.last_service_date || "ثبت نشده")}</strong>
+        </div>
+
+        <div class="detail-item">
+          <span>موعد سرویس بعدی</span>
+          <strong>${escapeMaintenanceHTML(plan.next_service_date)}</strong>
+        </div>
+
+        <div class="detail-item">
+          <span>وضعیت برنامه</span>
+          <strong>${escapeMaintenanceHTML(plan.service_status || "-")}</strong>
+        </div>
+
+        <div class="detail-item">
+          <span>وضعیت فعال بودن</span>
+          <strong>${Number(plan.is_active) === 1 ? "فعال" : "غیرفعال"}</strong>
+        </div>
+
+        <div class="detail-item" style="grid-column:1/-1">
+          <span>توضیحات</span>
+          <strong>${escapeMaintenanceHTML(plan.description || "توضیحاتی ثبت نشده است.")}</strong>
+        </div>
+
+      </div>
+    `;
+
+  } catch (error) {
+    content.innerHTML = `
+      <p class="empty-state">
+        ${escapeMaintenanceHTML(error.message)}
+      </p>
+    `;
+
+    console.error("Maintenance details error:", error);
+  }
+}
+
+
+// بستن پنجره جزئیات
+function closeMaintenanceDetailsModal() {
+  document.getElementById("maintenanceDetailsModal")
+    .classList.remove("show");
+}
+
 // ---------------- اجرای اولیه سامانه ----------------
 
 render();
 loadStations();
 loadFaults();
 loadDashboardTechnicians();
+loadNotifications();

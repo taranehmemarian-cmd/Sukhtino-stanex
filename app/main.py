@@ -6,7 +6,7 @@ from pathlib import Path
 from fastapi.responses import FileResponse
 from typing import Literal
 from .database import get_connection
-
+from zoneinfo import ZoneInfo
 
 app = FastAPI(
     title="SookhtYar API",
@@ -14,7 +14,44 @@ app = FastAPI(
     version="1.0.0"
 )
 
+IRAN_TZ = ZoneInfo("Asia/Tehran")
 
+def iran_now():
+    return datetime.now(IRAN_TZ).isoformat(timespec="seconds")
+
+# =========================================================
+# تابع مشترک ثبت اعلان
+# =========================================================
+
+
+def create_notification(
+    connection,
+    notification_type: str,
+    title: str,
+    message: str,
+    related_type: str = None,
+    related_id: int = None
+):
+    connection.execute("""
+        INSERT INTO notifications (
+            notification_type,
+            title,
+            message,
+            related_type,
+            related_id,
+            created_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?)
+    """, (
+        notification_type,
+        title,
+        message,
+        related_type,
+        related_id,
+        iran_now()
+    ))
+
+    
 # =========================================================
 # ایجاد و بررسی ساختار دیتابیس
 # =========================================================
@@ -145,6 +182,21 @@ def initialize_database():
             )
         """)
 
+
+        # جدول اعلان‌ها
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS notifications (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                notification_type TEXT NOT NULL,
+                title TEXT NOT NULL,
+                message TEXT NOT NULL,
+                related_type TEXT,
+                related_id INTEGER,
+                is_read INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+
         # ایندکس برای جست‌وجوی سریع‌تر برنامه‌های سرویس
         connection.execute("""
             CREATE INDEX IF NOT EXISTS
@@ -190,17 +242,18 @@ initialize_database()
 # مدل‌های اطلاعاتی
 # =========================================================
 
+
 class FaultReport(BaseModel):
     station_id: str
     equipment_type: str
     description: str = Field(min_length=5)
 
-    # این فیلد برای سازگاری با فرم قبلی حفظ شده است.
-    # اولویت نهایی توسط بک‌اند محاسبه می‌شود.
-    priority: Literal["فوری", "متوسط", "عادی"] | None = None
+    # اولویت توسط کاربر انتخاب می‌شود.
+    priority: Literal["فوری", "متوسط", "عادی"]
 
     affected_area: str = ""
     is_safety_risk: bool = False
+
 
 
 class FaultStatusUpdate(BaseModel):
@@ -614,17 +667,22 @@ def delete_station(station_id: str):
         connection.close()
 
 
+
 # =========================================================
 # مدیریت درخواست‌های خرابی
 # =========================================================
 
+
 @app.post("/faults", status_code=201)
 def create_fault(report: FaultReport):
     connection = get_connection()
-
     try:
         station = connection.execute(
-            "SELECT station_id FROM stations WHERE station_id = ?",
+            """
+            SELECT station_id, station_name
+            FROM stations
+            WHERE station_id = ?
+            """,
             (report.station_id,)
         ).fetchone()
 
@@ -634,11 +692,11 @@ def create_fault(report: FaultReport):
                 detail="Station not found"
             )
 
-        # تعیین خودکار اولویت و دلیل آن
-        priority, priority_reason = determine_fault_priority(report)
+        # دریافت اولویت انتخاب‌شده توسط کاربر
+        priority = report.priority
+        priority_reason = "اولویت توسط گزارش‌دهنده انتخاب شده است."
 
-        created_at = datetime.now().isoformat(timespec="seconds")
-
+        created_at = iran_now()
         cursor = connection.execute("""
             INSERT INTO fault_reports (
                 station_id,
@@ -664,14 +722,48 @@ def create_fault(report: FaultReport):
             created_at
         ))
 
+        fault_id = cursor.lastrowid
+
+        # بررسی ریسک ایمنی و ایجاد اعلان
+        if report.is_safety_risk:
+            create_notification(
+                connection=connection,
+                notification_type="urgent_fault",
+                title="هشدار ایمنی فوری",
+                message=(
+                    f"هشدار ایمنی برای جایگاه {station['station_name']}! "
+                    f"خرابی تجهیز {report.equipment_type} "
+                    f"دارای ریسک ایمنی گزارش شده است. "
+                    f"اولویت انتخابی: {priority}"
+                ),
+                related_type="fault",
+                related_id=fault_id
+            )
+
+        # اگر ریسک ایمنی ندارد ولی اولویت فوری است
+        elif priority == "فوری":
+            create_notification(
+                connection=connection,
+                notification_type="urgent_fault",
+                title="ثبت خرابی فوری",
+                message=(
+                    f"برای جایگاه {station['station_name']} "
+                    f"خرابی فوری در تجهیز {report.equipment_type} "
+                    f"ثبت شده است."
+                ),
+                related_type="fault",
+                related_id=fault_id
+            )
+
         connection.commit()
 
         return {
             "message": "Fault report registered successfully",
-            "fault_id": cursor.lastrowid,
+            "fault_id": fault_id,
             "status": "NEW",
             "priority": priority,
             "priority_reason": priority_reason,
+            "is_safety_risk": report.is_safety_risk,
             "created_at": created_at
         }
 
@@ -681,6 +773,8 @@ def create_fault(report: FaultReport):
 
     finally:
         connection.close()
+
+
 
 
 
@@ -718,6 +812,7 @@ def get_faults():
 
 
 
+
 @app.patch("/faults/{fault_id}/status")
 def update_fault_status(
     fault_id: int,
@@ -726,10 +821,17 @@ def update_fault_status(
     connection = get_connection()
 
     try:
-        fault = connection.execute(
-            "SELECT id, status FROM fault_reports WHERE id = ?",
-            (fault_id,)
-        ).fetchone()
+        fault = connection.execute("""
+            SELECT
+                fault_reports.id,
+                fault_reports.status,
+                fault_reports.equipment_type,
+                stations.station_name
+            FROM fault_reports
+            JOIN stations
+                ON fault_reports.station_id = stations.station_id
+            WHERE fault_reports.id = ?
+        """, (fault_id,)).fetchone()
 
         if fault is None:
             raise HTTPException(
@@ -775,6 +877,26 @@ def update_fault_status(
             new_status
         ))
 
+        status_labels = {
+            "NEW": "در انتظار",
+            "IN_PROGRESS": "در حال تعمیر",
+            "COMPLETED": "تکمیل شده"
+        }
+
+        create_notification(
+            connection=connection,
+            notification_type="fault_status_changed",
+            title="تغییر وضعیت خرابی",
+            message=(
+                f"وضعیت خرابی تجهیز {fault['equipment_type']} "
+                f"در جایگاه {fault['station_name']} "
+                f"از «{status_labels.get(old_status, old_status)}» "
+                f"به «{status_labels.get(new_status, new_status)}» تغییر کرد."
+            ),
+            related_type="fault",
+            related_id=fault_id
+        )
+
         connection.commit()
 
         return {
@@ -790,6 +912,7 @@ def update_fault_status(
 
     finally:
         connection.close()
+
 
 
 @app.get("/faults/{fault_id}/history")
@@ -1047,6 +1170,7 @@ def activate_technician(technician_id: int):
 # تخصیص تعمیرکار و اقدامات تعمیراتی
 # =========================================================
 
+
 @app.post("/faults/{fault_id}/assign")
 def assign_technician(
     fault_id: int,
@@ -1056,9 +1180,16 @@ def assign_technician(
 
     try:
         fault = connection.execute("""
-            SELECT id, status
-            FROM fault_reports
-            WHERE id = ?
+            SELECT
+                fr.id,
+                fr.status,
+                fr.station_id,
+                fr.equipment_type,
+                s.station_name
+            FROM fault_reports fr
+            LEFT JOIN stations s
+                ON fr.station_id = s.station_id
+            WHERE fr.id = ?
         """, (fault_id,)).fetchone()
 
         if fault is None:
@@ -1074,7 +1205,7 @@ def assign_technician(
             )
 
         technician = connection.execute("""
-            SELECT id, is_active
+            SELECT id, is_active, full_name
             FROM technicians
             WHERE id = ?
         """, (assignment.technician_id,)).fetchone()
@@ -1124,6 +1255,21 @@ def assign_technician(
             assignment.notes
         ))
 
+        # ایجاد اعلان برای تخصیص تکنسین
+        create_notification(
+            connection=connection,
+            notification_type="technician_assigned",
+            title="تخصیص تکنسین به خرابی",
+            message=(
+                f"تکنسین {technician['full_name']} "
+                f"برای رسیدگی به خرابی تجهیز "
+                f"{fault['equipment_type']} "
+                f"در جایگاه {fault['station_name']} تخصیص داده شد."
+            ),
+            related_type="fault",
+            related_id=fault_id
+        )
+
         connection.commit()
 
         return {
@@ -1139,6 +1285,7 @@ def assign_technician(
 
     finally:
         connection.close()
+
 
 
 @app.get("/faults/{fault_id}/assignments")
@@ -1760,6 +1907,7 @@ def get_maintenance_plans(
         connection.close()
 
 
+
 # دریافت جزئیات یک برنامه سرویس
 @app.get("/maintenance/plans/{plan_id}")
 def get_maintenance_plan(plan_id: int):
@@ -1769,7 +1917,18 @@ def get_maintenance_plan(plan_id: int):
         plan = connection.execute("""
             SELECT
                 mp.*,
-                s.station_name
+                s.station_name,
+
+                CASE
+                    WHEN mp.is_active = 0 THEN 'غیرفعال'
+                    WHEN mp.next_service_date < date('now', 'localtime')
+                        THEN 'عقب‌افتاده'
+                    WHEN mp.next_service_date = date('now', 'localtime')
+                        THEN 'سررسید امروز'
+                    WHEN mp.next_service_date <= date('now', '+7 days', 'localtime')
+                        THEN 'نزدیک به موعد'
+                    ELSE 'برنامه‌ریزی‌شده'
+                END AS service_status
 
             FROM maintenance_plans mp
 
@@ -1789,6 +1948,7 @@ def get_maintenance_plan(plan_id: int):
 
     finally:
         connection.close()
+
 
 
 # ویرایش برنامه سرویس
@@ -1918,6 +2078,11 @@ def deactivate_maintenance_plan(plan_id: int):
 # ثبت سوابق سرویس و نگهداری پیشگیرانه
 # =========================================================
 
+
+# =========================================================
+# ثبت سوابق سرویس و نگهداری پیشگیرانه
+# =========================================================
+
 @app.post("/maintenance/plans/{plan_id}/records", status_code=201)
 def create_maintenance_record(
     plan_id: int,
@@ -1926,11 +2091,15 @@ def create_maintenance_record(
     connection = get_connection()
 
     try:
-        # بررسی وجود برنامه سرویس
+        # بررسی وجود برنامه سرویس و دریافت نام جایگاه
         plan = connection.execute("""
-            SELECT *
+            SELECT
+                maintenance_plans.*,
+                stations.station_name
             FROM maintenance_plans
-            WHERE id = ?
+            LEFT JOIN stations
+                ON maintenance_plans.station_id = stations.station_id
+            WHERE maintenance_plans.id = ?
         """, (plan_id,)).fetchone()
 
         if plan is None:
@@ -1979,8 +2148,8 @@ def create_maintenance_record(
 
         # محاسبه تاریخ سرویس بعدی
         next_service_date = (
-    service_date + timedelta(days=plan["interval_days"])
-)
+            service_date + timedelta(days=plan["interval_days"])
+        )
 
         # ثبت سابقه سرویس
         cursor = connection.execute("""
@@ -2012,6 +2181,21 @@ def create_maintenance_record(
             next_service_date.isoformat(),
             plan_id
         ))
+
+        # ثبت اعلان خودکار
+        create_notification(
+            connection=connection,
+            notification_type="maintenance_record_created",
+            title="ثبت سابقه سرویس دوره‌ای",
+            message=(
+                f"سرویس دوره‌ای تجهیز {plan['equipment_type']} "
+                f"در جایگاه {plan['station_name']} "
+                f"در تاریخ {record.service_date} ثبت شد. "
+                f"تاریخ سرویس بعدی: {next_service_date.isoformat()}."
+            ),
+            related_type="maintenance_plan",
+            related_id=plan_id
+        )
 
         connection.commit()
 
@@ -2154,4 +2338,107 @@ def get_maintenance_statistics():
 
     finally:
         connection.close()
+
         
+# =========================================================
+# مرکز اعلان‌ها
+# =========================================================
+
+# دریافت فهرست اعلان‌ها و تعداد خوانده‌نشده‌ها
+@app.get("/notifications")
+def get_notifications(
+    unread_only: bool = False,
+    limit: int = 100
+):
+    connection = get_connection()
+
+    try:
+        query = """
+            SELECT *
+            FROM notifications
+        """
+
+        if unread_only:
+            query += " WHERE is_read = 0"
+
+        query += " ORDER BY created_at DESC, id DESC LIMIT ?"
+
+        notifications = connection.execute(
+            query,
+            (max(1, min(limit, 500)),)
+        ).fetchall()
+
+        unread_count = connection.execute("""
+            SELECT COUNT(*)
+            FROM notifications
+            WHERE is_read = 0
+        """).fetchone()[0]
+
+        return {
+            "total": len(notifications),
+            "unread_count": unread_count,
+            "notifications": [
+                dict(notification)
+                for notification in notifications
+            ]
+        }
+
+    finally:
+        connection.close()
+
+
+# علامت‌گذاری یک اعلان به‌عنوان خوانده‌شده
+@app.patch("/notifications/{notification_id}/read")
+def mark_notification_as_read(notification_id: int):
+    connection = get_connection()
+
+    try:
+        notification = connection.execute("""
+            SELECT id
+            FROM notifications
+            WHERE id = ?
+        """, (notification_id,)).fetchone()
+
+        if notification is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Notification not found"
+            )
+
+        connection.execute("""
+            UPDATE notifications
+            SET is_read = 1
+            WHERE id = ?
+        """, (notification_id,))
+
+        connection.commit()
+
+        return {
+            "message": "Notification marked as read",
+            "notification_id": notification_id
+        }
+
+    finally:
+        connection.close()
+
+
+# علامت‌گذاری تمام اعلان‌ها به‌عنوان خوانده‌شده
+@app.patch("/notifications/read-all")
+def mark_all_notifications_as_read():
+    connection = get_connection()
+
+    try:
+        connection.execute("""
+            UPDATE notifications
+            SET is_read = 1
+            WHERE is_read = 0
+        """)
+
+        connection.commit()
+
+        return {
+            "message": "All notifications marked as read"
+        }
+
+    finally:
+        connection.close()
