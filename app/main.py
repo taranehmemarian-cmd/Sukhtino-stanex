@@ -7,6 +7,17 @@ from fastapi.responses import FileResponse
 from typing import Literal
 from .database import get_connection
 from zoneinfo import ZoneInfo
+from fastapi.staticfiles import StaticFiles
+import jwt
+
+from fastapi import Depends
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+
+from .security import (
+    verify_password,
+    create_access_token,
+    decode_access_token
+)
 
 app = FastAPI(
     title="SookhtYar API",
@@ -56,6 +67,7 @@ def create_notification(
 # ایجاد و بررسی ساختار دیتابیس
 # =========================================================
 
+
 def initialize_database():
     connection = get_connection()
 
@@ -98,6 +110,29 @@ def initialize_database():
             )
         """)
 
+        # جدول کاربران و سطح دسترسی
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT NOT NULL UNIQUE,
+                password_hash TEXT NOT NULL,
+                full_name TEXT NOT NULL,
+                role TEXT NOT NULL
+                    CHECK (role IN ('manager', 'operator', 'technician')),
+                technician_id INTEGER UNIQUE,
+                is_active INTEGER NOT NULL DEFAULT 1,
+                created_at TEXT NOT NULL,
+                FOREIGN KEY (technician_id)
+                    REFERENCES technicians(id)
+                    ON DELETE RESTRICT,
+                CHECK (
+                    (role = 'technician' AND technician_id IS NOT NULL)
+                    OR
+                    (role != 'technician' AND technician_id IS NULL)
+                )
+            )
+        """)
+
         connection.execute("""
             CREATE TABLE IF NOT EXISTS fault_assignments (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -132,26 +167,18 @@ def initialize_database():
             )
         """)
 
-
         # برنامه‌های سرویس و نگهداری پیشگیرانه
         connection.execute("""
             CREATE TABLE IF NOT EXISTS maintenance_plans (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
-
                 station_id TEXT NOT NULL,
                 equipment_type TEXT NOT NULL,
-
-                interval_days INTEGER NOT NULL
-                    CHECK (interval_days > 0),
-
+                interval_days INTEGER NOT NULL CHECK (interval_days > 0),
                 last_service_date TEXT,
                 next_service_date TEXT NOT NULL,
-
                 description TEXT,
                 is_active INTEGER NOT NULL DEFAULT 1,
-
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
                 FOREIGN KEY (station_id)
                     REFERENCES stations(station_id)
                     ON DELETE RESTRICT
@@ -162,26 +189,20 @@ def initialize_database():
         connection.execute("""
             CREATE TABLE IF NOT EXISTS maintenance_records (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
-
                 plan_id INTEGER NOT NULL,
                 technician_id INTEGER,
-
                 service_date TEXT NOT NULL,
                 result TEXT NOT NULL,
                 notes TEXT,
-
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
                 FOREIGN KEY (plan_id)
                     REFERENCES maintenance_plans(id)
                     ON DELETE RESTRICT,
-
                 FOREIGN KEY (technician_id)
                     REFERENCES technicians(id)
                     ON DELETE SET NULL
             )
         """)
-
 
         # جدول اعلان‌ها
         connection.execute("""
@@ -197,19 +218,18 @@ def initialize_database():
             )
         """)
 
-        # ایندکس برای جست‌وجوی سریع‌تر برنامه‌های سرویس
+        # ایندکس‌های برنامه سرویس
         connection.execute("""
-            CREATE INDEX IF NOT EXISTS
-            idx_maintenance_station
+            CREATE INDEX IF NOT EXISTS idx_maintenance_station
             ON maintenance_plans(station_id)
         """)
 
         connection.execute("""
-            CREATE INDEX IF NOT EXISTS
-            idx_maintenance_due_date
+            CREATE INDEX IF NOT EXISTS idx_maintenance_due_date
             ON maintenance_plans(next_service_date)
         """)
 
+        # بررسی ستون‌های جدول خرابی
         columns = [
             row["name"]
             for row in connection.execute(
@@ -231,8 +251,16 @@ def initialize_database():
 
         connection.commit()
 
+    except Exception:
+        connection.rollback()
+        raise
+
     finally:
         connection.close()
+
+
+initialize_database()
+
 
 
 initialize_database()
@@ -254,7 +282,9 @@ class FaultReport(BaseModel):
     affected_area: str = ""
     is_safety_risk: bool = False
 
-
+class LoginRequest(BaseModel):
+    username: str
+    password: str
 
 class FaultStatusUpdate(BaseModel):
     status: Literal["NEW", "IN_PROGRESS", "COMPLETED"]
@@ -453,6 +483,135 @@ def determine_fault_priority(report: FaultReport):
     )
 
 
+# سیستم احراز هویت
+security_scheme = HTTPBearer(auto_error=False)
+
+
+def get_current_user(
+    credentials: HTTPAuthorizationCredentials = Depends(security_scheme)
+):
+    if credentials is None:
+        raise HTTPException(
+            status_code=401,
+            detail="لطفاً ابتدا وارد سیستم شوید."
+        )
+
+    try:
+        payload = decode_access_token(credentials.credentials)
+        user_id = int(payload["sub"])
+
+    except (jwt.InvalidTokenError, ValueError, KeyError, TypeError):
+        raise HTTPException(
+            status_code=401,
+            detail="توکن نامعتبر یا منقضی شده است."
+        )
+
+    connection = get_connection()
+
+    try:
+        user = connection.execute(
+            """
+            SELECT id, username, full_name, role, technician_id, is_active
+            FROM users
+            WHERE id = ?
+            """,
+            (user_id,)
+        ).fetchone()
+
+        if user is None or not user["is_active"]:
+            raise HTTPException(
+                status_code=401,
+                detail="حساب کاربری غیرفعال است یا وجود ندارد."
+            )
+
+        return dict(user)
+
+    finally:
+        connection.close()
+
+
+# بررسی مجاز بودن نقش کاربر
+def require_roles(*allowed_roles: str):
+
+    def role_checker(
+        current_user: dict = Depends(get_current_user)
+    ):
+        if current_user["role"] not in allowed_roles:
+            raise HTTPException(
+                status_code=403,
+                detail="شما اجازه دسترسی به این بخش را ندارید."
+            )
+
+        return current_user
+
+    return role_checker
+
+@app.get("/manager-only")
+def manager_only(
+    current_user: dict = Depends(require_roles("manager"))
+):
+    return {
+        "message": "دسترسی مدیر تأیید شد."
+    }
+
+@app.post("/auth/login")
+def login(data: LoginRequest):
+    connection = get_connection()
+
+    try:
+        user = connection.execute(
+            """
+            SELECT *
+            FROM users
+            WHERE username = ?
+            """,
+            (data.username,)
+        ).fetchone()
+
+        if user is None or not user["is_active"]:
+            raise HTTPException(
+                status_code=401,
+                detail="نام کاربری یا رمز عبور اشتباه است."
+            )
+
+        if not verify_password(
+            data.password,
+            user["password_hash"]
+        ):
+            raise HTTPException(
+                status_code=401,
+                detail="نام کاربری یا رمز عبور اشتباه است."
+            )
+
+        token = create_access_token(
+            user["id"],
+            user["role"]
+        )
+
+        return {
+            "message": "ورود موفقیت‌آمیز بود.",
+            "access_token": token,
+            "token_type": "bearer",
+            "user": {
+                "id": user["id"],
+                "username": user["username"],
+                "full_name": user["full_name"],
+                "role": user["role"],
+                "technician_id": user["technician_id"]
+            }
+        }
+
+    finally:
+        connection.close()
+
+
+@app.get("/auth/me")
+def get_my_profile(
+    current_user: dict = Depends(get_current_user)
+):
+    return current_user
+
+
 # =========================================================
 # صفحه اصلی سامانه
 # =========================================================
@@ -463,18 +622,25 @@ def home():
     return FileResponse(html_path)
 
 
+
 # =========================================================
 # مدیریت جایگاه‌ها
 # =========================================================
 
+# مشاهده فهرست جایگاه‌های فعال
 @app.get("/stations")
-def get_stations():
+def get_stations(
+    current_user: dict = Depends(
+        require_roles("manager", "operator", "technician")
+    )
+):
     connection = get_connection()
 
     try:
         cursor = connection.execute("""
             SELECT *
             FROM stations
+            WHERE is_active = 1
             ORDER BY station_name
         """)
 
@@ -489,8 +655,12 @@ def get_stations():
         connection.close()
 
 
+# ثبت جایگاه جدید - فقط مدیر
 @app.post("/stations", status_code=201)
-def create_station(station: StationCreate):
+def create_station(
+    station: StationCreate,
+    current_user: dict = Depends(require_roles("manager"))
+):
     connection = get_connection()
 
     try:
@@ -516,9 +686,10 @@ def create_station(station: StationCreate):
                 fuel_types,
                 phone,
                 verification_status,
-                source
+                source,
+                is_active
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
         """, (
             station.station_id,
             station.station_name.strip(),
@@ -543,8 +714,14 @@ def create_station(station: StationCreate):
         connection.close()
 
 
+# مشاهده جزئیات جایگاه فعال
 @app.get("/stations/{station_id}")
-def get_station(station_id: str):
+def get_station(
+    station_id: str,
+    current_user: dict = Depends(
+        require_roles("manager", "operator", "technician")
+    )
+):
     connection = get_connection()
 
     try:
@@ -552,6 +729,7 @@ def get_station(station_id: str):
             SELECT *
             FROM stations
             WHERE station_id = ?
+              AND is_active = 1
         """, (station_id,)).fetchone()
 
         if station is None:
@@ -566,10 +744,12 @@ def get_station(station_id: str):
         connection.close()
 
 
+# ویرایش جایگاه - فقط مدیر
 @app.put("/stations/{station_id}")
 def update_station(
     station_id: str,
-    station: StationUpdate
+    station: StationUpdate,
+    current_user: dict = Depends(require_roles("manager"))
 ):
     connection = get_connection()
 
@@ -621,13 +801,18 @@ def update_station(
         connection.close()
 
 
+# غیرفعال‌سازی جایگاه - فقط مدیر
+# این مسیر به‌جای حذف دائمی، is_active را صفر می‌کند.
 @app.delete("/stations/{station_id}")
-def delete_station(station_id: str):
+def deactivate_station(
+    station_id: str,
+    current_user: dict = Depends(require_roles("manager"))
+):
     connection = get_connection()
 
     try:
         station = connection.execute("""
-            SELECT id
+            SELECT id, is_active
             FROM stations
             WHERE station_id = ?
         """, (station_id,)).fetchone()
@@ -638,29 +823,69 @@ def delete_station(station_id: str):
                 detail="Station not found"
             )
 
-        fault = connection.execute("""
-            SELECT id
-            FROM fault_reports
-            WHERE station_id = ?
-            LIMIT 1
-        """, (station_id,)).fetchone()
-
-        if fault is not None:
+        if station["is_active"] == 0:
             raise HTTPException(
                 status_code=400,
-                detail="Station cannot be deleted because it has fault reports"
+                detail="Station is already inactive"
             )
 
         connection.execute("""
-            DELETE FROM stations
+            UPDATE stations
+            SET is_active = 0
             WHERE station_id = ?
         """, (station_id,))
 
         connection.commit()
 
         return {
-            "message": "Station deleted successfully",
-            "station_id": station_id
+            "message": "Station deactivated successfully",
+            "station_id": station_id,
+            "is_active": 0
+        }
+
+    finally:
+        connection.close()
+
+
+# فعال‌سازی مجدد جایگاه - فقط مدیر
+@app.patch("/stations/{station_id}/activate")
+def activate_station(
+    station_id: str,
+    current_user: dict = Depends(require_roles("manager"))
+):
+    connection = get_connection()
+
+    try:
+        station = connection.execute("""
+            SELECT id, is_active
+            FROM stations
+            WHERE station_id = ?
+        """, (station_id,)).fetchone()
+
+        if station is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Station not found"
+            )
+
+        if station["is_active"] == 1:
+            raise HTTPException(
+                status_code=400,
+                detail="Station is already active"
+            )
+
+        connection.execute("""
+            UPDATE stations
+            SET is_active = 1
+            WHERE station_id = ?
+        """, (station_id,))
+
+        connection.commit()
+
+        return {
+            "message": "Station activated successfully",
+            "station_id": station_id,
+            "is_active": 1
         }
 
     finally:
@@ -952,12 +1177,17 @@ def get_fault_history(fault_id: int):
         connection.close()
 
 
+
 # =========================================================
 # مدیریت تعمیرکاران
 # =========================================================
 
+# ثبت تعمیرکار - فقط مدیر
 @app.post("/technicians")
-def create_technician(technician: TechnicianCreate):
+def create_technician(
+    technician: TechnicianCreate,
+    current_user: dict = Depends(require_roles("manager"))
+):
     connection = get_connection()
 
     try:
@@ -989,8 +1219,13 @@ def create_technician(technician: TechnicianCreate):
         connection.close()
 
 
+# مشاهده فهرست تعمیرکاران - مدیر و اپراتور
 @app.get("/technicians")
-def get_technicians():
+def get_technicians(
+    current_user: dict = Depends(
+        require_roles("manager", "operator")
+    )
+):
     connection = get_connection()
 
     try:
@@ -1006,8 +1241,14 @@ def get_technicians():
         connection.close()
 
 
+# مشاهده جزئیات تعمیرکار - مدیر و اپراتور
 @app.get("/technicians/{technician_id}")
-def get_technician(technician_id: int):
+def get_technician(
+    technician_id: int,
+    current_user: dict = Depends(
+        require_roles("manager", "operator")
+    )
+):
     connection = get_connection()
 
     try:
@@ -1029,10 +1270,12 @@ def get_technician(technician_id: int):
         connection.close()
 
 
+# ویرایش تعمیرکار - فقط مدیر
 @app.put("/technicians/{technician_id}")
 def update_technician(
     technician_id: int,
-    technician: TechnicianUpdate
+    technician: TechnicianUpdate,
+    current_user: dict = Depends(require_roles("manager"))
 ):
     connection = get_connection()
 
@@ -1078,8 +1321,12 @@ def update_technician(
         connection.close()
 
 
+# غیرفعال‌سازی تعمیرکار - فقط مدیر
 @app.patch("/technicians/{technician_id}/deactivate")
-def deactivate_technician(technician_id: int):
+def deactivate_technician(
+    technician_id: int,
+    current_user: dict = Depends(require_roles("manager"))
+):
     connection = get_connection()
 
     try:
@@ -1111,6 +1358,54 @@ def deactivate_technician(technician_id: int):
 
         return {
             "message": "Technician deactivated successfully",
+            "technician_id": technician_id
+        }
+
+    except Exception:
+        connection.rollback()
+        raise
+
+    finally:
+        connection.close()
+
+
+# فعال‌سازی مجدد تعمیرکار - فقط مدیر
+@app.patch("/technicians/{technician_id}/activate")
+def activate_technician(
+    technician_id: int,
+    current_user: dict = Depends(require_roles("manager"))
+):
+    connection = get_connection()
+
+    try:
+        technician = connection.execute("""
+            SELECT id, is_active
+            FROM technicians
+            WHERE id = ?
+        """, (technician_id,)).fetchone()
+
+        if technician is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Technician not found"
+            )
+
+        if technician["is_active"] == 1:
+            raise HTTPException(
+                status_code=400,
+                detail="Technician is already active"
+            )
+
+        connection.execute("""
+            UPDATE technicians
+            SET is_active = 1
+            WHERE id = ?
+        """, (technician_id,))
+
+        connection.commit()
+
+        return {
+            "message": "Technician activated successfully",
             "technician_id": technician_id
         }
 
@@ -1646,8 +1941,7 @@ def get_technicians_report():
 
     finally:
         connection.close()
-from fastapi.staticfiles import StaticFiles
-from pathlib import Path
+
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 STATIC_DIR = BASE_DIR / "static"
