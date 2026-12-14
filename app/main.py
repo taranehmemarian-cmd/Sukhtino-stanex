@@ -1,4 +1,4 @@
-﻿
+
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 from datetime import datetime, timedelta
@@ -9,6 +9,7 @@ from .database import get_connection
 from zoneinfo import ZoneInfo
 from fastapi.staticfiles import StaticFiles
 import jwt
+import re
 
 from fastapi import Depends
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
@@ -16,7 +17,8 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from .security import (
     verify_password,
     create_access_token,
-    decode_access_token
+    decode_access_token,
+    hash_password
 )
 
 app = FastAPI(
@@ -35,15 +37,116 @@ def iran_now():
 # =========================================================
 
 
+
+def get_notification_recipients(
+    connection,
+    related_type: str = None,
+    related_id: int = None,
+    notification_type: str = None
+) -> list[int]:
+    """
+    تعیین گیرندگان اعلان بر اساس موضوع اعلان و ارتباط آن با جایگاه/خرابی.
+
+    قواعد:
+    - مدیران شرکت خدماتی اعلان‌های عملیاتی را دریافت می‌کنند.
+    - مدیر و اپراتور هر جایگاه فقط اعلان‌های جایگاه متصل به حسابشان را می‌گیرند.
+    - تعمیرکار فقط اعلان خرابی‌هایی را می‌گیرد که به او تخصیص داده شده‌اند.
+    """
+
+    recipient_ids = set()
+
+    # مدیران فعال شرکت خدماتی
+    managers = connection.execute("""
+        SELECT id
+        FROM users
+        WHERE role = 'service_manager'
+          AND is_active = 1
+    """).fetchall()
+    recipient_ids.update(row["id"] for row in managers)
+
+    station_id = None
+    fault_id = None
+
+    if related_type == "fault" and related_id is not None:
+        fault_id = related_id
+        fault = connection.execute("""
+            SELECT station_id
+            FROM fault_reports
+            WHERE id = ?
+        """, (related_id,)).fetchone()
+
+        if fault:
+            station_id = fault["station_id"]
+
+    elif related_type == "maintenance_plan" and related_id is not None:
+        plan = connection.execute("""
+            SELECT station_id
+            FROM maintenance_plans
+            WHERE id = ?
+        """, (related_id,)).fetchone()
+
+        if plan:
+            station_id = plan["station_id"]
+
+    # مدیران و اپراتورهای متصل به جایگاه مربوط
+    if station_id:
+        if notification_type in ("mission_accepted", "awaiting_station_confirmation", "technician_assigned", "technician_unable"):
+            station_role_filter = "u.role = 'station_manager'"
+        else:
+            station_role_filter = "u.role IN ('station_manager', 'station_operator')"
+        station_users = connection.execute(f"""
+            SELECT u.id
+            FROM users u
+            JOIN user_stations us ON us.user_id = u.id
+            WHERE us.station_id = ?
+              AND u.is_active = 1
+              AND {station_role_filter}
+        """, (station_id,)).fetchall()
+        recipient_ids.update(row["id"] for row in station_users)
+
+    # در زمان انتشار مأموریت، تعمیرکاران فعال دارای تخصص مرتبط مطلع شوند.
+    if fault_id is not None and notification_type == "fault_approved":
+        fault_info = connection.execute(
+            "SELECT equipment_type FROM fault_reports WHERE id = ?", (fault_id,)
+        ).fetchone()
+        if fault_info:
+            tech_users = connection.execute("""
+                SELECT u.id, t.specialty
+                FROM users u
+                JOIN technicians t ON t.id = u.technician_id
+                WHERE u.role = 'technician' AND u.is_active = 1 AND t.is_active = 1
+            """).fetchall()
+            for tech_user in tech_users:
+                if specialty_matches(tech_user["specialty"], fault_info["equipment_type"]):
+                    recipient_ids.add(tech_user["id"])
+
+    # تعمیرکاران مرتبط با خرابی
+    if fault_id is not None:
+        technicians = connection.execute("""
+            SELECT DISTINCT u.id
+            FROM users u
+            JOIN fault_assignments fa
+              ON fa.technician_id = u.technician_id
+            WHERE fa.fault_id = ?
+              AND fa.ended_at IS NULL
+              AND u.role = 'technician'
+              AND u.is_active = 1
+        """, (fault_id,)).fetchall()
+        recipient_ids.update(row["id"] for row in technicians)
+
+    return sorted(recipient_ids)
+
+
 def create_notification(
     connection,
     notification_type: str,
     title: str,
     message: str,
     related_type: str = None,
-    related_id: int = None
+    related_id: int = None,
+    recipient_user_ids: list[int] | None = None
 ):
-    connection.execute("""
+    cursor = connection.execute("""
         INSERT INTO notifications (
             notification_type,
             title,
@@ -62,6 +165,38 @@ def create_notification(
         iran_now()
     ))
 
+    notification_id = cursor.lastrowid
+
+    # اگر گیرنده به‌صورت صریح تعیین نشده باشد، بر اساس جایگاه/خرابی
+    # و نقش کاربران به‌صورت خودکار تعیین می‌شود.
+    if recipient_user_ids is None:
+        recipient_user_ids = get_notification_recipients(
+            connection=connection,
+            related_type=related_type,
+            related_id=related_id,
+            notification_type=notification_type
+        )
+
+    unique_user_ids = set(recipient_user_ids or [])
+
+    for user_id in unique_user_ids:
+        connection.execute("""
+            INSERT OR IGNORE INTO notification_recipients (
+                notification_id,
+                user_id
+            )
+            SELECT ?, id
+            FROM users
+            WHERE id = ?
+              AND is_active = 1
+        """, (
+            notification_id,
+            user_id
+        ))
+
+    return notification_id
+
+
     
 # =========================================================
 # ایجاد و بررسی ساختار دیتابیس
@@ -70,6 +205,7 @@ def create_notification(
 
 def initialize_database():
     connection = get_connection()
+    connection.execute("PRAGMA foreign_keys = OFF")
 
     try:
         connection.execute("""
@@ -82,6 +218,8 @@ def initialize_database():
                 is_safety_risk INTEGER NOT NULL DEFAULT 0,
                 priority TEXT NOT NULL DEFAULT 'عادی',
                 priority_reason TEXT,
+                is_emergency INTEGER NOT NULL DEFAULT 0,
+                workflow_status TEXT NOT NULL DEFAULT 'PENDING_APPROVAL',
                 status TEXT NOT NULL DEFAULT 'NEW',
                 created_at TEXT NOT NULL
             )
@@ -111,16 +249,24 @@ def initialize_database():
         """)
 
         # جدول کاربران و سطح دسترسی
+               # جدول کاربران با چهار نقش جدید
         connection.execute("""
             CREATE TABLE IF NOT EXISTS users (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 username TEXT NOT NULL UNIQUE,
                 password_hash TEXT NOT NULL,
                 full_name TEXT NOT NULL,
-                role TEXT NOT NULL
-                    CHECK (role IN ('manager', 'operator', 'technician')),
+                role TEXT NOT NULL CHECK (
+                    role IN (
+                        'service_manager',
+                        'station_manager',
+                        'station_operator',
+                        'technician'
+                    )
+                ),
                 technician_id INTEGER UNIQUE,
                 is_active INTEGER NOT NULL DEFAULT 1,
+                token_version INTEGER NOT NULL DEFAULT 0,
                 created_at TEXT NOT NULL,
                 FOREIGN KEY (technician_id)
                     REFERENCES technicians(id)
@@ -131,6 +277,140 @@ def initialize_database():
                     (role != 'technician' AND technician_id IS NULL)
                 )
             )
+        """)
+
+        # مهاجرت جدول قدیمی کاربران به نقش‌های جدید
+        users_table = connection.execute("""
+            SELECT sql
+            FROM sqlite_master
+            WHERE type = 'table' AND name = 'users'
+        """).fetchone()
+
+        users_sql = users_table["sql"] if users_table else ""
+
+        if "'service_manager'" not in users_sql:
+            connection.execute("""
+                CREATE TABLE users_new (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    username TEXT NOT NULL UNIQUE,
+                    password_hash TEXT NOT NULL,
+                    full_name TEXT NOT NULL,
+                    role TEXT NOT NULL CHECK (
+                        role IN (
+                            'service_manager',
+                            'station_manager',
+                            'station_operator',
+                            'technician'
+                        )
+                    ),
+                    technician_id INTEGER UNIQUE,
+                    is_active INTEGER NOT NULL DEFAULT 1,
+                    created_at TEXT NOT NULL,
+                    FOREIGN KEY (technician_id)
+                        REFERENCES technicians(id)
+                        ON DELETE RESTRICT,
+                    CHECK (
+                        (role = 'technician' AND technician_id IS NOT NULL)
+                        OR
+                        (role != 'technician' AND technician_id IS NULL)
+                    )
+                )
+            """)
+
+            connection.execute("""
+                INSERT INTO users_new (
+                    id,
+                    username,
+                    password_hash,
+                    full_name,
+                    role,
+                    technician_id,
+                    is_active,
+                    created_at
+                )
+                SELECT
+                    id,
+                    username,
+                    password_hash,
+                    full_name,
+                    CASE role
+                        WHEN 'manager' THEN 'service_manager'
+                        WHEN 'operator' THEN 'station_operator'
+                        ELSE role
+                    END,
+                    technician_id,
+                    is_active,
+                    created_at
+                FROM users
+            """)
+
+            connection.execute("DROP TABLE users")
+            connection.execute("ALTER TABLE users_new RENAME TO users")
+
+        # نسخه توکن برای باطل‌کردن نشست‌های قبلی پس از تغییر/بازنشانی رمز
+        user_columns = {
+            row["name"]
+            for row in connection.execute("PRAGMA table_info(users)").fetchall()
+        }
+        if "token_version" not in user_columns:
+            connection.execute("""
+                ALTER TABLE users
+                ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0
+            """)
+
+        # ارتباط کاربران با جایگاه‌ها
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS user_stations (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                station_id TEXT NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE (user_id, station_id),
+                FOREIGN KEY (user_id)
+                    REFERENCES users(id)
+                    ON DELETE CASCADE,
+                FOREIGN KEY (station_id)
+                    REFERENCES stations(station_id)
+                    ON UPDATE CASCADE
+                    ON DELETE RESTRICT
+            )
+        """)
+
+        connection.execute("""
+            CREATE INDEX IF NOT EXISTS idx_user_stations_station_id
+            ON user_stations(station_id)
+        """)
+
+        # جلوگیری از اتصال مدیر شرکت یا تعمیرکار به جایگاه
+        connection.execute("""
+            CREATE TRIGGER IF NOT EXISTS validate_user_station_insert
+            BEFORE INSERT ON user_stations
+            BEGIN
+                SELECT CASE
+                    WHEN (
+                        SELECT role FROM users WHERE id = NEW.user_id
+                    ) NOT IN ('station_manager', 'station_operator')
+                    THEN RAISE(
+                        ABORT,
+                        'این نقش مجاز به اتصال به جایگاه نیست'
+                    )
+                END;
+
+                SELECT CASE
+                    WHEN (
+                        SELECT role FROM users WHERE id = NEW.user_id
+                    ) = 'station_operator'
+                    AND EXISTS (
+                        SELECT 1
+                        FROM user_stations
+                        WHERE user_id = NEW.user_id
+                    )
+                    THEN RAISE(
+                        ABORT,
+                        'اپراتور فقط می‌تواند به یک جایگاه متصل باشد'
+                    )
+                END;
+            END
         """)
 
         connection.execute("""
@@ -148,6 +428,21 @@ def initialize_database():
                     REFERENCES technicians(id)
                     ON DELETE RESTRICT
             )
+        """)
+
+        connection.execute("""
+            UPDATE fault_assignments
+            SET ended_at = CURRENT_TIMESTAMP
+            WHERE ended_at IS NULL
+              AND id NOT IN (
+                  SELECT MAX(id) FROM fault_assignments
+                  WHERE ended_at IS NULL GROUP BY fault_id
+              )
+        """)
+
+        connection.execute("""
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_one_active_assignment_per_fault
+            ON fault_assignments(fault_id) WHERE ended_at IS NULL
         """)
 
         connection.execute("""
@@ -229,30 +524,226 @@ def initialize_database():
             ON maintenance_plans(next_service_date)
         """)
 
-        # بررسی ستون‌های جدول خرابی
-        columns = [
+        
+        # بررسی ستون‌های جدول خرابی و اجرای مهاجرت‌ها به‌صورت idempotent
+        # بعد از هر ALTER، مجموعه ستون‌ها به‌روز می‌شود تا هیچ ستونی
+        # در ادامه همین اجرا دوباره اضافه نشود.
+        columns = {
             row["name"]
             for row in connection.execute(
                 "PRAGMA table_info(fault_reports)"
             ).fetchall()
-        ]
+        }
 
         if "priority" not in columns:
             connection.execute("""
                 ALTER TABLE fault_reports
                 ADD COLUMN priority TEXT NOT NULL DEFAULT 'عادی'
             """)
+            columns.add("priority")
 
         if "priority_reason" not in columns:
             connection.execute("""
                 ALTER TABLE fault_reports
                 ADD COLUMN priority_reason TEXT
             """)
+            columns.add("priority_reason")
+
+        if "is_emergency" not in columns:
+            connection.execute("""
+                ALTER TABLE fault_reports
+                ADD COLUMN is_emergency INTEGER NOT NULL DEFAULT 0
+            """)
+            columns.add("is_emergency")
+
+        # فقط در صورت اضافه شدن جدید ستون، وضعیت‌های قدیمی مهاجرت کنند.
+        workflow_status_added = "workflow_status" not in columns
+
+        if workflow_status_added:
+            connection.execute("""
+                ALTER TABLE fault_reports
+                ADD COLUMN workflow_status TEXT NOT NULL
+                DEFAULT 'PENDING_APPROVAL'
+            """)
+            columns.add("workflow_status")
+
+            connection.execute("""
+                UPDATE fault_reports
+                SET workflow_status = CASE
+                    WHEN status = 'COMPLETED' THEN 'COMPLETED'
+                    WHEN status = 'IN_PROGRESS' THEN 'IN_PROGRESS'
+                    ELSE 'PENDING_APPROVAL'
+                END
+            """)
+
+        # تاریخچه گردش کار خرابی‌ها
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS fault_workflow_history (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                fault_id INTEGER NOT NULL,
+                actor_user_id INTEGER,
+                event_type TEXT NOT NULL,
+                old_workflow_status TEXT,
+                new_workflow_status TEXT,
+                reason TEXT,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (fault_id)
+                    REFERENCES fault_reports(id)
+                    ON DELETE CASCADE,
+                FOREIGN KEY (actor_user_id)
+                    REFERENCES users(id)
+                    ON DELETE SET NULL
+            )
+        """)
+
+        connection.execute("""
+            CREATE INDEX IF NOT EXISTS idx_fault_workflow_history_fault
+            ON fault_workflow_history(fault_id)
+        """)
+
+        # ثبت سابقه اولیه برای خرابی‌های قدیمی، بدون تکرار
+        connection.execute("""
+            INSERT INTO fault_workflow_history (
+                fault_id,
+                actor_user_id,
+                event_type,
+                old_workflow_status,
+                new_workflow_status,
+                reason,
+                created_at
+            )
+            SELECT
+                f.id,
+                NULL,
+                'LEGACY_IMPORTED',
+                NULL,
+                f.workflow_status,
+                'ثبت خودکار اطلاعات خرابی‌های قبلی',
+                f.created_at
+            FROM fault_reports f
+            WHERE NOT EXISTS (
+                SELECT 1
+                FROM fault_workflow_history h
+                WHERE h.fault_id = f.id
+                  AND h.event_type = 'LEGACY_IMPORTED'
+            )
+        """)
+
+        # ارتباط اعلان‌ها با کاربران
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS notification_recipients (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                notification_id INTEGER NOT NULL,
+                user_id INTEGER NOT NULL,
+                is_read INTEGER NOT NULL DEFAULT 0,
+                read_at TEXT,
+                UNIQUE (notification_id, user_id),
+                FOREIGN KEY (notification_id)
+                    REFERENCES notifications(id)
+                    ON DELETE CASCADE,
+                FOREIGN KEY (user_id)
+                    REFERENCES users(id)
+                    ON DELETE CASCADE
+            )
+        """)
+
+        connection.execute("""
+            CREATE INDEX IF NOT EXISTS idx_notification_recipients_user_read
+            ON notification_recipients(user_id, is_read)
+        """)
+
+        connection.execute("""
+            CREATE INDEX IF NOT EXISTS idx_notification_recipients_notification
+            ON notification_recipients(notification_id, user_id)
+        """)
+
+        # انتقال اعلان‌های قدیمی به مدیر شرکت خدماتی
+        connection.execute("""
+            INSERT OR IGNORE INTO notification_recipients (
+                notification_id,
+                user_id,
+                is_read
+            )
+            SELECT
+                n.id,
+                u.id,
+                n.is_read
+            FROM notifications n
+            CROSS JOIN users u
+            WHERE u.role = 'service_manager'
+              AND u.is_active = 1
+        """)
+
+        # تکمیل گیرندگان اعلان‌های قدیمی مرتبط با خرابی‌ها برای کاربران همان جایگاه
+        connection.execute("""
+            INSERT OR IGNORE INTO notification_recipients (
+                notification_id, user_id, is_read
+            )
+            SELECT DISTINCT n.id, u.id, n.is_read
+            FROM notifications n
+            JOIN fault_reports fr
+              ON n.related_type = 'fault'
+             AND n.related_id = fr.id
+            JOIN user_stations us
+              ON us.station_id = fr.station_id
+            JOIN users u
+              ON u.id = us.user_id
+            WHERE u.is_active = 1
+              AND u.role IN ('station_manager', 'station_operator')
+        """)
+
+        # تکمیل گیرندگان اعلان‌های قدیمی برای تعمیرکاران مرتبط با خرابی
+        connection.execute("""
+            INSERT OR IGNORE INTO notification_recipients (
+                notification_id, user_id, is_read
+            )
+            SELECT DISTINCT n.id, u.id, n.is_read
+            FROM notifications n
+            JOIN fault_assignments fa
+              ON n.related_type = 'fault'
+             AND n.related_id = fa.fault_id
+            JOIN users u
+              ON u.technician_id = fa.technician_id
+            WHERE u.role = 'technician'
+              AND u.is_active = 1
+        """)
+
+        # تکمیل گیرندگان اعلان‌های قدیمی مربوط به سرویس‌های دوره‌ای
+        connection.execute("""
+            INSERT OR IGNORE INTO notification_recipients (
+                notification_id, user_id, is_read
+            )
+            SELECT DISTINCT n.id, u.id, n.is_read
+            FROM notifications n
+            JOIN maintenance_plans mp
+              ON n.related_type = 'maintenance_plan'
+             AND n.related_id = mp.id
+            JOIN user_stations us
+              ON us.station_id = mp.station_id
+            JOIN users u
+              ON u.id = us.user_id
+            WHERE u.is_active = 1
+              AND u.role IN ('station_manager', 'station_operator')
+        """)
+
+
+        # قبل از commit، یکپارچگی کلیدهای خارجی بررسی می‌شود؛
+        # در صورت وجود خطا، تغییرات مهاجرت rollback خواهند شد.
+        foreign_key_errors = connection.execute(
+            "PRAGMA foreign_key_check"
+        ).fetchall()
+
+        if foreign_key_errors:
+            raise RuntimeError(
+                f"خطای ارتباط جداول دیتابیس: {foreign_key_errors}"
+            )
 
         connection.commit()
+        connection.execute("PRAGMA foreign_keys = ON")
 
     except Exception:
         connection.rollback()
+        connection.execute("PRAGMA foreign_keys = ON")
         raise
 
     finally:
@@ -261,9 +752,6 @@ def initialize_database():
 
 initialize_database()
 
-
-
-initialize_database()
 
 
 # =========================================================
@@ -276,15 +764,51 @@ class FaultReport(BaseModel):
     equipment_type: str
     description: str = Field(min_length=5)
 
-    # اولویت توسط کاربر انتخاب می‌شود.
-    priority: Literal["فوری", "متوسط", "عادی"]
+    # برای سازگاری با نسخه‌های قبلی ورودی پذیرفته می‌شود؛
+    # مقدار نهایی اولویت در سرور و بر اساس ریسک/شرح خرابی محاسبه می‌شود.
+    priority: Literal["فوری", "متوسط", "عادی"] | None = None
 
     affected_area: str = ""
     is_safety_risk: bool = False
 
 class LoginRequest(BaseModel):
-    username: str
-    password: str
+    username: str = Field(min_length=1, max_length=80)
+    password: str = Field(min_length=1, max_length=128)
+
+
+class PasswordChangeRequest(BaseModel):
+    current_password: str = Field(min_length=1, max_length=128)
+    new_password: str = Field(min_length=8, max_length=128)
+
+
+class PasswordResetRequest(BaseModel):
+    new_password: str = Field(min_length=8, max_length=128)
+
+
+class UserCreate(BaseModel):
+    username: str = Field(min_length=3, max_length=80)
+    password: str = Field(min_length=8, max_length=128)
+    full_name: str = Field(min_length=2, max_length=150)
+    role: Literal["station_manager", "station_operator", "technician"]
+    station_ids: list[str] = Field(default_factory=list)
+    technician_id: int | None = None
+
+
+class UserUpdate(BaseModel):
+    class Config:
+        extra = "forbid"
+
+    full_name: str | None = Field(default=None, min_length=2, max_length=150)
+    is_active: bool | None = None
+    station_ids: list[str] | None = None
+
+
+class FaultDecision(BaseModel):
+    reason: str | None = None
+
+
+class FaultUnableRequest(BaseModel):
+    reason: str = Field(min_length=3)
 
 class FaultStatusUpdate(BaseModel):
     status: Literal["NEW", "IN_PROGRESS", "COMPLETED"]
@@ -511,7 +1035,7 @@ def get_current_user(
     try:
         user = connection.execute(
             """
-            SELECT id, username, full_name, role, technician_id, is_active
+            SELECT id, username, full_name, role, technician_id, is_active, token_version
             FROM users
             WHERE id = ?
             """,
@@ -524,13 +1048,32 @@ def get_current_user(
                 detail="حساب کاربری غیرفعال است یا وجود ندارد."
             )
 
+        if int(payload.get("ver", 0)) != int(user["token_version"] or 0):
+            raise HTTPException(
+                status_code=401,
+                detail="نشست ورود باطل شده است؛ لطفاً دوباره وارد شوید."
+            )
+
         return dict(user)
 
     finally:
         connection.close()
 
 
-# بررسی مجاز بودن نقش کاربر
+
+# =========================================================
+# مدیریت نقش‌ها و سطح دسترسی کاربران
+# =========================================================
+
+USER_ROLES = {
+    "service_manager",
+    "station_manager",
+    "station_operator",
+    "technician",
+}
+
+
+
 def require_roles(*allowed_roles: str):
 
     def role_checker(
@@ -546,12 +1089,16 @@ def require_roles(*allowed_roles: str):
 
     return role_checker
 
-@app.get("/manager-only")
+
+
+@app.get("/manager-only", dependencies=[Depends(get_current_user)])
 def manager_only(
-    current_user: dict = Depends(require_roles("manager"))
+    current_user: dict = Depends(
+        require_roles("service_manager")
+    )
 ):
     return {
-        "message": "دسترسی مدیر تأیید شد."
+        "message": "دسترسی مدیر شرکت خدماتی تأیید شد."
     }
 
 @app.post("/auth/login")
@@ -565,7 +1112,7 @@ def login(data: LoginRequest):
             FROM users
             WHERE username = ?
             """,
-            (data.username,)
+            (data.username.strip(),)
         ).fetchone()
 
         if user is None or not user["is_active"]:
@@ -585,7 +1132,8 @@ def login(data: LoginRequest):
 
         token = create_access_token(
             user["id"],
-            user["role"]
+            user["role"],
+            user["token_version"] if "token_version" in user.keys() else 0
         )
 
         return {
@@ -605,11 +1153,48 @@ def login(data: LoginRequest):
         connection.close()
 
 
-@app.get("/auth/me")
+@app.get("/auth/me", dependencies=[Depends(get_current_user)])
 def get_my_profile(
     current_user: dict = Depends(get_current_user)
 ):
     return current_user
+
+
+@app.post("/auth/change-password", dependencies=[Depends(get_current_user)])
+def change_own_password(
+    data: PasswordChangeRequest,
+    current_user: dict = Depends(get_current_user)
+):
+    """تغییر رمز توسط خود کاربر با تأیید رمز فعلی."""
+    connection = get_connection()
+    try:
+        user = connection.execute(
+            "SELECT password_hash FROM users WHERE id = ? AND is_active = 1",
+            (current_user["id"],)
+        ).fetchone()
+        if user is None:
+            raise HTTPException(status_code=401, detail="حساب کاربری فعال نیست.")
+
+        if not verify_password(data.current_password, user["password_hash"]):
+            raise HTTPException(status_code=400, detail="رمز عبور فعلی صحیح نیست.")
+
+        if verify_password(data.new_password, user["password_hash"]):
+            raise HTTPException(status_code=400, detail="رمز جدید باید با رمز فعلی متفاوت باشد.")
+
+        connection.execute(
+            "UPDATE users SET password_hash = ?, token_version = token_version + 1 WHERE id = ?",
+            (hash_password(data.new_password), current_user["id"])
+        )
+        connection.commit()
+        return {"message": "رمز عبور با موفقیت تغییر کرد."}
+    except HTTPException:
+        connection.rollback()
+        raise
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
 
 
 # =========================================================
@@ -623,26 +1208,159 @@ def home():
 
 
 
+
 # =========================================================
-# مدیریت جایگاه‌ها
+# مدیریت جایگاه‌ها و کنترل دسترسی کاربران
 # =========================================================
 
-# مشاهده فهرست جایگاه‌های فعال
-@app.get("/stations")
+def has_station_access(connection, station_id: str, current_user: dict) -> bool:
+    """
+    بررسی دسترسی کاربر به یک جایگاه بر اساس نقش و ارتباط‌های ثبت‌شده.
+    """
+
+    role = current_user["role"]
+
+    if role in ("station_manager", "station_operator"):
+        access = connection.execute("""
+            SELECT 1
+            FROM user_stations
+            WHERE user_id = ?
+              AND station_id = ?
+        """, (current_user["id"], station_id)).fetchone()
+
+        return access is not None
+
+    if role == "technician":
+        access = connection.execute("""
+            SELECT 1
+            FROM fault_assignments fa
+            JOIN fault_reports fr ON fr.id = fa.fault_id
+            WHERE fa.technician_id = ?
+              AND fr.station_id = ?
+              AND fa.ended_at IS NULL
+              AND fr.status != 'COMPLETED'
+        """, (
+            current_user["technician_id"],
+            station_id
+        )).fetchone()
+
+        return access is not None
+
+    return False
+
+
+
+
+def ensure_fault_access(connection, fault_id: int, current_user: dict):
+    fault = connection.execute(
+        "SELECT id, station_id FROM fault_reports WHERE id = ?",
+        (fault_id,)
+    ).fetchone()
+    if fault is None:
+        raise HTTPException(status_code=404, detail="Fault report not found")
+    role = current_user["role"]
+    if role == "service_manager":
+        return fault
+    if role in ("station_manager", "station_operator"):
+        if not has_station_access(connection, fault["station_id"], current_user):
+            raise HTTPException(status_code=404, detail="Fault report not found")
+        return fault
+    if role == "technician":
+        assigned = connection.execute("""
+            SELECT 1 FROM fault_assignments
+            WHERE fault_id = ? AND technician_id = ?
+              AND ended_at IS NULL
+        """, (fault_id, current_user["technician_id"])).fetchone()
+        if not assigned:
+            raise HTTPException(status_code=404, detail="Fault report not found")
+        return fault
+    raise HTTPException(status_code=403, detail="Access denied")
+
+
+def ensure_station_manager_access(connection, station_id: str, current_user: dict):
+    if current_user["role"] != "station_manager" or not has_station_access(connection, station_id, current_user):
+        raise HTTPException(status_code=404, detail="Station not found")
+
+
+def specialty_matches(technician_specialty: str | None, equipment_type: str) -> bool:
+    if not technician_specialty or not equipment_type:
+        return False
+
+    values = [
+        normalize_text(x)
+        for x in re.split(r"[,،;؛|]", technician_specialty)
+        if normalize_text(x)
+    ]
+    equipment = normalize_text(equipment_type)
+
+    # نام‌های رایج فارسی/انگلیسی تجهیزات برای تطبیق با تخصص‌های ثبت‌شده
+    equipment_aliases = {
+        "تجهیزات گاز": {"cng", "gas", "تجهیزات cng", "تعمیر تجهیزات cng", "cng maintenance", "cng repair"},
+        "نازل سوخت": {"نازل", "nozzle", "nazel", "fuel nozzle"},
+        "پمپ سوخت": {"پمپ", "pump", "fuel pump"},
+        "تجهیزات برقی": {"برق", "electrical", "electric"},
+    }
+
+    targets = {equipment}
+    for equipment_name, aliases in equipment_aliases.items():
+        normalized_name = normalize_text(equipment_name)
+        if equipment == normalized_name or equipment in normalized_name or normalized_name in equipment:
+            targets.update(normalize_text(alias) for alias in aliases)
+
+    return any(
+        value == target or value in target or target in value
+        for value in values
+        for target in targets
+    )
+
+# مشاهده فهرست جایگاه‌های مجاز
+@app.get("/stations", dependencies=[Depends(get_current_user)])
 def get_stations(
     current_user: dict = Depends(
-        require_roles("manager", "operator", "technician")
+        require_roles(
+            "service_manager",
+            "station_manager",
+            "station_operator",
+            "technician"
+        )
     )
 ):
     connection = get_connection()
 
     try:
-        cursor = connection.execute("""
-            SELECT *
-            FROM stations
-            WHERE is_active = 1
-            ORDER BY station_name
-        """)
+        if current_user["role"] == "service_manager":
+            cursor = connection.execute("""
+                SELECT * FROM stations WHERE is_active = 1 ORDER BY station_name
+            """)
+
+        elif current_user["role"] in (
+            "station_manager",
+            "station_operator"
+        ):
+            cursor = connection.execute("""
+                SELECT s.*
+                FROM stations s
+                JOIN user_stations us
+                    ON us.station_id = s.station_id
+                WHERE us.user_id = ?
+                  AND s.is_active = 1
+                ORDER BY s.station_name
+            """, (current_user["id"],))
+
+        else:
+            cursor = connection.execute("""
+                SELECT DISTINCT s.*
+                FROM stations s
+                JOIN fault_reports fr
+                    ON fr.station_id = s.station_id
+                JOIN fault_assignments fa
+                    ON fa.fault_id = fr.id
+                WHERE fa.technician_id = ?
+                  AND fa.ended_at IS NULL
+                  AND fr.status != 'COMPLETED'
+                  AND s.is_active = 1
+                ORDER BY s.station_name
+            """, (current_user["technician_id"],))
 
         stations = [dict(row) for row in cursor.fetchall()]
 
@@ -655,11 +1373,14 @@ def get_stations(
         connection.close()
 
 
-# ثبت جایگاه جدید - فقط مدیر
-@app.post("/stations", status_code=201)
+# ثبت جایگاه جدید توسط مدیر جایگاه
+# جایگاه جدید به‌صورت خودکار به حساب ثبت‌کننده متصل می‌شود.
+@app.post("/stations", status_code=201, dependencies=[Depends(get_current_user)])
 def create_station(
     station: StationCreate,
-    current_user: dict = Depends(require_roles("manager"))
+    current_user: dict = Depends(
+        require_roles("station_manager")
+    )
 ):
     connection = get_connection()
 
@@ -702,6 +1423,14 @@ def create_station(
             station.source
         ))
 
+        connection.execute("""
+            INSERT INTO user_stations (user_id, station_id)
+            VALUES (?, ?)
+        """, (
+            current_user["id"],
+            station.station_id
+        ))
+
         connection.commit()
 
         return {
@@ -710,21 +1439,40 @@ def create_station(
             "station_id": station.station_id
         }
 
+    except Exception:
+        connection.rollback()
+        raise
+
     finally:
         connection.close()
 
 
-# مشاهده جزئیات جایگاه فعال
-@app.get("/stations/{station_id}")
+# مشاهده جزئیات جایگاه
+@app.get("/stations/{station_id}", dependencies=[Depends(get_current_user)])
 def get_station(
     station_id: str,
     current_user: dict = Depends(
-        require_roles("manager", "operator", "technician")
+        require_roles(
+            "service_manager",
+            "station_manager",
+            "station_operator",
+            "technician"
+        )
     )
 ):
     connection = get_connection()
 
     try:
+        if current_user["role"] != "service_manager" and not has_station_access(
+            connection,
+            station_id,
+            current_user
+        ):
+            raise HTTPException(
+                status_code=404,
+                detail="Station not found"
+            )
+
         station = connection.execute("""
             SELECT *
             FROM stations
@@ -744,16 +1492,28 @@ def get_station(
         connection.close()
 
 
-# ویرایش جایگاه - فقط مدیر
-@app.put("/stations/{station_id}")
+# ویرایش جایگاه - فقط مدیر همان جایگاه
+@app.put("/stations/{station_id}", dependencies=[Depends(get_current_user)])
 def update_station(
     station_id: str,
     station: StationUpdate,
-    current_user: dict = Depends(require_roles("manager"))
+    current_user: dict = Depends(
+        require_roles("station_manager")
+    )
 ):
     connection = get_connection()
 
     try:
+        if not has_station_access(
+            connection,
+            station_id,
+            current_user
+        ):
+            raise HTTPException(
+                status_code=404,
+                detail="Station not found"
+            )
+
         existing = connection.execute("""
             SELECT id
             FROM stations
@@ -801,16 +1561,27 @@ def update_station(
         connection.close()
 
 
-# غیرفعال‌سازی جایگاه - فقط مدیر
-# این مسیر به‌جای حذف دائمی، is_active را صفر می‌کند.
-@app.delete("/stations/{station_id}")
+# غیرفعال‌سازی جایگاه - فقط مدیر همان جایگاه
+@app.delete("/stations/{station_id}", dependencies=[Depends(get_current_user)])
 def deactivate_station(
     station_id: str,
-    current_user: dict = Depends(require_roles("manager"))
+    current_user: dict = Depends(
+        require_roles("station_manager")
+    )
 ):
     connection = get_connection()
 
     try:
+        if not has_station_access(
+            connection,
+            station_id,
+            current_user
+        ):
+            raise HTTPException(
+                status_code=404,
+                detail="Station not found"
+            )
+
         station = connection.execute("""
             SELECT id, is_active
             FROM stations
@@ -847,15 +1618,27 @@ def deactivate_station(
         connection.close()
 
 
-# فعال‌سازی مجدد جایگاه - فقط مدیر
-@app.patch("/stations/{station_id}/activate")
+# فعال‌سازی مجدد جایگاه - فقط مدیر همان جایگاه
+@app.patch("/stations/{station_id}/activate", dependencies=[Depends(get_current_user)])
 def activate_station(
     station_id: str,
-    current_user: dict = Depends(require_roles("manager"))
+    current_user: dict = Depends(
+        require_roles("station_manager")
+    )
 ):
     connection = get_connection()
 
     try:
+        if not has_station_access(
+            connection,
+            station_id,
+            current_user
+        ):
+            raise HTTPException(
+                status_code=404,
+                detail="Station not found"
+            )
+
         station = connection.execute("""
             SELECT id, is_active
             FROM stations
@@ -898,8 +1681,11 @@ def activate_station(
 # =========================================================
 
 
-@app.post("/faults", status_code=201)
-def create_fault(report: FaultReport):
+@app.post("/faults", status_code=201, dependencies=[Depends(get_current_user)])
+def create_fault(
+    report: FaultReport,
+    current_user: dict = Depends(require_roles("station_operator"))
+):
     connection = get_connection()
     try:
         station = connection.execute(
@@ -917,9 +1703,14 @@ def create_fault(report: FaultReport):
                 detail="Station not found"
             )
 
-        # دریافت اولویت انتخاب‌شده توسط کاربر
-        priority = report.priority
-        priority_reason = "اولویت توسط گزارش‌دهنده انتخاب شده است."
+        if not has_station_access(connection, report.station_id, current_user):
+            raise HTTPException(status_code=404, detail="Station not found")
+
+        # محاسبه اولویت در سمت سرور؛ اولویت ارسالی از مرورگر قابل اعتماد نیست.
+        priority, priority_reason = determine_fault_priority(report)
+        safety_risk = bool(
+            report.is_safety_risk or "خطر ایمنی" in priority_reason
+        )
 
         created_at = iran_now()
         cursor = connection.execute("""
@@ -940,7 +1731,7 @@ def create_fault(report: FaultReport):
             report.equipment_type,
             report.description,
             report.affected_area,
-            int(report.is_safety_risk),
+            int(safety_risk),
             priority,
             priority_reason,
             "NEW",
@@ -949,8 +1740,23 @@ def create_fault(report: FaultReport):
 
         fault_id = cursor.lastrowid
 
+        connection.execute("""
+            INSERT INTO fault_workflow_history (fault_id, actor_user_id, event_type, old_workflow_status, new_workflow_status, reason)
+            VALUES (?, ?, 'SUBMITTED_BY_OPERATOR', NULL, 'PENDING_APPROVAL', 'ثبت درخواست توسط اپراتور جایگاه')
+        """, (fault_id, current_user["id"]))
+
+        # اطلاع‌رسانی ثبت خرابی به مدیر جایگاه و مدیر شرکت
+        create_notification(
+            connection=connection,
+            notification_type="fault_submitted",
+            title="درخواست خرابی جدید",
+            message=f"درخواست خرابی جدید برای جایگاه {station['station_name']} ثبت شد و در انتظار بررسی مدیر جایگاه است.",
+            related_type="fault",
+            related_id=fault_id
+        )
+
         # بررسی ریسک ایمنی و ایجاد اعلان
-        if report.is_safety_risk:
+        if safety_risk:
             create_notification(
                 connection=connection,
                 notification_type="urgent_fault",
@@ -988,7 +1794,7 @@ def create_fault(report: FaultReport):
             "status": "NEW",
             "priority": priority,
             "priority_reason": priority_reason,
-            "is_safety_risk": report.is_safety_risk,
+            "is_safety_risk": safety_risk,
             "created_at": created_at
         }
 
@@ -1003,29 +1809,55 @@ def create_fault(report: FaultReport):
 
 
 
-@app.get("/faults")
-def get_faults():
+@app.get("/faults", dependencies=[Depends(get_current_user)])
+def get_faults(current_user: dict = Depends(get_current_user)):
+
     connection = get_connection()
     try:
         cursor = connection.execute("""
             SELECT
-                fr.*,
-                s.station_name,
-                s.city_or_district,
-                t.id AS technician_id,
-                t.full_name AS technician_name
+                fr.*, s.station_name, s.city_or_district,
+                t.id AS technician_id, t.full_name AS technician_name,
+                fa.technician_id AS assigned_technician_id
             FROM fault_reports AS fr
-            LEFT JOIN stations AS s
-                ON fr.station_id = s.station_id
+            LEFT JOIN stations AS s ON fr.station_id = s.station_id
             LEFT JOIN fault_assignments AS fa
-                ON fr.id = fa.fault_id
-                AND fa.ended_at IS NULL
-            LEFT JOIN technicians AS t
-                ON fa.technician_id = t.id
+                ON fr.id = fa.fault_id AND fa.ended_at IS NULL
+            LEFT JOIN technicians AS t ON fa.technician_id = t.id
             ORDER BY fr.id DESC
         """)
 
-        faults = [dict(row) for row in cursor.fetchall()]
+        all_faults = [dict(row) for row in cursor.fetchall()]
+        role = current_user["role"]
+        if role == "service_manager":
+            faults = all_faults
+        elif role in ("station_manager", "station_operator"):
+            allowed = {r["station_id"] for r in connection.execute(
+                "SELECT station_id FROM user_stations WHERE user_id = ?",
+                (current_user["id"],)
+            ).fetchall()}
+            faults = [f for f in all_faults if f["station_id"] in allowed]
+            if role == "station_operator":
+                for fault_item in faults:
+                    fault_item["technician_id"] = None
+                    fault_item["technician_name"] = None
+                    fault_item["assigned_technician_id"] = None
+        else:
+            tech = connection.execute(
+                "SELECT specialty FROM technicians WHERE id = ?",
+                (current_user["technician_id"],)
+            ).fetchone()
+            specialty = tech["specialty"] if tech else None
+            declined_ids = {row["fault_id"] for row in connection.execute("""
+                SELECT DISTINCT fault_id FROM fault_workflow_history
+                WHERE actor_user_id = ? AND event_type IN ('TECHNICIAN_UNABLE', 'TECHNICIAN_DECLINED')
+            """, (current_user["id"],)).fetchall()}
+            faults = []
+            for f in all_faults:
+                is_assigned = f["assigned_technician_id"] == current_user["technician_id"]
+                is_open_match = (f.get("workflow_status") == "PUBLISHED" and f["assigned_technician_id"] is None and f["id"] not in declined_ids and specialty_matches(specialty, f["equipment_type"]))
+                if is_assigned or is_open_match:
+                    faults.append(f)
 
         return {
             "total": len(faults),
@@ -1038,10 +1870,11 @@ def get_faults():
 
 
 
-@app.patch("/faults/{fault_id}/status")
+@app.patch("/faults/{fault_id}/status", dependencies=[Depends(get_current_user)])
 def update_fault_status(
     fault_id: int,
-    update: FaultStatusUpdate
+    update: FaultStatusUpdate,
+    current_user: dict = Depends(require_roles("technician"))
 ):
     connection = get_connection()
 
@@ -1063,6 +1896,10 @@ def update_fault_status(
                 status_code=404,
                 detail="Fault report not found"
             )
+
+        ensure_fault_access(connection, fault_id, current_user)
+        if update.status != "IN_PROGRESS":
+            raise HTTPException(status_code=403, detail="Only the station manager can confirm final completion")
 
         old_status = fault["status"]
         new_status = update.status
@@ -1140,8 +1977,8 @@ def update_fault_status(
 
 
 
-@app.get("/faults/{fault_id}/history")
-def get_fault_history(fault_id: int):
+@app.get("/faults/{fault_id}/history", dependencies=[Depends(get_current_user)])
+def get_fault_history(fault_id: int, current_user: dict = Depends(get_current_user)):
     connection = get_connection()
 
     try:
@@ -1155,22 +1992,28 @@ def get_fault_history(fault_id: int):
                 status_code=404,
                 detail="Fault report not found"
             )
+        ensure_fault_access(connection, fault_id, current_user)
 
         history = connection.execute("""
-            SELECT
-                id,
-                fault_id,
-                old_status,
-                new_status,
-                changed_at
-            FROM fault_status_history
-            WHERE fault_id = ?
-            ORDER BY id ASC
+            SELECT id, fault_id, old_status, new_status, changed_at
+            FROM fault_status_history WHERE fault_id = ? ORDER BY id ASC
         """, (fault_id,)).fetchall()
+        workflow_history = connection.execute("""
+            SELECT h.id, h.event_type, h.old_workflow_status, h.new_workflow_status,
+                   h.reason, h.created_at, u.full_name AS actor_name
+            FROM fault_workflow_history h
+            LEFT JOIN users u ON u.id = h.actor_user_id
+            WHERE h.fault_id = ? ORDER BY h.id ASC
+        """, (fault_id,)).fetchall()
+        workflow_history_data = [dict(row) for row in workflow_history]
+        if current_user["role"] == "station_operator":
+            for event in workflow_history_data:
+                event["actor_name"] = None
 
         return {
             "fault_id": fault_id,
-            "history": [dict(row) for row in history]
+            "history": [dict(row) for row in history],
+            "workflow_history": workflow_history_data
         }
 
     finally:
@@ -1178,15 +2021,18 @@ def get_fault_history(fault_id: int):
 
 
 
+
 # =========================================================
 # مدیریت تعمیرکاران
 # =========================================================
 
-# ثبت تعمیرکار - فقط مدیر
-@app.post("/technicians")
+# ثبت تعمیرکار - فقط مدیر شرکت خدماتی
+@app.post("/technicians", dependencies=[Depends(get_current_user)])
 def create_technician(
     technician: TechnicianCreate,
-    current_user: dict = Depends(require_roles("manager"))
+    current_user: dict = Depends(
+        require_roles("service_manager")
+    )
 ):
     connection = get_connection()
 
@@ -1219,11 +2065,11 @@ def create_technician(
         connection.close()
 
 
-# مشاهده فهرست تعمیرکاران - مدیر و اپراتور
-@app.get("/technicians")
+# مشاهده فهرست تعمیرکاران - فقط مدیر شرکت خدماتی
+@app.get("/technicians", dependencies=[Depends(get_current_user)])
 def get_technicians(
     current_user: dict = Depends(
-        require_roles("manager", "operator")
+        require_roles("service_manager")
     )
 ):
     connection = get_connection()
@@ -1241,12 +2087,12 @@ def get_technicians(
         connection.close()
 
 
-# مشاهده جزئیات تعمیرکار - مدیر و اپراتور
-@app.get("/technicians/{technician_id}")
+# مشاهده جزئیات تعمیرکار - فقط مدیر شرکت خدماتی
+@app.get("/technicians/{technician_id}", dependencies=[Depends(get_current_user)])
 def get_technician(
     technician_id: int,
     current_user: dict = Depends(
-        require_roles("manager", "operator")
+        require_roles("service_manager")
     )
 ):
     connection = get_connection()
@@ -1270,12 +2116,14 @@ def get_technician(
         connection.close()
 
 
-# ویرایش تعمیرکار - فقط مدیر
-@app.put("/technicians/{technician_id}")
+# ویرایش تعمیرکار - فقط مدیر شرکت خدماتی
+@app.put("/technicians/{technician_id}", dependencies=[Depends(get_current_user)])
 def update_technician(
     technician_id: int,
     technician: TechnicianUpdate,
-    current_user: dict = Depends(require_roles("manager"))
+    current_user: dict = Depends(
+        require_roles("service_manager")
+    )
 ):
     connection = get_connection()
 
@@ -1321,11 +2169,13 @@ def update_technician(
         connection.close()
 
 
-# غیرفعال‌سازی تعمیرکار - فقط مدیر
-@app.patch("/technicians/{technician_id}/deactivate")
+# غیرفعال‌سازی تعمیرکار و حساب کاربری مرتبط
+@app.patch("/technicians/{technician_id}/deactivate", dependencies=[Depends(get_current_user)])
 def deactivate_technician(
     technician_id: int,
-    current_user: dict = Depends(require_roles("manager"))
+    current_user: dict = Depends(
+        require_roles("service_manager")
+    )
 ):
     connection = get_connection()
 
@@ -1354,6 +2204,13 @@ def deactivate_technician(
             WHERE id = ?
         """, (technician_id,))
 
+        # غیرفعال‌کردن حساب کاربری متصل به تعمیرکار
+        connection.execute("""
+            UPDATE users
+            SET is_active = 0
+            WHERE technician_id = ?
+        """, (technician_id,))
+
         connection.commit()
 
         return {
@@ -1369,11 +2226,13 @@ def deactivate_technician(
         connection.close()
 
 
-# فعال‌سازی مجدد تعمیرکار - فقط مدیر
-@app.patch("/technicians/{technician_id}/activate")
+# فعال‌سازی مجدد تعمیرکار و حساب کاربری مرتبط
+@app.patch("/technicians/{technician_id}/activate", dependencies=[Depends(get_current_user)])
 def activate_technician(
     technician_id: int,
-    current_user: dict = Depends(require_roles("manager"))
+    current_user: dict = Depends(
+        require_roles("service_manager")
+    )
 ):
     connection = get_connection()
 
@@ -1402,48 +2261,11 @@ def activate_technician(
             WHERE id = ?
         """, (technician_id,))
 
-        connection.commit()
-
-        return {
-            "message": "Technician activated successfully",
-            "technician_id": technician_id
-        }
-
-    except Exception:
-        connection.rollback()
-        raise
-
-    finally:
-        connection.close()
-
-
-@app.patch("/technicians/{technician_id}/activate")
-def activate_technician(technician_id: int):
-    connection = get_connection()
-
-    try:
-        technician = connection.execute("""
-            SELECT id, is_active
-            FROM technicians
-            WHERE id = ?
-        """, (technician_id,)).fetchone()
-
-        if technician is None:
-            raise HTTPException(
-                status_code=404,
-                detail="Technician not found"
-            )
-
-        if technician["is_active"] == 1:
-            raise HTTPException(
-                status_code=400,
-                detail="Technician is already active"
-            )
-
+        # فعال‌کردن حساب کاربری متصل به تعمیرکار
         connection.execute("""
-            UPDATE technicians
+            UPDATE users
             SET is_active = 1
-            WHERE id = ?
+            WHERE technician_id = ?
         """, (technician_id,))
 
         connection.commit()
@@ -1459,6 +2281,7 @@ def activate_technician(technician_id: int):
 
     finally:
         connection.close()
+
 
 
 # =========================================================
@@ -1466,18 +2289,21 @@ def activate_technician(technician_id: int):
 # =========================================================
 
 
-@app.post("/faults/{fault_id}/assign")
+@app.post("/faults/{fault_id}/assign", dependencies=[Depends(get_current_user)])
 def assign_technician(
     fault_id: int,
-    assignment: FaultAssignmentCreate
+    assignment: FaultAssignmentCreate,
+    current_user: dict = Depends(require_roles("service_manager"))
 ):
     connection = get_connection()
 
     try:
+        connection.execute("BEGIN IMMEDIATE")
         fault = connection.execute("""
             SELECT
                 fr.id,
                 fr.status,
+                fr.workflow_status,
                 fr.station_id,
                 fr.equipment_type,
                 s.station_name
@@ -1493,14 +2319,14 @@ def assign_technician(
                 detail="Fault report not found"
             )
 
-        if fault["status"] == "COMPLETED":
+        if fault["status"] == "COMPLETED" or fault["workflow_status"] not in ("PUBLISHED", "IN_PROGRESS", "REASSIGNMENT_REQUESTED"):
             raise HTTPException(
-                status_code=400,
-                detail="Completed fault reports cannot be assigned"
+                status_code=409,
+                detail="فقط مأموریت منتشرشده یا در حال تعمیر قابل ارجاع مجدد است."
             )
 
         technician = connection.execute("""
-            SELECT id, is_active, full_name
+            SELECT id, is_active, full_name, specialty
             FROM technicians
             WHERE id = ?
         """, (assignment.technician_id,)).fetchone()
@@ -1515,6 +2341,39 @@ def assign_technician(
             raise HTTPException(
                 status_code=400,
                 detail="Inactive technicians cannot be assigned"
+            )
+
+        active_technician_account = connection.execute("""
+            SELECT id FROM users
+            WHERE technician_id = ?
+              AND role = 'technician'
+              AND is_active = 1
+            LIMIT 1
+        """, (assignment.technician_id,)).fetchone()
+        if active_technician_account is None:
+            raise HTTPException(
+                status_code=409,
+                detail="برای این تعمیرکار حساب کاربری فعال ثبت نشده است."
+            )
+
+        if not specialty_matches(technician["specialty"], fault["equipment_type"]):
+            raise HTTPException(
+                status_code=400,
+                detail="تخصص تعمیرکار با نوع تجهیز این مأموریت مطابقت ندارد."
+            )
+
+        active_elsewhere = connection.execute("""
+            SELECT fault_id
+            FROM fault_assignments
+            WHERE technician_id = ?
+              AND ended_at IS NULL
+              AND fault_id != ?
+            LIMIT 1
+        """, (assignment.technician_id, fault_id)).fetchone()
+        if active_elsewhere:
+            raise HTTPException(
+                status_code=409,
+                detail=f"این تعمیرکار در حال حاضر مأموریت فعال شماره {active_elsewhere['fault_id']} را دارد."
             )
 
         current_assignment = connection.execute("""
@@ -1550,6 +2409,18 @@ def assign_technician(
             assignment.notes
         ))
 
+        old_workflow_status = fault["workflow_status"]
+        connection.execute("UPDATE fault_reports SET workflow_status = 'IN_PROGRESS', status = 'IN_PROGRESS' WHERE id = ?", (fault_id,))
+        if fault["status"] != "IN_PROGRESS":
+            connection.execute("""
+                INSERT INTO fault_status_history (fault_id, old_status, new_status, changed_at)
+                VALUES (?, ?, 'IN_PROGRESS', ?)
+            """, (fault_id, fault["status"], iran_now()))
+        connection.execute("""
+            INSERT INTO fault_workflow_history (fault_id, actor_user_id, event_type, old_workflow_status, new_workflow_status, reason)
+            VALUES (?, ?, 'MANAGER_REASSIGNED', ?, 'IN_PROGRESS', ?)
+        """, (fault_id, current_user["id"], old_workflow_status, assignment.notes or "ارجاع مأموریت توسط مدیر شرکت خدماتی"))
+
         # ایجاد اعلان برای تخصیص تکنسین
         create_notification(
             connection=connection,
@@ -1583,8 +2454,8 @@ def assign_technician(
 
 
 
-@app.get("/faults/{fault_id}/assignments")
-def get_fault_assignments(fault_id: int):
+@app.get("/faults/{fault_id}/assignments", dependencies=[Depends(require_roles("service_manager", "station_manager", "technician"))])
+def get_fault_assignments(fault_id: int, current_user: dict = Depends(get_current_user)):
     connection = get_connection()
 
     try:
@@ -1599,6 +2470,7 @@ def get_fault_assignments(fault_id: int):
                 status_code=404,
                 detail="Fault report not found"
             )
+        ensure_fault_access(connection, fault_id, current_user)
 
         assignments = connection.execute("""
             SELECT
@@ -1624,16 +2496,17 @@ def get_fault_assignments(fault_id: int):
         connection.close()
 
 
-@app.post("/faults/{fault_id}/actions")
+@app.post("/faults/{fault_id}/actions", dependencies=[Depends(get_current_user)])
 def create_repair_action(
     fault_id: int,
-    action: RepairActionCreate
+    action: RepairActionCreate,
+    current_user: dict = Depends(require_roles("technician"))
 ):
     connection = get_connection()
 
     try:
         fault = connection.execute("""
-            SELECT id, status
+            SELECT id, status, workflow_status
             FROM fault_reports
             WHERE id = ?
         """, (fault_id,)).fetchone()
@@ -1644,10 +2517,14 @@ def create_repair_action(
                 detail="Fault report not found"
             )
 
-        if fault["status"] == "COMPLETED":
+        ensure_fault_access(connection, fault_id, current_user)
+        if action.technician_id != current_user["technician_id"]:
+            raise HTTPException(status_code=403, detail="You can only record your own repair actions")
+
+        if fault["status"] == "COMPLETED" or fault["workflow_status"] != "IN_PROGRESS":
             raise HTTPException(
                 status_code=400,
-                detail="Completed fault reports cannot receive new actions"
+                detail="Repair actions can only be recorded while the mission is in progress"
             )
 
         assignment = connection.execute("""
@@ -1699,8 +2576,8 @@ def create_repair_action(
         connection.close()
 
 
-@app.get("/faults/{fault_id}/actions")
-def get_repair_actions(fault_id: int):
+@app.get("/faults/{fault_id}/actions", dependencies=[Depends(require_roles("service_manager", "station_manager", "technician"))])
+def get_repair_actions(fault_id: int, current_user: dict = Depends(get_current_user)):
     connection = get_connection()
 
     try:
@@ -1715,6 +2592,7 @@ def get_repair_actions(fault_id: int):
                 status_code=404,
                 detail="Fault report not found"
             )
+        ensure_fault_access(connection, fault_id, current_user)
 
         actions = connection.execute("""
             SELECT
@@ -1742,7 +2620,7 @@ def get_repair_actions(fault_id: int):
 # گزارش‌ها و آمار عملکرد
 # =========================================================
 
-@app.get("/reports/summary")
+@app.get("/reports/summary", dependencies=[Depends(require_roles("service_manager"))])
 def get_reports_summary():
     connection = get_connection()
 
@@ -1814,7 +2692,7 @@ def get_reports_summary():
         connection.close()
 
 
-@app.get("/reports/stations")
+@app.get("/reports/stations", dependencies=[Depends(require_roles("service_manager"))])
 def get_stations_report():
     connection = get_connection()
 
@@ -1878,7 +2756,7 @@ def get_stations_report():
         connection.close()
 
 
-@app.get("/reports/technicians")
+@app.get("/reports/technicians", dependencies=[Depends(require_roles("service_manager"))])
 def get_technicians_report():
     connection = get_connection()
 
@@ -1952,7 +2830,7 @@ app.mount(
     name="static"
 )
 
-@app.get("/reports/fault-trend")
+@app.get("/reports/fault-trend", dependencies=[Depends(require_roles("service_manager"))])
 def get_fault_trend(
     period: Literal["daily", "weekly", "monthly"] = "daily"
 ):
@@ -2001,7 +2879,7 @@ def get_fault_trend(
         connection.close()
 
 
-@app.get("/reports/equipment")
+@app.get("/reports/equipment", dependencies=[Depends(require_roles("service_manager"))])
 def get_equipment_report():
     connection = get_connection()
 
@@ -2058,11 +2936,13 @@ def get_equipment_report():
 # مدیریت برنامه‌های سرویس و نگهداری پیشگیرانه
 # =========================================================
 
-@app.post("/maintenance/plans", status_code=201)
-def create_maintenance_plan(plan: MaintenancePlanCreate):
+@app.post("/maintenance/plans", status_code=201, dependencies=[Depends(require_roles("service_manager", "station_manager"))])
+def create_maintenance_plan(plan: MaintenancePlanCreate, current_user: dict = Depends(require_roles("service_manager", "station_manager"))):
     connection = get_connection()
 
     try:
+        if current_user["role"] == "station_manager" and not has_station_access(connection, plan.station_id, current_user):
+            raise HTTPException(status_code=404, detail="Station not found")
         # بررسی وجود جایگاه
         station = connection.execute("""
             SELECT station_id
@@ -2140,10 +3020,11 @@ def create_maintenance_plan(plan: MaintenancePlanCreate):
 
 
 # دریافت فهرست برنامه‌های سرویس
-@app.get("/maintenance/plans")
+@app.get("/maintenance/plans", dependencies=[Depends(require_roles("service_manager", "station_manager"))])
 def get_maintenance_plans(
     station_id: str | None = None,
-    is_active: bool | None = None
+    is_active: bool | None = None,
+    current_user: dict = Depends(get_current_user)
 ):
     connection = get_connection()
 
@@ -2174,7 +3055,12 @@ def get_maintenance_plans(
 
         params = []
 
+        if current_user["role"] == "station_manager":
+            query += " AND mp.station_id IN (SELECT station_id FROM user_stations WHERE user_id = ?)"
+            params.append(current_user["id"])
         if station_id:
+            if current_user["role"] == "station_manager" and not has_station_access(connection, station_id, current_user):
+                raise HTTPException(status_code=404, detail="Station not found")
             query += " AND mp.station_id = ?"
             params.append(station_id)
 
@@ -2203,8 +3089,8 @@ def get_maintenance_plans(
 
 
 # دریافت جزئیات یک برنامه سرویس
-@app.get("/maintenance/plans/{plan_id}")
-def get_maintenance_plan(plan_id: int):
+@app.get("/maintenance/plans/{plan_id}", dependencies=[Depends(require_roles("service_manager", "station_manager"))])
+def get_maintenance_plan(plan_id: int, current_user: dict = Depends(get_current_user)):
     connection = get_connection()
 
     try:
@@ -2237,6 +3123,8 @@ def get_maintenance_plan(plan_id: int):
                 status_code=404,
                 detail="Maintenance plan not found"
             )
+        if current_user["role"] == "station_manager" and not has_station_access(connection, plan["station_id"], current_user):
+            raise HTTPException(status_code=404, detail="Maintenance plan not found")
 
         return dict(plan)
 
@@ -2246,16 +3134,17 @@ def get_maintenance_plan(plan_id: int):
 
 
 # ویرایش برنامه سرویس
-@app.put("/maintenance/plans/{plan_id}")
+@app.put("/maintenance/plans/{plan_id}", dependencies=[Depends(require_roles("service_manager", "station_manager"))])
 def update_maintenance_plan(
     plan_id: int,
-    plan: MaintenancePlanUpdate
+    plan: MaintenancePlanUpdate,
+    current_user: dict = Depends(get_current_user)
 ):
     connection = get_connection()
 
     try:
         existing = connection.execute("""
-            SELECT id
+            SELECT id, station_id
             FROM maintenance_plans
             WHERE id = ?
         """, (plan_id,)).fetchone()
@@ -2265,6 +3154,8 @@ def update_maintenance_plan(
                 status_code=404,
                 detail="Maintenance plan not found"
             )
+        if current_user["role"] == "station_manager" and not has_station_access(connection, existing["station_id"], current_user):
+            raise HTTPException(status_code=404, detail="Maintenance plan not found")
 
         try:
             next_date = datetime.strptime(
@@ -2324,13 +3215,13 @@ def update_maintenance_plan(
 
 
 # غیرفعال‌کردن برنامه سرویس
-@app.patch("/maintenance/plans/{plan_id}/deactivate")
-def deactivate_maintenance_plan(plan_id: int):
+@app.patch("/maintenance/plans/{plan_id}/deactivate", dependencies=[Depends(require_roles("service_manager", "station_manager"))])
+def deactivate_maintenance_plan(plan_id: int, current_user: dict = Depends(get_current_user)):
     connection = get_connection()
 
     try:
         plan = connection.execute("""
-            SELECT id, is_active
+            SELECT id, is_active, station_id
             FROM maintenance_plans
             WHERE id = ?
         """, (plan_id,)).fetchone()
@@ -2340,6 +3231,8 @@ def deactivate_maintenance_plan(plan_id: int):
                 status_code=404,
                 detail="Maintenance plan not found"
             )
+        if current_user["role"] == "station_manager" and not has_station_access(connection, plan["station_id"], current_user):
+            raise HTTPException(status_code=404, detail="Maintenance plan not found")
 
         if plan["is_active"] == 0:
             raise HTTPException(
@@ -2377,10 +3270,11 @@ def deactivate_maintenance_plan(plan_id: int):
 # ثبت سوابق سرویس و نگهداری پیشگیرانه
 # =========================================================
 
-@app.post("/maintenance/plans/{plan_id}/records", status_code=201)
+@app.post("/maintenance/plans/{plan_id}/records", status_code=201, dependencies=[Depends(require_roles("service_manager", "station_manager"))])
 def create_maintenance_record(
     plan_id: int,
-    record: MaintenanceRecordCreate
+    record: MaintenanceRecordCreate,
+    current_user: dict = Depends(require_roles("service_manager", "station_manager"))
 ):
     connection = get_connection()
 
@@ -2407,6 +3301,12 @@ def create_maintenance_record(
                 status_code=400,
                 detail="Inactive maintenance plans cannot receive records"
             )
+        if current_user["role"] == "station_manager" and not has_station_access(connection, plan["station_id"], current_user):
+            raise HTTPException(status_code=404, detail="Maintenance plan not found")
+        if current_user["role"] == "technician":
+            if record.technician_id not in (None, current_user["technician_id"]):
+                raise HTTPException(status_code=403, detail="You can only record your own work")
+            record = record.model_copy(update={"technician_id": current_user["technician_id"]})
 
         # بررسی تاریخ سرویس
         try:
@@ -2510,13 +3410,13 @@ def create_maintenance_record(
 
 
 # دریافت سوابق سرویس یک برنامه
-@app.get("/maintenance/plans/{plan_id}/records")
-def get_maintenance_records(plan_id: int):
+@app.get("/maintenance/plans/{plan_id}/records", dependencies=[Depends(require_roles("service_manager", "station_manager"))])
+def get_maintenance_records(plan_id: int, current_user: dict = Depends(get_current_user)):
     connection = get_connection()
 
     try:
         plan = connection.execute("""
-            SELECT id
+            SELECT id, station_id
             FROM maintenance_plans
             WHERE id = ?
         """, (plan_id,)).fetchone()
@@ -2526,6 +3426,8 @@ def get_maintenance_records(plan_id: int):
                 status_code=404,
                 detail="Maintenance plan not found"
             )
+        if current_user["role"] == "station_manager" and not has_station_access(connection, plan["station_id"], current_user):
+            raise HTTPException(status_code=404, detail="Maintenance plan not found")
 
         records = connection.execute("""
             SELECT
@@ -2556,70 +3458,33 @@ def get_maintenance_records(plan_id: int):
 # آمار و گزارش سرویس‌های دوره‌ای
 # =========================================================
 
-@app.get("/maintenance/statistics")
-def get_maintenance_statistics():
+@app.get("/maintenance/statistics", dependencies=[Depends(require_roles("service_manager", "station_manager"))])
+def get_maintenance_statistics(current_user: dict = Depends(get_current_user)):
     connection = get_connection()
-
     try:
-        today = datetime.now().date()
-        today_str = today.isoformat()
-
-        next_week = (
-            today + timedelta(days=7)
-        ).isoformat()
-
-        statistics = connection.execute("""
-            SELECT
-                COUNT(*) AS total_plans,
-
-                SUM(
-                    CASE WHEN is_active = 1
-                    THEN 1 ELSE 0 END
-                ) AS active_plans,
-
-                SUM(
-                    CASE WHEN is_active = 0
-                    THEN 1 ELSE 0 END
-                ) AS inactive_plans,
-
-                SUM(
-                    CASE
-                        WHEN is_active = 1
-                        AND next_service_date < ?
-                        THEN 1 ELSE 0
-                    END
-                ) AS overdue_services,
-
-                SUM(
-                    CASE
-                        WHEN is_active = 1
-                        AND next_service_date = ?
-                        THEN 1 ELSE 0
-                    END
-                ) AS due_today,
-
-                SUM(
-                    CASE
-                        WHEN is_active = 1
-                        AND next_service_date > ?
-                        AND next_service_date <= ?
-                        THEN 1 ELSE 0
-                    END
-                ) AS upcoming_services
-
+        today_str = datetime.now().date().isoformat()
+        next_week = (datetime.now().date() + timedelta(days=7)).isoformat()
+        station_filter = ""
+        params = [today_str, today_str, today_str, next_week]
+        if current_user["role"] == "station_manager":
+            station_filter = " WHERE station_id IN (SELECT station_id FROM user_stations WHERE user_id = ?)"
+            params.append(current_user["id"])
+        statistics = connection.execute(f"""
+            SELECT COUNT(*) AS total_plans,
+                SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) AS active_plans,
+                SUM(CASE WHEN is_active = 0 THEN 1 ELSE 0 END) AS inactive_plans,
+                SUM(CASE WHEN is_active = 1 AND next_service_date < ? THEN 1 ELSE 0 END) AS overdue_services,
+                SUM(CASE WHEN is_active = 1 AND next_service_date = ? THEN 1 ELSE 0 END) AS due_today,
+                SUM(CASE WHEN is_active = 1 AND next_service_date > ? AND next_service_date <= ? THEN 1 ELSE 0 END) AS upcoming_services
             FROM maintenance_plans
-        """, (
-            today_str,
-            today_str,
-            today_str,
-            next_week
-        )).fetchone()
-
-        total_records = connection.execute("""
-            SELECT COUNT(*) AS total
-            FROM maintenance_records
-        """).fetchone()["total"]
-
+            {station_filter}
+        """, params).fetchone()
+        records_sql = "SELECT COUNT(*) AS total FROM maintenance_records mr JOIN maintenance_plans mp ON mp.id = mr.plan_id"
+        records_params = []
+        if current_user["role"] == "station_manager":
+            records_sql += " WHERE mp.station_id IN (SELECT station_id FROM user_stations WHERE user_id = ?)"
+            records_params.append(current_user["id"])
+        total_records = connection.execute(records_sql, records_params).fetchone()["total"]
         return {
             "total_plans": statistics["total_plans"] or 0,
             "active_plans": statistics["active_plans"] or 0,
@@ -2629,44 +3494,528 @@ def get_maintenance_statistics():
             "upcoming_services": statistics["upcoming_services"] or 0,
             "total_records": total_records
         }
-
     finally:
         connection.close()
 
-        
+
 # =========================================================
-# مرکز اعلان‌ها
+# مرکز اعلان‌ها - اختصاصی هر کاربر
 # =========================================================
 
-# دریافت فهرست اعلان‌ها و تعداد خوانده‌نشده‌ها
-@app.get("/notifications")
+# دریافت فهرست اعلان‌های کاربر واردشده
+@app.patch("/faults/{fault_id}/priority", dependencies=[Depends(require_roles("service_manager"))])
+def change_fault_priority(fault_id: int, data: dict, current_user: dict = Depends(get_current_user)):
+    priority = data.get("priority")
+    reason = str(data.get("reason") or "").strip()
+    if priority not in ("فوری", "متوسط", "عادی") or len(reason) < 3:
+        raise HTTPException(status_code=422, detail="اولویت معتبر و دلیل حداقل سه نویسه‌ای لازم است")
+    connection = get_connection()
+    try:
+        fault = connection.execute("SELECT id, station_id, priority FROM fault_reports WHERE id = ?", (fault_id,)).fetchone()
+        if fault is None:
+            raise HTTPException(status_code=404, detail="Fault report not found")
+        state = connection.execute("SELECT workflow_status FROM fault_reports WHERE id = ?", (fault_id,)).fetchone()["workflow_status"]
+        if state in ("COMPLETED", "CANCELLED", "REJECTED"):
+            raise HTTPException(status_code=409, detail="اولویت درخواست در وضعیت نهایی قابل تغییر نیست")
+        old = fault["priority"]
+        connection.execute("UPDATE fault_reports SET priority = ?, priority_reason = ? WHERE id = ?", (priority, reason, fault_id))
+        connection.execute("""INSERT INTO fault_workflow_history (fault_id, actor_user_id, event_type, old_workflow_status, new_workflow_status, reason) VALUES (?, ?, 'PRIORITY_CHANGED', NULL, NULL, ?)""", (fault_id, current_user["id"], f"اولویت از {old} به {priority} تغییر کرد: {reason}"))
+        connection.commit()
+        return {"message": "Priority updated", "fault_id": fault_id, "old_priority": old, "priority": priority}
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+
+@app.post("/faults/{fault_id}/cancel", dependencies=[Depends(require_roles("station_manager", "station_operator"))])
+def cancel_fault(fault_id: int, data: FaultDecision, current_user: dict = Depends(get_current_user)):
+    if not data.reason or len(data.reason.strip()) < 3:
+        raise HTTPException(status_code=422, detail="برای لغو درخواست، ذکر دلیل الزامی است")
+    connection = get_connection()
+    try:
+        connection.execute("BEGIN IMMEDIATE")
+        fault = connection.execute("SELECT id, station_id, workflow_status FROM fault_reports WHERE id = ?", (fault_id,)).fetchone()
+        if fault is None:
+            raise HTTPException(status_code=404, detail="Fault report not found")
+        if not has_station_access(connection, fault["station_id"], current_user):
+            raise HTTPException(status_code=404, detail="Fault report not found")
+        if fault["workflow_status"] not in ("PENDING_APPROVAL", "REJECTED", "PUBLISHED"):
+            raise HTTPException(status_code=409, detail="این درخواست در مرحله فعلی قابل لغو نیست")
+        connection.execute("UPDATE fault_reports SET workflow_status = 'CANCELLED' WHERE id = ?", (fault_id,))
+        connection.execute("""INSERT INTO fault_workflow_history (fault_id, actor_user_id, event_type, old_workflow_status, new_workflow_status, reason) VALUES (?, ?, 'CANCELLED', ?, 'CANCELLED', ?)""", (fault_id, current_user["id"], fault["workflow_status"], data.reason.strip()))
+        create_notification(connection, "fault_cancelled", "درخواست خرابی لغو شد", f"درخواست خرابی {fault_id} لغو شد. دلیل: {data.reason.strip()}", "fault", fault_id)
+        connection.commit()
+        return {"message": "Fault cancelled", "fault_id": fault_id, "workflow_status": "CANCELLED"}
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+
+# =========================================================
+# مدیریت کاربران و گردش کار نقش‌محور خرابی‌ها
+# =========================================================
+
+@app.get("/users", dependencies=[Depends(require_roles("service_manager"))])
+def list_users():
+    connection = get_connection()
+    try:
+        rows = connection.execute("""
+            SELECT u.id, u.username, u.full_name, u.role, u.technician_id,
+                   u.is_active, u.created_at,
+                   GROUP_CONCAT(us.station_id) AS station_ids,
+                   t.specialty AS technician_specialty
+            FROM users u
+            LEFT JOIN user_stations us ON us.user_id = u.id
+            LEFT JOIN technicians t ON t.id = u.technician_id
+            GROUP BY u.id
+            ORDER BY u.id DESC
+        """).fetchall()
+        return [dict(row) for row in rows]
+    finally:
+        connection.close()
+
+
+@app.post("/users", status_code=201, dependencies=[Depends(require_roles("service_manager"))])
+def create_user(data: UserCreate):
+    connection = get_connection()
+    try:
+        if data.role == "technician":
+            if not data.technician_id:
+                raise HTTPException(status_code=400, detail="برای حساب تعمیرکار باید technician_id مشخص شود")
+            tech = connection.execute("SELECT id FROM technicians WHERE id = ? AND is_active = 1", (data.technician_id,)).fetchone()
+            if tech is None:
+                raise HTTPException(status_code=404, detail="Technician not found")
+            if data.station_ids:
+                raise HTTPException(status_code=400, detail="حساب تعمیرکار به جایگاه متصل نمی‌شود")
+        else:
+            if data.technician_id is not None:
+                raise HTTPException(status_code=400, detail="technician_id فقط برای نقش تعمیرکار مجاز است")
+            if not data.station_ids:
+                raise HTTPException(status_code=400, detail="حداقل یک جایگاه باید انتخاب شود")
+            if data.role == "station_operator" and len(set(data.station_ids)) != 1:
+                raise HTTPException(status_code=400, detail="اپراتور فقط به یک جایگاه متصل می‌شود")
+            for station_id in set(data.station_ids):
+                exists = connection.execute("SELECT 1 FROM stations WHERE station_id = ?", (station_id,)).fetchone()
+                if not exists:
+                    raise HTTPException(status_code=404, detail=f"جایگاه {station_id} پیدا نشد")
+        cursor = connection.execute("""
+            INSERT INTO users (username, password_hash, full_name, role, technician_id, is_active, created_at)
+            VALUES (?, ?, ?, ?, ?, 1, ?)
+        """, (data.username.strip(), hash_password(data.password), data.full_name.strip(), data.role, data.technician_id, iran_now()))
+        user_id = cursor.lastrowid
+        for station_id in set(data.station_ids):
+            connection.execute("INSERT INTO user_stations (user_id, station_id) VALUES (?, ?)", (user_id, station_id))
+        connection.commit()
+        return {"message": "User created successfully", "user_id": user_id}
+    except HTTPException:
+        connection.rollback()
+        raise
+    except Exception as exc:
+        connection.rollback()
+        if "UNIQUE constraint failed: users.username" in str(exc):
+            raise HTTPException(status_code=409, detail="این نام کاربری قبلاً ثبت شده است")
+        if "UNIQUE constraint failed: users.technician_id" in str(exc):
+            raise HTTPException(status_code=409, detail="برای این تعمیرکار قبلاً حساب کاربری ساخته شده است")
+        raise
+    finally:
+        connection.close()
+
+
+@app.put("/users/{user_id}", dependencies=[Depends(require_roles("service_manager"))])
+def update_user(user_id: int, data: UserUpdate):
+    connection = get_connection()
+    try:
+        user = connection.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+        if user is None:
+            raise HTTPException(status_code=404, detail="User not found")
+        if user["role"] == "service_manager":
+            raise HTTPException(status_code=403, detail="حساب مدیر شرکت از این بخش قابل ویرایش نیست")
+
+        if data.station_ids is not None:
+            station_ids = list(dict.fromkeys(sid.strip() for sid in data.station_ids if sid and sid.strip()))
+            if user["role"] in ("station_manager", "station_operator") and not station_ids:
+                raise HTTPException(status_code=400, detail="کاربر جایگاه باید حداقل به یک جایگاه متصل باشد")
+            if user["role"] == "station_operator" and len(station_ids) != 1:
+                raise HTTPException(status_code=400, detail="اپراتور فقط به یک جایگاه متصل می‌شود")
+            if user["role"] == "technician" and station_ids:
+                raise HTTPException(status_code=400, detail="تعمیرکار به جایگاه متصل نمی‌شود")
+            for sid in station_ids:
+                if not connection.execute("SELECT 1 FROM stations WHERE station_id = ?", (sid,)).fetchone():
+                    raise HTTPException(status_code=404, detail=f"جایگاه {sid} پیدا نشد")
+            connection.execute("DELETE FROM user_stations WHERE user_id = ?", (user_id,))
+            for sid in station_ids:
+                connection.execute(
+                    "INSERT INTO user_stations (user_id, station_id) VALUES (?, ?)",
+                    (user_id, sid)
+                )
+
+        if data.is_active is not None:
+            connection.execute(
+                "UPDATE users SET is_active = ? WHERE id = ?",
+                (int(data.is_active), user_id)
+            )
+            if user["technician_id"]:
+                connection.execute(
+                    "UPDATE technicians SET is_active = ? WHERE id = ?",
+                    (int(data.is_active), user["technician_id"])
+                )
+
+        if data.full_name is not None:
+            connection.execute(
+                "UPDATE users SET full_name = ? WHERE id = ?",
+                (data.full_name.strip(), user_id)
+            )
+
+        connection.commit()
+        return {"message": "User updated successfully", "user_id": user_id}
+    except HTTPException:
+        connection.rollback()
+        raise
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+
+@app.patch("/users/{user_id}/password", dependencies=[Depends(require_roles("service_manager"))])
+def reset_user_password(user_id: int, data: PasswordResetRequest):
+    """بازنشانی رمز کاربر توسط مدیر شرکت؛ مستقل از ویرایش مشخصات حساب."""
+    connection = get_connection()
+    try:
+        user = connection.execute(
+            "SELECT id, role FROM users WHERE id = ?",
+            (user_id,)
+        ).fetchone()
+        if user is None:
+            raise HTTPException(status_code=404, detail="User not found")
+        if user["role"] == "service_manager":
+            raise HTTPException(
+                status_code=403,
+                detail="رمز مدیر شرکت باید از بخش تغییر رمز حساب خودش تغییر کند."
+            )
+
+        connection.execute(
+            "UPDATE users SET password_hash = ?, token_version = token_version + 1 WHERE id = ?",
+            (hash_password(data.new_password), user_id)
+        )
+        connection.commit()
+        return {"message": "رمز عبور کاربر با موفقیت بازنشانی شد.", "user_id": user_id}
+    except HTTPException:
+        connection.rollback()
+        raise
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+
+@app.post("/faults/{fault_id}/approve", dependencies=[Depends(require_roles("station_manager"))])
+def approve_fault(fault_id: int, decision: FaultDecision, current_user: dict = Depends(get_current_user)):
+    connection = get_connection()
+    try:
+        connection.execute("BEGIN IMMEDIATE")
+        fault = connection.execute("SELECT * FROM fault_reports WHERE id = ?", (fault_id,)).fetchone()
+        if fault is None:
+            raise HTTPException(status_code=404, detail="Fault report not found")
+        ensure_station_manager_access(connection, fault["station_id"], current_user)
+        if fault["workflow_status"] != "PENDING_APPROVAL":
+            raise HTTPException(status_code=409, detail="این درخواست در انتظار تأیید نیست")
+        connection.execute("UPDATE fault_reports SET workflow_status = 'PUBLISHED' WHERE id = ?", (fault_id,))
+        connection.execute("""INSERT INTO fault_workflow_history (fault_id, actor_user_id, event_type, old_workflow_status, new_workflow_status, reason) VALUES (?, ?, 'APPROVED', 'PENDING_APPROVAL', 'PUBLISHED', ?)""", (fault_id, current_user["id"], decision.reason))
+        create_notification(connection, "fault_approved", "درخواست خرابی تأیید شد", f"درخواست خرابی شماره {fault_id} تأیید و برای تعمیرکاران واجد تخصص منتشر شد.", "fault", fault_id)
+        connection.commit()
+        return {"message": "Fault approved and published", "fault_id": fault_id, "workflow_status": "PUBLISHED"}
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+
+@app.post("/faults/{fault_id}/reject", dependencies=[Depends(require_roles("station_manager"))])
+def reject_fault(fault_id: int, decision: FaultDecision, current_user: dict = Depends(get_current_user)):
+    if not decision.reason or len(decision.reason.strip()) < 3:
+        raise HTTPException(status_code=422, detail="برای رد درخواست، ذکر دلیل الزامی است")
+    connection = get_connection()
+    try:
+        connection.execute("BEGIN IMMEDIATE")
+        fault = connection.execute("SELECT * FROM fault_reports WHERE id = ?", (fault_id,)).fetchone()
+        if fault is None:
+            raise HTTPException(status_code=404, detail="Fault report not found")
+        ensure_station_manager_access(connection, fault["station_id"], current_user)
+        if fault["workflow_status"] != "PENDING_APPROVAL":
+            raise HTTPException(status_code=409, detail="این درخواست در انتظار تأیید نیست")
+        connection.execute("UPDATE fault_reports SET workflow_status = 'REJECTED' WHERE id = ?", (fault_id,))
+        connection.execute("""INSERT INTO fault_workflow_history (fault_id, actor_user_id, event_type, old_workflow_status, new_workflow_status, reason) VALUES (?, ?, 'REJECTED', 'PENDING_APPROVAL', 'REJECTED', ?)""", (fault_id, current_user["id"], decision.reason.strip()))
+        create_notification(connection, "fault_rejected", "درخواست خرابی رد شد", f"درخواست خرابی شماره {fault_id} رد شد. دلیل: {decision.reason.strip()}", "fault", fault_id)
+        connection.commit()
+        return {"message": "Fault rejected", "fault_id": fault_id, "workflow_status": "REJECTED"}
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+
+@app.post("/faults/{fault_id}/accept", dependencies=[Depends(require_roles("technician"))])
+def accept_fault(fault_id: int, current_user: dict = Depends(get_current_user)):
+    connection = get_connection()
+    try:
+        connection.execute("BEGIN IMMEDIATE")
+        tech = connection.execute("SELECT id, specialty, is_active, full_name FROM technicians WHERE id = ?", (current_user["technician_id"],)).fetchone()
+        if tech is None or not tech["is_active"]:
+            raise HTTPException(status_code=403, detail="حساب تعمیرکار فعال نیست")
+        fault = connection.execute("SELECT * FROM fault_reports WHERE id = ?", (fault_id,)).fetchone()
+        if fault is None:
+            raise HTTPException(status_code=404, detail="Fault report not found")
+        if fault["workflow_status"] != "PUBLISHED":
+            raise HTTPException(status_code=409, detail="این مأموریت دیگر آزاد نیست")
+        if not specialty_matches(tech["specialty"], fault["equipment_type"]):
+            raise HTTPException(status_code=403, detail="تخصص شما با این مأموریت مطابقت ندارد")
+        active_elsewhere = connection.execute("""
+            SELECT fault_id
+            FROM fault_assignments
+            WHERE technician_id = ?
+              AND ended_at IS NULL
+            LIMIT 1
+        """, (tech["id"],)).fetchone()
+        if active_elsewhere:
+            raise HTTPException(
+                status_code=409,
+                detail=f"ابتدا مأموریت فعال شماره {active_elsewhere['fault_id']} را به پایان برسانید."
+            )
+        active = connection.execute("SELECT id FROM fault_assignments WHERE fault_id = ? AND ended_at IS NULL", (fault_id,)).fetchone()
+        if active:
+            raise HTTPException(status_code=409, detail="این مأموریت قبلاً پذیرفته شده است")
+        connection.execute("INSERT INTO fault_assignments (fault_id, technician_id, notes) VALUES (?, ?, ?)", (fault_id, tech["id"], "پذیرش مأموریت توسط تعمیرکار"))
+        connection.execute("UPDATE fault_reports SET workflow_status = 'IN_PROGRESS', status = 'IN_PROGRESS' WHERE id = ?", (fault_id,))
+        connection.execute("""INSERT INTO fault_workflow_history (fault_id, actor_user_id, event_type, old_workflow_status, new_workflow_status) VALUES (?, ?, 'ACCEPTED', 'PUBLISHED', 'IN_PROGRESS')""", (fault_id, current_user["id"]))
+        connection.execute("""INSERT INTO fault_status_history (fault_id, old_status, new_status, changed_at) VALUES (?, 'NEW', 'IN_PROGRESS', ?)""", (fault_id, iran_now()))
+        create_notification(connection, "mission_accepted", "مأموریت پذیرفته شد", f"تعمیرکار {tech['full_name']} مأموریت شماره {fault_id} را پذیرفت.", "fault", fault_id)
+        connection.commit()
+        return {"message": "Mission accepted", "fault_id": fault_id, "workflow_status": "IN_PROGRESS"}
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+
+@app.post("/faults/{fault_id}/unable", dependencies=[Depends(require_roles("technician"))])
+def unable_fault(fault_id: int, data: FaultUnableRequest, current_user: dict = Depends(get_current_user)):
+    connection = get_connection()
+    try:
+        connection.execute("BEGIN IMMEDIATE")
+        fault = connection.execute("SELECT * FROM fault_reports WHERE id = ?", (fault_id,)).fetchone()
+        if fault is None:
+            raise HTTPException(status_code=404, detail="Fault report not found")
+        technician = connection.execute(
+            "SELECT specialty, is_active FROM technicians WHERE id = ?",
+            (current_user["technician_id"],)
+        ).fetchone()
+        if technician is None or not technician["is_active"]:
+            raise HTTPException(status_code=403, detail="حساب تعمیرکار فعال نیست.")
+        if not specialty_matches(technician["specialty"], fault["equipment_type"]):
+            raise HTTPException(status_code=403, detail="این مأموریت با تخصص شما مطابقت ندارد.")
+        active = connection.execute("SELECT id FROM fault_assignments WHERE fault_id = ? AND technician_id = ? AND ended_at IS NULL", (fault_id, current_user["technician_id"])).fetchone()
+        if active:
+            if fault["workflow_status"] != "IN_PROGRESS":
+                raise HTTPException(status_code=409, detail="این مأموریت در مرحله فعلی قابل توقف نیست.")
+            connection.execute("UPDATE fault_assignments SET ended_at = CURRENT_TIMESTAMP, notes = COALESCE(notes, '') || ? WHERE id = ?", (" | عدم امکان انجام: " + data.reason.strip(), active["id"]))
+            connection.execute("UPDATE fault_reports SET workflow_status = 'PUBLISHED', status = 'NEW' WHERE id = ?", (fault_id,))
+            if fault["status"] != "NEW":
+                connection.execute("""
+                    INSERT INTO fault_status_history (fault_id, old_status, new_status, changed_at)
+                    VALUES (?, ?, 'NEW', ?)
+                """, (fault_id, fault["status"], iran_now()))
+            connection.execute("""INSERT INTO fault_workflow_history (fault_id, actor_user_id, event_type, old_workflow_status, new_workflow_status, reason) VALUES (?, ?, 'TECHNICIAN_UNABLE', 'IN_PROGRESS', 'PUBLISHED', ?)""", (fault_id, current_user["id"], data.reason.strip()))
+        elif fault["workflow_status"] == "PUBLISHED":
+            already_declined = connection.execute("""
+                SELECT 1 FROM fault_workflow_history
+                WHERE fault_id = ? AND actor_user_id = ?
+                  AND event_type IN ('TECHNICIAN_UNABLE', 'TECHNICIAN_DECLINED')
+                LIMIT 1
+            """, (fault_id, current_user["id"])).fetchone()
+            if already_declined:
+                raise HTTPException(status_code=409, detail="قبلاً عدم امکان انجام این مأموریت را اعلام کرده‌اید.")
+            connection.execute("""INSERT INTO fault_workflow_history (fault_id, actor_user_id, event_type, old_workflow_status, new_workflow_status, reason) VALUES (?, ?, 'TECHNICIAN_DECLINED', 'PUBLISHED', 'PUBLISHED', ?)""", (fault_id, current_user["id"], data.reason.strip()))
+        else:
+            raise HTTPException(status_code=409, detail="این مأموریت قابل اعلام عدم امکان نیست")
+        create_notification(connection, "technician_unable", "عدم امکان انجام مأموریت", f"تعمیرکار اعلام کرد امکان انجام مأموریت {fault_id} را ندارد. دلیل: {data.reason.strip()}", "fault", fault_id)
+        connection.commit()
+        return {"message": "Unable status recorded", "fault_id": fault_id, "workflow_status": "PUBLISHED"}
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+
+@app.post("/faults/{fault_id}/confirm-completion", dependencies=[Depends(require_roles("station_manager"))])
+def confirm_fault_completion(fault_id: int, decision: FaultDecision, current_user: dict = Depends(get_current_user)):
+    connection = get_connection()
+    try:
+        connection.execute("BEGIN IMMEDIATE")
+        fault = connection.execute("SELECT * FROM fault_reports WHERE id = ?", (fault_id,)).fetchone()
+        if fault is None:
+            raise HTTPException(status_code=404, detail="Fault report not found")
+        ensure_station_manager_access(connection, fault["station_id"], current_user)
+        if fault["workflow_status"] != "WAITING_CONFIRMATION":
+            raise HTTPException(status_code=409, detail="این خرابی هنوز آماده تأیید نهایی نیست")
+        connection.execute("UPDATE fault_reports SET workflow_status = 'COMPLETED', status = 'COMPLETED' WHERE id = ?", (fault_id,))
+        connection.execute("UPDATE fault_assignments SET ended_at = COALESCE(ended_at, CURRENT_TIMESTAMP) WHERE fault_id = ?", (fault_id,))
+        connection.execute("""INSERT INTO fault_workflow_history (fault_id, actor_user_id, event_type, old_workflow_status, new_workflow_status, reason) VALUES (?, ?, 'MANAGER_CONFIRMED', 'WAITING_CONFIRMATION', 'COMPLETED', ?)""", (fault_id, current_user["id"], decision.reason))
+        connection.execute("INSERT INTO fault_status_history (fault_id, old_status, new_status, changed_at) VALUES (?, 'IN_PROGRESS', 'COMPLETED', ?)", (fault_id, iran_now()))
+        create_notification(connection, "fault_completed", "تعمیر تأیید نهایی شد", f"تعمیر خرابی شماره {fault_id} توسط مدیر جایگاه تأیید شد.", "fault", fault_id)
+        connection.commit()
+        return {"message": "Fault completion confirmed", "fault_id": fault_id, "workflow_status": "COMPLETED"}
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+
+
+@app.post("/faults/{fault_id}/reject-completion", dependencies=[Depends(require_roles("station_manager"))])
+def reject_fault_completion(fault_id: int, decision: FaultDecision, current_user: dict = Depends(get_current_user)):
+    """رد نتیجه تعمیر توسط مدیر جایگاه و ارسال درخواست برای تخصیص مجدد مدیر خدمات."""
+    reason = (decision.reason or "").strip()
+    if len(reason) < 3:
+        raise HTTPException(status_code=422, detail="برای رد نتیجه تعمیر، ذکر دلیل الزامی است.")
+
+    connection = get_connection()
+    try:
+        connection.execute("BEGIN IMMEDIATE")
+        fault = connection.execute(
+            "SELECT * FROM fault_reports WHERE id = ?", (fault_id,)
+        ).fetchone()
+        if fault is None:
+            raise HTTPException(status_code=404, detail="Fault report not found")
+        ensure_station_manager_access(connection, fault["station_id"], current_user)
+        if fault["workflow_status"] != "WAITING_CONFIRMATION":
+            raise HTTPException(status_code=409, detail="این درخواست در انتظار بررسی نتیجه تعمیر نیست.")
+
+        active_assignment = connection.execute(
+            "SELECT id, technician_id FROM fault_assignments WHERE fault_id = ? AND ended_at IS NULL",
+            (fault_id,)
+        ).fetchone()
+        if active_assignment:
+            connection.execute(
+                "UPDATE fault_assignments SET ended_at = CURRENT_TIMESTAMP, notes = COALESCE(notes, '') || ? WHERE id = ?",
+                (" | نتیجه تعمیر توسط مدیر جایگاه رد شد: " + reason, active_assignment["id"])
+            )
+
+        connection.execute(
+            "UPDATE fault_reports SET workflow_status = 'REASSIGNMENT_REQUESTED' WHERE id = ?",
+            (fault_id,)
+        )
+        connection.execute("""
+            INSERT INTO fault_workflow_history
+            (fault_id, actor_user_id, event_type, old_workflow_status, new_workflow_status, reason)
+            VALUES (?, ?, 'MANAGER_REJECTED_COMPLETION', 'WAITING_CONFIRMATION', 'REASSIGNMENT_REQUESTED', ?)
+        """, (fault_id, current_user["id"], reason))
+        create_notification(
+            connection,
+            "repair_result_rejected",
+            "نتیجه تعمیر رد شد؛ تخصیص مجدد لازم است",
+            f"مدیر جایگاه نتیجه تعمیر درخواست {fault_id} را رد کرد. دلیل: {reason} برای تخصیص تعمیرکار مجدد اقدام کنید.",
+            "fault",
+            fault_id
+        )
+        connection.commit()
+        return {
+            "message": "Repair result rejected; reassignment requested",
+            "fault_id": fault_id,
+            "workflow_status": "REASSIGNMENT_REQUESTED"
+        }
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+
+@app.post("/faults/{fault_id}/submit-for-confirmation", dependencies=[Depends(require_roles("technician"))])
+def submit_fault_for_confirmation(fault_id: int, decision: FaultDecision, current_user: dict = Depends(get_current_user)):
+    connection = get_connection()
+    try:
+        connection.execute("BEGIN IMMEDIATE")
+        fault = connection.execute("SELECT * FROM fault_reports WHERE id = ?", (fault_id,)).fetchone()
+        if fault is None:
+            raise HTTPException(status_code=404, detail="Fault report not found")
+        ensure_fault_access(connection, fault_id, current_user)
+        if fault["workflow_status"] != "IN_PROGRESS":
+            raise HTTPException(status_code=409, detail="این مأموریت در وضعیت قابل ارسال برای تأیید نیست")
+        action_exists = connection.execute("SELECT 1 FROM repair_actions WHERE fault_id = ? AND technician_id = ? LIMIT 1", (fault_id, current_user["technician_id"])).fetchone()
+        if not action_exists:
+            raise HTTPException(status_code=400, detail="ابتدا حداقل یک اقدام تعمیراتی و نتیجه آن را ثبت کنید")
+        connection.execute("UPDATE fault_reports SET workflow_status = 'WAITING_CONFIRMATION' WHERE id = ?", (fault_id,))
+        connection.execute("""INSERT INTO fault_workflow_history (fault_id, actor_user_id, event_type, old_workflow_status, new_workflow_status, reason) VALUES (?, ?, 'SUBMITTED_FOR_CONFIRMATION', 'IN_PROGRESS', 'WAITING_CONFIRMATION', ?)""", (fault_id, current_user["id"], decision.reason))
+        create_notification(connection, "awaiting_station_confirmation", "تعمیر در انتظار تأیید جایگاه", f"تعمیرکار نتیجه مأموریت {fault_id} را ثبت کرد؛ لطفاً تأیید نهایی کنید.", "fault", fault_id)
+        connection.commit()
+        return {"message": "Submitted for station confirmation", "fault_id": fault_id, "workflow_status": "WAITING_CONFIRMATION"}
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+@app.get("/notifications", dependencies=[Depends(get_current_user)])
 def get_notifications(
     unread_only: bool = False,
-    limit: int = 100
+    limit: int = 100,
+    current_user: dict = Depends(get_current_user)
 ):
     connection = get_connection()
 
     try:
         query = """
-            SELECT *
-            FROM notifications
+            SELECT
+                n.id,
+                n.notification_type,
+                n.title,
+                n.message,
+                n.related_type,
+                n.related_id,
+                nr.is_read,
+                nr.read_at,
+                n.created_at
+            FROM notification_recipients nr
+            JOIN notifications n
+                ON n.id = nr.notification_id
+            WHERE nr.user_id = ?
         """
 
-        if unread_only:
-            query += " WHERE is_read = 0"
+        params = [current_user["id"]]
 
-        query += " ORDER BY created_at DESC, id DESC LIMIT ?"
+        if unread_only:
+            query += " AND nr.is_read = 0"
+
+        query += """
+            ORDER BY n.created_at DESC, n.id DESC
+            LIMIT ?
+        """
+
+        params.append(max(1, min(limit, 500)))
 
         notifications = connection.execute(
             query,
-            (max(1, min(limit, 500)),)
+            params
         ).fetchall()
 
         unread_count = connection.execute("""
             SELECT COUNT(*)
-            FROM notifications
-            WHERE is_read = 0
-        """).fetchone()[0]
+            FROM notification_recipients
+            WHERE user_id = ?
+              AND is_read = 0
+        """, (current_user["id"],)).fetchone()[0]
 
         return {
             "total": len(notifications),
@@ -2682,33 +4031,46 @@ def get_notifications(
 
 
 # علامت‌گذاری یک اعلان به‌عنوان خوانده‌شده
-@app.patch("/notifications/{notification_id}/read")
-def mark_notification_as_read(notification_id: int):
+@app.patch("/notifications/{notification_id}/read", dependencies=[Depends(get_current_user)])
+def mark_notification_as_read(
+    notification_id: int,
+    current_user: dict = Depends(get_current_user)
+):
     connection = get_connection()
 
     try:
         notification = connection.execute("""
             SELECT id
-            FROM notifications
-            WHERE id = ?
-        """, (notification_id,)).fetchone()
+            FROM notification_recipients
+            WHERE notification_id = ?
+              AND user_id = ?
+        """, (
+            notification_id,
+            current_user["id"]
+        )).fetchone()
 
         if notification is None:
             raise HTTPException(
                 status_code=404,
-                detail="Notification not found"
+                detail="اعلان موردنظر یافت نشد."
             )
 
         connection.execute("""
-            UPDATE notifications
-            SET is_read = 1
-            WHERE id = ?
-        """, (notification_id,))
+            UPDATE notification_recipients
+            SET is_read = 1,
+                read_at = ?
+            WHERE notification_id = ?
+              AND user_id = ?
+        """, (
+            iran_now(),
+            notification_id,
+            current_user["id"]
+        ))
 
         connection.commit()
 
         return {
-            "message": "Notification marked as read",
+            "message": "اعلان با موفقیت خوانده شد.",
             "notification_id": notification_id
         }
 
@@ -2716,22 +4078,34 @@ def mark_notification_as_read(notification_id: int):
         connection.close()
 
 
-# علامت‌گذاری تمام اعلان‌ها به‌عنوان خوانده‌شده
-@app.patch("/notifications/read-all")
-def mark_all_notifications_as_read():
+# علامت‌گذاری تمام اعلان‌های کاربر به‌عنوان خوانده‌شده
+@app.patch("/notifications/read-all", dependencies=[Depends(get_current_user)])
+def mark_all_notifications_as_read(
+    current_user: dict = Depends(get_current_user)
+):
     connection = get_connection()
 
     try:
         connection.execute("""
-            UPDATE notifications
-            SET is_read = 1
-            WHERE is_read = 0
-        """)
+            UPDATE notification_recipients
+            SET is_read = 1,
+                read_at = ?
+            WHERE user_id = ?
+              AND is_read = 0
+        """, (
+            iran_now(),
+            current_user["id"]
+        ))
+
+        updated_count = connection.execute("""
+            SELECT changes()
+        """).fetchone()[0]
 
         connection.commit()
 
         return {
-            "message": "All notifications marked as read"
+            "message": "تمام اعلان‌های خوانده‌نشده علامت‌گذاری شدند.",
+            "updated_count": updated_count
         }
 
     finally:

@@ -8,7 +8,7 @@ from .security import hash_password
 
 
 def create_admin():
-    print("=== Create SookhtYar Manager ===")
+    print("=== Create SookhtYar Service Manager ===")
 
     username = input("Username: ").strip()
     full_name = input("Full name: ").strip()
@@ -56,7 +56,7 @@ def create_admin():
                 is_active,
                 created_at
             )
-            VALUES (?, ?, ?, 'manager', NULL, 1, ?)
+            VALUES (?, ?, ?, 'service_manager', NULL, 1, ?)
             """,
             (
                 username,
@@ -67,7 +67,7 @@ def create_admin():
         )
 
         connection.commit()
-        print("Manager account created successfully!")
+        print("Service manager account created successfully!")
 
     except Exception:
         connection.rollback()

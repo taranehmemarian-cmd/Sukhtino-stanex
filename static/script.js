@@ -32,10 +32,8 @@ function escapeHTML(value) {
 
 let maintenanceEditingPlanId = null;
 
-
 // شناسه برنامه‌ای که سوابق آن در حال نمایش است
 let currentMaintenancePlanId = null;
-
 
 // باز کردن مودال سوابق سرویس
 async function showMaintenanceRecords(planId) {
@@ -69,7 +67,7 @@ async function showMaintenanceRecords(planId) {
     }
 
     document.getElementById("maintenanceRecordsTitle").textContent =
-      `سوابق سرویس برنامه شماره ${planId}`;
+      `سوابق سرویس برنامه شماره ${formatNumber(planId)}`;
 
     renderMaintenanceRecords(data.records);
 
@@ -85,7 +83,6 @@ async function showMaintenanceRecords(planId) {
     message.textContent = error.message;
   }
 }
-
 
 // نمایش سوابق در جدول
 function renderMaintenanceRecords(records) {
@@ -111,7 +108,6 @@ function renderMaintenanceRecords(records) {
     </tr>
   `).join("");
 }
-
 
 // بستن مودال سوابق
 function closeMaintenanceRecordsModal() {
@@ -345,7 +341,7 @@ async function loadStations() {
     });
 
     message.textContent =
-      `${data.total} جایگاه با موفقیت دریافت شد.`;
+      `${formatNumber(data.total)} جایگاه با موفقیت دریافت شد.`;
     message.className = "message success";
 
   } catch (error) {
@@ -361,7 +357,6 @@ async function loadStations() {
 }
 
 // دریافت درخواست‌های خرابی از دیتابیس
-
 async function loadFaults() {
   const requestList = document.getElementById("requestList");
 
@@ -399,6 +394,16 @@ async function loadFaults() {
       createdAt: fault.created_at || "",
       status: translateStatus(fault.status),
       statusCode: fault.status,
+      workflowStatus: fault.workflow_status || "PENDING_APPROVAL",
+      workflowStatusLabel: ({
+        PENDING_APPROVAL: "در انتظار تأیید مدیر جایگاه",
+        REJECTED: "رد شده",
+        PUBLISHED: "آزاد و آماده پذیرش یا تخصیص مجدد",
+        IN_PROGRESS: "در حال انجام",
+        WAITING_CONFIRMATION: "در انتظار بررسی نتیجه تعمیر توسط جایگاه",
+        REASSIGNMENT_REQUESTED: "رد نتیجه تعمیر؛ در انتظار تخصیص مجدد",
+        COMPLETED: "تکمیل و تأیید نهایی شده"
+      })[fault.workflow_status] || "",
       technicianId: fault.technician_id ?? null,
       worker: fault.technician_name || "تعیین نشده"
     }));
@@ -418,7 +423,6 @@ async function loadFaults() {
     `;
   }
 }
-
 
 // به‌روزرسانی فهرست تعمیرکاران موجود در فیلتر
 function updateTechnicianFilter() {
@@ -458,7 +462,6 @@ function updateTechnicianFilter() {
   }
 }
 
-
 // نمایش درخواست‌ها و آمار پیشخوان
 function render() {
   const priorityFilter =
@@ -482,7 +485,6 @@ function render() {
     document.getElementById("dateTo")?.value || "";
 
   let data = requests.filter(r => {
-    // جست‌وجو در شماره درخواست، جایگاه، تجهیز و تعمیرکار
     const searchable = [
       r.id,
       r.station,
@@ -493,17 +495,14 @@ function render() {
 
     const matchesSearch = searchable.includes(search);
 
-    // فیلتر اولویت
     const matchesPriority =
       priorityFilter === "all" ||
       r.priority === priorityFilter;
 
-    // فیلتر وضعیت
     const matchesStatus =
       statusFilter === "all" ||
       r.statusCode === statusFilter;
 
-    // فیلتر تعمیرکار
     const matchesTechnician =
       technicianFilter === "all" ||
       (
@@ -516,7 +515,6 @@ function render() {
         String(r.technicianId) === technicianFilter
       );
 
-    // فیلتر بازه زمانی
     const createdDate = String(r.createdAt || "").slice(0, 10);
 
     const matchesDateFrom =
@@ -535,7 +533,6 @@ function render() {
     );
   });
 
-  // مرتب‌سازی بر اساس اولویت
   const order = {
     "فوری": 0,
     "متوسط": 1,
@@ -559,10 +556,11 @@ function render() {
   } else {
     requestList.innerHTML = data.map(r => `
       <tr>
-        <td>#${r.id}</td>
+        <td><strong>#${formatNumber(r.id)}</strong></td>
 
         <td>
           <strong>${escapeHTML(r.station)}</strong>
+          ${r.isSafetyRisk ? `<div style="margin-top:4px;"><span class="priority high">ریسک ایمنی</span></div>` : ""}
         </td>
 
         <td>${escapeHTML(r.equipment)}</td>
@@ -581,55 +579,52 @@ function render() {
           <span class="status ${r.status === "در انتظار" ? "pending" :
         r.status === "در حال تعمیر" ? "progress" : "done"
       }">${escapeHTML(r.status)}</span>
+          ${r.workflowStatusLabel ? `<small class="priority-reason">${escapeHTML(r.workflowStatusLabel)}</small>` : ""}
         </td>
 
         <td>${escapeHTML(r.worker)}</td>
 
         <td>
-          <button
-            class="action"
-            id="status-button-${r.id}"
-            onclick="changeStatus(${r.id})"
-            ${r.statusCode === "COMPLETED" ? "disabled" : ""}>
-            تغییر وضعیت
-          </button>
+          <div class="station-actions">
+            <button
+              class="action"
+              type="button"
+              onclick="showFaultDetails(${r.id})">
+              جزئیات
+            </button>
 
-          <button
-            class="action"
-            type="button"
-            onclick="showFaultDetails(${r.id})">
-            جزئیات
-          </button>
-
-          <button
-            class="action"
-            type="button"
-            onclick="showHistory(${r.id})">
-            تاریخچه
-          </button>
+            <button
+              class="action"
+              type="button"
+              onclick="showHistory(${r.id})">
+              تاریخچه
+            </button>
+          </div>
         </td>
       </tr>
     `).join("");
   }
 
-  // آمار پیشخوان همیشه بر اساس تمام درخواست‌هاست، نه نتایج فیلتر
-  document.getElementById("total").innerText = requests.length;
+  document.getElementById("total").innerText = formatNumber(requests.length);
 
-  document.getElementById("urgent").innerText =
+  document.getElementById("urgent").innerText = formatNumber(
     requests.filter(r =>
       r.priority === "فوری" &&
       r.statusCode !== "COMPLETED"
-    ).length;
+    ).length
+  );
 
-  document.getElementById("working").innerText =
+  document.getElementById("working").innerText = formatNumber(
     requests.filter(r =>
       r.statusCode === "IN_PROGRESS"
-    ).length;
+    ).length
+  );
 
-  document.getElementById("completed").innerText =
+  document.getElementById("completed").innerText = formatNumber(
     requests.filter(r =>
       r.statusCode === "COMPLETED"
-    ).length;
+    ).length
+  );
 }
 
 // پاک‌کردن تمام فیلترهای درخواست خرابی
@@ -643,7 +638,6 @@ function clearFaultFilters() {
 
   render();
 }
-
 
 // تغییر وضعیت درخواست و ذخیره آن در دیتابیس
 async function changeStatus(id) {
@@ -706,13 +700,31 @@ function closeModal() {
   document.getElementById("modal").classList.remove("show");
 }
 
+// عملیات گردش کار چهار نقش
+async function workflowPost(url, body = {}) {
+  const response = await fetch(`${API_URL}${url}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.detail || `HTTP ${response.status}`);
+  return data;
+}
+async function cancelFault(id) { const reason = prompt("دلیل لغو درخواست را وارد کنید:"); if (!reason || reason.trim().length < 3) return; try { await workflowPost(`/faults/${id}/cancel`, { reason }); alert("درخواست لغو شد؛ سابقه آن حفظ شده است."); await loadFaults(); await showFaultDetails(id); } catch (e) { alert(e.message); } }
+async function changeFaultPriority(id) { const priority = prompt("اولویت جدید را دقیقاً وارد کنید: فوری، متوسط یا عادی"); if (!["فوری", "متوسط", "عادی"].includes(priority)) return; const reason = prompt("دلیل تغییر اولویت را وارد کنید:"); if (!reason || reason.trim().length < 3) return; try { const response = await fetch(`${API_URL}/faults/${id}/priority`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ priority, reason }) }); const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.detail || "تغییر اولویت ناموفق بود"); await loadFaults(); await showFaultDetails(id); } catch (e) { alert(e.message); } }
+async function approveFault(id) { try { await workflowPost(`/faults/${id}/approve`, { reason: "تأیید مدیر جایگاه" }); alert("درخواست تأیید و برای تعمیرکاران واجد تخصص منتشر شد."); await loadFaults(); await showFaultDetails(id); } catch (e) { alert(e.message); } }
+async function rejectFault(id) { const reason = prompt("دلیل رد درخواست را وارد کنید:"); if (!reason || reason.trim().length < 3) return; try { await workflowPost(`/faults/${id}/reject`, { reason }); alert("درخواست رد شد."); await loadFaults(); await showFaultDetails(id); } catch (e) { alert(e.message); } }
+async function confirmFaultCompletion(id) { if (!confirm("آیا انجام نهایی تعمیر را تأیید می‌کنید؟")) return; try { await workflowPost(`/faults/${id}/confirm-completion`, { reason: "تأیید نهایی مدیر جایگاه" }); alert("تعمیر نهایی تأیید شد."); await loadFaults(); await showFaultDetails(id); } catch (e) { alert(e.message); } }
+async function rejectFaultCompletion(id) { const reason = prompt("دلیل رد نتیجه تعمیر و درخواست تخصیص مجدد را وارد کنید:"); if (!reason || reason.trim().length < 3) return; try { await workflowPost(`/faults/${id}/reject-completion`, { reason: reason.trim() }); alert("نتیجه تعمیر رد شد و درخواست برای تخصیص مجدد به مدیر خدمات ارسال شد."); await loadFaults(); await showFaultDetails(id); } catch (e) { alert(e.message); } }
+async function acceptMission(id) { try { await workflowPost(`/faults/${id}/accept`); alert("مأموریت با موفقیت پذیرفته شد."); await loadFaults(); await showFaultDetails(id); } catch (e) { alert(e.message); } }
+async function unableMission(id) { const reason = prompt("علت عدم امکان انجام مأموریت:"); if (!reason || reason.trim().length < 3) return; try { await workflowPost(`/faults/${id}/unable`, { reason }); alert("عدم امکان انجام مأموریت ثبت شد."); await loadFaults(); await showFaultDetails(id); } catch (e) { alert(e.message); } }
+async function submitForConfirmation(id) { try { await workflowPost(`/faults/${id}/submit-for-confirmation`, { reason: "اقدامات تعمیراتی ثبت شد؛ آماده بررسی جایگاه" }); alert("نتیجه برای تأیید مدیر جایگاه ارسال شد."); await loadFaults(); await showFaultDetails(id); } catch (e) { alert(e.message); } }
+async function submitRepairAction(id) { const action = document.getElementById("repairActionText")?.value.trim(); const notes = document.getElementById("repairActionNotes")?.value.trim(); if (!action || action.length < 5) { alert("شرح اقدام باید حداقل ۵ نویسه باشد."); return; } try { const response = await fetch(`${API_URL}/faults/${id}/actions`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ technician_id: currentAuthenticatedUser.technician_id, action_description: action, notes }) }); const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.detail || "ثبت اقدام ناموفق بود"); alert("اقدام تعمیراتی ثبت شد."); await showFaultDetails(id); } catch (e) { alert(e.message); } }
+
 // دریافت و نمایش تاریخچه تغییر وضعیت
 async function showHistory(id) {
   const modal = document.getElementById("historyModal");
   const content = document.getElementById("historyContent");
 
   modal.classList.add("show");
-  content.textContent = "در حال دریافت تاریخچه...";
+  content.innerHTML = `<p class="empty-state">در حال دریافت تاریخچه...</p>`;
 
   try {
     const response = await fetch(`${API_URL}/faults/${id}/history`);
@@ -723,8 +735,9 @@ async function showHistory(id) {
 
     const data = await response.json();
 
-    if (!data.history || data.history.length === 0) {
-      content.textContent = "هنوز تغییری برای این درخواست ثبت نشده است.";
+    const workflowHistory = data.workflow_history || [];
+    if ((!data.history || data.history.length === 0) && workflowHistory.length === 0) {
+      content.innerHTML = `<p class="empty-state">هنوز تغییری برای این درخواست ثبت نشده است.</p>`;
       return;
     }
 
@@ -733,25 +746,29 @@ async function showHistory(id) {
       IN_PROGRESS: "در حال بررسی",
       COMPLETED: "تکمیل شده"
     };
+    const workflowNames = {
+      SUBMITTED_BY_OPERATOR: "ثبت خرابی توسط اپراتور", APPROVED: "تأیید مدیر جایگاه",
+      REJECTED: "رد درخواست توسط مدیر جایگاه", ACCEPTED: "پذیرش مأموریت توسط تعمیرکار",
+      TECHNICIAN_UNABLE: "اعلام عدم امکان انجام مأموریت", TECHNICIAN_DECLINED: "عدم پذیرش مأموریت",
+      SUBMITTED_FOR_CONFIRMATION: "ارسال نتیجه برای تأیید جایگاه", MANAGER_CONFIRMED: "تأیید نهایی تعمیر",
+      MANAGER_REJECTED_COMPLETION: "رد نتیجه تعمیر و درخواست تخصیص مجدد",
+      MANAGER_REASSIGNED: "ارجاع یا تخصیص مجدد مأموریت", CANCELLED: "لغو درخواست", PRIORITY_CHANGED: "تغییر اولویت"
+    };
 
     content.innerHTML = `
       <div class="history-list">
-        ${data.history.map(item => `
-          <div class="history-item">
-            <p>
-              ${escapeHTML(statusNames[item.old_status] || "شروع")}
-              ←
-              ${escapeHTML(statusNames[item.new_status] || item.new_status)}
-            </p>
-            <small>${escapeHTML(item.changed_at)}</small>
-          </div>
+        ${(data.history || []).map(item => `
+          <div class="history-item"><p><strong>${escapeHTML(statusNames[item.old_status] || "شروع")} ← ${escapeHTML(statusNames[item.new_status] || item.new_status)}</strong></p><small>${escapeHTML(formatFaultDate(item.changed_at))}</small></div>
+        `).join("")}
+        ${workflowHistory.map(item => `
+          <div class="history-item"><p><strong>${escapeHTML(workflowNames[item.event_type] || item.event_type)}</strong></p><small>${escapeHTML(item.actor_name || "سامانه")} | ${escapeHTML(formatFaultDate(item.created_at))}</small>${item.reason ? `<p>${escapeHTML(item.reason)}</p>` : ""}</div>
         `).join("")}
       </div>
     `;
 
   } catch (error) {
     console.error("History loading error:", error);
-    content.textContent = "دریافت تاریخچه ناموفق بود.";
+    content.innerHTML = `<p class="empty-state">دریافت تاریخچه ناموفق بود.</p>`;
   }
 }
 
@@ -761,15 +778,11 @@ function closeHistoryModal() {
 
 // ---------------- جزئیات کامل درخواست خرابی ----------------
 
-
-// تبدیل تاریخ دریافتی از سرور به تاریخ و ساعت ایران با نمایش فارسی
 function formatFaultDate(value) {
   if (!value) return "ثبت نشده";
 
   let normalized = String(value).trim().replace(" ", "T");
 
-  // زمان‌های قدیمی SQLite بدون منطقه زمانی ذخیره شده‌اند و UTC هستند.
-  // برای تشخیص درست، آن‌ها را UTC در نظر می‌گیریم.
   if (!/[zZ]|[+-]\d{2}:\d{2}$/.test(normalized)) {
     normalized += "Z";
   }
@@ -787,13 +800,10 @@ function formatFaultDate(value) {
   }).format(date);
 }
 
-// نمایش اعداد با قالب فارسی
 function formatNumber(value) {
   return Number(value || 0).toLocaleString("fa-IR");
 }
 
-
-// ساخت یک بخش از جزئیات به‌صورت کارت اطلاعات
 function createFaultDetailItem(label, value) {
   return `
         <div class="detail-item">
@@ -803,8 +813,6 @@ function createFaultDetailItem(label, value) {
       `;
 }
 
-// دریافت جزئیات درخواست، تاریخچه، تخصیص‌ها و اقدامات تعمیراتی
-// دریافت جزئیات درخواست، تاریخچه، تخصیص‌ها و اقدامات تعمیراتی
 async function showFaultDetails(id) {
   const fault = requests.find(item => Number(item.id) === Number(id));
 
@@ -822,9 +830,9 @@ async function showFaultDetails(id) {
     return;
   }
 
-  if (title) title.textContent = `جزئیات درخواست شماره ${fault.id}`;
+  if (title) title.textContent = `جزئیات درخواست شماره ${formatNumber(fault.id)}`;
   modal.classList.add("show");
-  content.textContent = "در حال دریافت اطلاعات درخواست...";
+  content.innerHTML = `<p class="empty-state">در حال دریافت اطلاعات درخواست...</p>`;
 
   async function fetchSection(url, key) {
     const response = await fetch(url);
@@ -848,9 +856,15 @@ async function showFaultDetails(id) {
     techniciansResult
   ] = await Promise.allSettled([
     fetchSection(`${API_URL}/faults/${id}/history`, "تاریخچه"),
-    fetchSection(`${API_URL}/faults/${id}/assignments`, "سوابق تخصیص"),
-    fetchSection(`${API_URL}/faults/${id}/actions`, "اقدامات تعمیراتی"),
-    fetchSection(`${API_URL}/technicians`, "فهرست تعمیرکاران")
+    ["service_manager", "station_manager", "technician"].includes(currentAuthenticatedUser?.role)
+      ? fetchSection(`${API_URL}/faults/${id}/assignments`, "سوابق تخصیص")
+      : Promise.resolve([]),
+    ["service_manager", "station_manager", "technician"].includes(currentAuthenticatedUser?.role)
+      ? fetchSection(`${API_URL}/faults/${id}/actions`, "اقدامات تعمیراتی")
+      : Promise.resolve([]),
+    currentAuthenticatedUser?.role === "service_manager"
+      ? fetchSection(`${API_URL}/technicians`, "فهرست تعمیرکاران")
+      : Promise.resolve({ status: "fulfilled", value: [] })
   ]);
 
   const historyData =
@@ -877,13 +891,39 @@ async function showFaultDetails(id) {
       Array.isArray(techniciansResult.value)
       ? techniciansResult.value.filter(item => Number(item.is_active) === 1)
       : [];
+  const normalizeSpecialty = value => String(value || "")
+    .trim()
+    .toLocaleLowerCase()
+    .replace(/[ي]/g, "ی")
+    .replace(/[ك]/g, "ک")
+    .replace(/\u200c/g, " ")
+    .replace(/\s+/g, " ");
+  const equipmentKey = normalizeSpecialty(fault.equipment);
+  const equipmentAliases = {
+    "تجهیزات گاز": ["cng", "gas", "تجهیزات cng", "تعمیر تجهیزات cng", "cng maintenance", "cng repair"],
+    "نازل سوخت": ["نازل", "nozzle", "nazel", "fuel nozzle"],
+    "پمپ سوخت": ["پمپ", "pump", "fuel pump"],
+    "تجهیزات برقی": ["برق", "electrical", "electric"]
+  };
+  const matchingAliases = Object.entries(equipmentAliases)
+    .find(([name]) => equipmentKey === normalizeSpecialty(name))?.[1] || [];
+  const eligibleTechniciansData = techniciansData.filter(technician => {
+    const specialties = String(technician.specialty || "")
+      .split(/[,،;؛|]/)
+      .map(normalizeSpecialty)
+      .filter(Boolean);
+    const targets = [equipmentKey, ...matchingAliases.map(normalizeSpecialty)];
+    return specialties.some(value => targets.some(target =>
+      value === target || value.includes(target) || target.includes(value)
+    ));
+  });
 
   const activeAssignment = assignmentsData.find(item => !item.ended_at);
   const currentWorker =
     activeAssignment?.technician_name ||
     "تعمیرکاری تخصیص داده نشده است.";
 
-  const safetyText = fault.isSafetyRisk ? "بله" : "خیر";
+  const safetyText = fault.isSafetyRisk ? "بله (ریسک ایمنی)" : "خیر";
   const createdText = formatFaultDate(fault.createdAt);
 
   const historyNames = {
@@ -892,19 +932,42 @@ async function showFaultDetails(id) {
     COMPLETED: "تکمیل شده"
   };
 
+  const workflowHistoryData =
+    historyResult.status === "fulfilled"
+      ? (historyResult.value.workflow_history || [])
+      : [];
+  const workflowEventNames = {
+    SUBMITTED_BY_OPERATOR: "ثبت خرابی توسط اپراتور",
+    APPROVED: "تأیید مدیر جایگاه",
+    REJECTED: "رد درخواست توسط مدیر جایگاه",
+    ACCEPTED: "پذیرش مأموریت توسط تعمیرکار",
+    TECHNICIAN_UNABLE: "اعلام عدم امکان انجام مأموریت",
+    TECHNICIAN_DECLINED: "عدم پذیرش مأموریت",
+    SUBMITTED_FOR_CONFIRMATION: "ارسال نتیجه برای تأیید جایگاه",
+    MANAGER_CONFIRMED: "تأیید نهایی تعمیر",
+    MANAGER_REJECTED_COMPLETION: "رد نتیجه تعمیر و درخواست تخصیص مجدد",
+    MANAGER_REASSIGNED: "ارجاع یا تخصیص مجدد مأموریت",
+    CANCELLED: "لغو درخواست",
+    PRIORITY_CHANGED: "تغییر اولویت"
+  };
   const historyHTML = historyResult.status === "rejected"
     ? `<p class="empty-state">دریافت تاریخچه ناموفق بود: ${escapeHTML(historyResult.reason.message)}</p>`
-    : historyData.length
+    : (historyData.length || workflowHistoryData.length)
       ? `
             <div class="history-list">
               ${historyData.map(item => `
                 <div class="history-item">
                   <p>
-                    ${escapeHTML(historyNames[item.old_status] || "شروع")}
-                    ←
-                    ${escapeHTML(historyNames[item.new_status] || item.new_status || "نامشخص")}
+                    <strong>${escapeHTML(historyNames[item.old_status] || "شروع")} ← ${escapeHTML(historyNames[item.new_status] || item.new_status || "نامشخص")}</strong>
                   </p>
                   <small>${escapeHTML(formatFaultDate(item.changed_at))}</small>
+                </div>
+              `).join("")}
+              ${workflowHistoryData.map(item => `
+                <div class="history-item">
+                  <p><strong>${escapeHTML(workflowEventNames[item.event_type] || item.event_type)}</strong></p>
+                  <small>${escapeHTML(item.actor_name || "سامانه")} | ${escapeHTML(formatFaultDate(item.created_at))}</small>
+                  ${item.reason ? `<p>علت / توضیحات: ${escapeHTML(item.reason)}</p>` : ""}
                 </div>
               `).join("")}
             </div>
@@ -953,71 +1016,55 @@ async function showFaultDetails(id) {
       : `<p class="empty-state">هنوز اقدام تعمیراتی برای این درخواست ثبت نشده است.</p>`;
 
   let assignmentFormHTML = "";
-
-  if (fault.statusCode === "COMPLETED") {
-    assignmentFormHTML = `
-          <p class="empty-state">
-            این درخواست تکمیل شده است و امکان تخصیص تعمیرکار جدید ندارد.
-          </p>
-        `;
-  } else if (techniciansResult.status === "rejected") {
-    assignmentFormHTML = `
-          <p class="empty-state">
-            دریافت فهرست تعمیرکاران ناموفق بود:
-            ${escapeHTML(techniciansResult.reason.message)}
-          </p>
-        `;
-  } else if (!techniciansData.length) {
-    assignmentFormHTML = `
-          <p class="empty-state">
-            تعمیرکار فعالی برای تخصیص وجود ندارد. ابتدا از بخش مدیریت تعمیرکاران، یک تعمیرکار فعال ثبت یا فعال کنید.
-          </p>
-        `;
-  } else {
-    assignmentFormHTML = `
-          <div class="fault-assignment-form">
-            <div class="form-group">
-              <label for="faultTechnicianSelect">انتخاب تعمیرکار</label>
-              <select id="faultTechnicianSelect">
-                <option value="">انتخاب تعمیرکار</option>
-                ${techniciansData.map(technician => `
-                  <option value="${Number(technician.id)}"
-                    ${activeAssignment && Number(activeAssignment.technician_id) === Number(technician.id) ? "selected" : ""}>
-                    ${escapeHTML(technician.full_name)}
-                    ${technician.specialty ? ` - ${escapeHTML(technician.specialty)}` : ""}
-                  </option>
-                `).join("")}
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="faultAssignmentNotes">توضیحات تخصیص (اختیاری)</label>
-              <textarea id="faultAssignmentNotes" rows="2"
-                placeholder="مثلاً زمان مراجعه یا توضیحات لازم برای تعمیرکار"></textarea>
-            </div>
-            <p class="fault-assignment-hint">
-              در صورت انتخاب تعمیرکار جدید، تخصیص قبلی پایان می‌یابد و در سوابق باقی می‌ماند.
-            </p>
-            <div id="faultAssignmentMessage" class="message"></div>
-            <button class="btn btn-primary" type="button"
-              id="faultAssignButton"
-              onclick="assignTechnicianToFault(${Number(fault.id)})">
-              ${activeAssignment ? "ثبت تغییر تعمیرکار" : "تخصیص تعمیرکار"}
-            </button>
-          </div>
-        `;
+  if (currentAuthenticatedUser?.role === "service_manager") {
+    if (!["PUBLISHED", "IN_PROGRESS", "REASSIGNMENT_REQUESTED"].includes(fault.workflowStatus)) {
+      assignmentFormHTML = `<p class="empty-state">در این مرحله امکان تخصیص یا ارجاع مجدد وجود ندارد.</p>`;
+    } else if (techniciansResult.status === "rejected") {
+      assignmentFormHTML = `<p class="empty-state">دریافت فهرست تعمیرکاران ناموفق بود.</p>`;
+    } else if (!eligibleTechniciansData.length) {
+      assignmentFormHTML = `<p class="empty-state">تعمیرکار فعال با تخصص متناسب با این تجهیز پیدا نشد.</p>`;
+    } else {
+      assignmentFormHTML = `
+        <div class="fault-assignment-form">
+          <div class="form-group"><label for="faultTechnicianSelect">انتخاب تعمیرکار برای تخصیص یا ارجاع مجدد</label>
+            <select id="faultTechnicianSelect"><option value="">انتخاب تعمیرکار</option>
+              ${eligibleTechniciansData.map(technician => `<option value="${Number(technician.id)}" ${activeAssignment && Number(activeAssignment.technician_id) === Number(technician.id) ? "selected" : ""}>${escapeHTML(technician.full_name)}${technician.specialty ? ` - ${escapeHTML(technician.specialty)}` : ""}</option>`).join("")}
+            </select></div>
+          <div class="form-group"><label for="faultAssignmentNotes">توضیحات ارجاع (اختیاری)</label><textarea id="faultAssignmentNotes" rows="2"></textarea></div>
+          <button id="faultAssignButton" class="btn btn-primary" type="button" onclick="assignTechnicianToFault(${Number(fault.id)})">${activeAssignment ? "ثبت ارجاع مجدد" : "تخصیص دستی / ارجاع مجدد"}</button>
+          <div id="faultAssignmentMessage" class="message" role="status" aria-live="polite"></div>
+        </div>`;
+    }
   }
+
+  let workflowActionsHTML = "";
+  const role = currentAuthenticatedUser?.role;
+  const canCancel = ["station_manager", "station_operator"].includes(role) && ["PENDING_APPROVAL", "REJECTED", "PUBLISHED"].includes(fault.workflowStatus);
+  const priorityAction = role === "service_manager" && !["COMPLETED", "CANCELLED", "REJECTED"].includes(fault.workflowStatus) ? `<button class="action" onclick="changeFaultPriority(${fault.id})">تغییر اولویت با ذکر دلیل</button>` : "";
+  if (role === "station_manager" && fault.workflowStatus === "PENDING_APPROVAL") {
+    workflowActionsHTML = `<div class="fault-assignment-form"><p>این درخواست در انتظار بررسی شماست.</p><div class="form-actions" style="margin-top:0;"><button class="btn btn-primary" onclick="approveFault(${fault.id})">تأیید و انتشار مأموریت</button> <button class="action danger-action" onclick="rejectFault(${fault.id})">رد درخواست</button></div></div>`;
+  } else if (role === "station_manager" && fault.workflowStatus === "WAITING_CONFIRMATION") {
+    workflowActionsHTML = `<div class="fault-assignment-form"><p>نتیجه تعمیر را بررسی کنید. در صورت تأیید، درخواست تکمیل می‌شود؛ در صورت رد، دلیل ثبت و درخواست برای تخصیص مجدد به مدیر خدمات ارسال خواهد شد.</p><div class="form-actions" style="margin-top:0;"><button class="btn btn-primary" onclick="confirmFaultCompletion(${fault.id})">تأیید نهایی تعمیر</button> <button class="action danger-action" onclick="rejectFaultCompletion(${fault.id})">رد نتیجه و درخواست تخصیص مجدد</button></div></div>`;
+  } else if (role === "technician" && fault.workflowStatus === "PUBLISHED") {
+    workflowActionsHTML = `<div class="fault-assignment-form"><p>این مأموریت آزاد و متناسب با تخصص شماست.</p><div class="form-actions" style="margin-top:0;"><button class="btn btn-primary" onclick="acceptMission(${fault.id})">پذیرش مأموریت</button> <button class="action danger-action" onclick="unableMission(${fault.id})">عدم امکان انجام</button></div></div>`;
+  } else if (role === "technician" && fault.workflowStatus === "IN_PROGRESS") {
+    workflowActionsHTML = `<div class="fault-assignment-form"><div class="form-group"><label for="repairActionText">شرح اقدام انجام‌شده</label><textarea id="repairActionText" rows="3" minlength="5" placeholder="شرح دقیق اقدام تعمیراتی"></textarea></div><div class="form-group"><label for="repairActionNotes">نتیجه / توضیحات تکمیلی</label><textarea id="repairActionNotes" rows="2"></textarea></div><div class="form-actions" style="margin-top:0;"><button class="btn" onclick="submitRepairAction(${fault.id})">ثبت اقدام تعمیراتی</button> <button class="btn btn-primary" onclick="submitForConfirmation(${fault.id})">ارسال نتیجه برای تأیید جایگاه</button> <button class="action danger-action" onclick="unableMission(${fault.id})">اعلام عدم امکان ادامه</button></div></div>`;
+  }
+  if (canCancel) workflowActionsHTML += `<div class="fault-assignment-form"><button class="action danger-action" onclick="cancelFault(${fault.id})">لغو درخواست با ذکر دلیل</button></div>`;
+  if (priorityAction) workflowActionsHTML += `<div class="fault-assignment-form">${priorityAction}</div>`;
 
   content.innerHTML = `
         <section class="fault-detail-section">
           <h4>اطلاعات اصلی درخواست</h4>
           <div class="detail-grid">
-            ${createFaultDetailItem("شماره درخواست", `#${fault.id}`)}
+            ${createFaultDetailItem("شماره درخواست", `#${formatNumber(fault.id)}`)}
             ${createFaultDetailItem("نام جایگاه", fault.station)}
             ${createFaultDetailItem("شناسه جایگاه", fault.stationId)}
             ${createFaultDetailItem("نوع تجهیز", fault.equipment)}
             ${createFaultDetailItem("محل خرابی", fault.affectedArea || "مشخص نشده")}
             ${createFaultDetailItem("زمان ثبت", createdText)}
             ${createFaultDetailItem("وضعیت فعلی", fault.status)}
+            ${createFaultDetailItem("مرحله گردش کار", fault.workflowStatusLabel || fault.status)}
             ${createFaultDetailItem("خطر ایمنی", safetyText)}
           </div>
           <div class="fault-detail-description">
@@ -1034,33 +1081,17 @@ async function showFaultDetails(id) {
           </div>
         </section>
 
-        <section class="fault-detail-section">
-          <h4>تعمیرکار فعلی</h4>
-          <div class="detail-grid">
-            ${createFaultDetailItem("تعمیرکار تخصیص‌یافته", currentWorker)}
-            ${createFaultDetailItem("تعداد سوابق تخصیص", formatNumber(assignmentsData.length))}
-          </div>
-        </section>
+        ${["service_manager", "station_manager", "technician"].includes(role) ? `<section class="fault-detail-section"><h4>تعمیرکار فعلی</h4><div class="detail-grid">${createFaultDetailItem("تعمیرکار تخصیص‌یافته", currentWorker)}${createFaultDetailItem("تعداد سوابق تخصیص", formatNumber(assignmentsData.length))}</div></section>` : ""}
 
-        <section class="fault-detail-section">
-          <h4>تخصیص تعمیرکار</h4>
-          ${assignmentFormHTML}
-        </section>
+        ${workflowActionsHTML ? `<section class="fault-detail-section"><h4>اقدامات مجاز این مرحله</h4>${workflowActionsHTML}</section>` : ""}
+        ${assignmentFormHTML ? `<section class="fault-detail-section"><h4>مدیریت ارجاع مأموریت</h4>${assignmentFormHTML}</section>` : ""}
 
         <section class="fault-detail-section">
           <h4>تاریخچه تغییر وضعیت</h4>
           ${historyHTML}
         </section>
 
-        <section class="fault-detail-section">
-          <h4>سوابق تخصیص تعمیرکار</h4>
-          ${assignmentsHTML}
-        </section>
-
-        <section class="fault-detail-section">
-          <h4>اقدامات تعمیراتی</h4>
-          ${actionsHTML}
-        </section>
+        ${["service_manager", "station_manager", "technician"].includes(role) ? `<section class="fault-detail-section"><h4>سوابق تخصیص تعمیرکار</h4>${assignmentsHTML}</section><section class="fault-detail-section"><h4>اقدامات تعمیراتی</h4>${actionsHTML}</section>` : ""}
       `;
 }
 
@@ -1071,7 +1102,15 @@ async function assignTechnicianToFault(faultId) {
   const button = document.getElementById("faultAssignButton");
   const message = document.getElementById("faultAssignmentMessage");
 
-  if (!technicianSelect || !button || !message) return;
+  if (!technicianSelect || !button || !message) {
+    console.error("Assignment form is incomplete", {
+      technicianSelectFound: Boolean(technicianSelect),
+      buttonFound: Boolean(button),
+      messageFound: Boolean(message)
+    });
+    alert("فرم تخصیص کامل بارگذاری نشده است. صفحه را تازه‌سازی کنید و دوباره تلاش کنید.");
+    return;
+  }
 
   const technicianId = Number(technicianSelect.value);
 
@@ -1113,7 +1152,6 @@ async function assignTechnicianToFault(faultId) {
     await showFaultDetails(faultId);
     alert("تعمیرکار با موفقیت به درخواست تخصیص داده شد.");
 
-    // به‌روزرسانی فهرست‌های اصلی و آمار مرتبط
     await loadFaults();
 
   } catch (error) {
@@ -1125,12 +1163,9 @@ async function assignTechnicianToFault(faultId) {
   }
 }
 
-
 function closeFaultDetailsModal() {
   document.getElementById("faultDetailsModal")?.classList.remove("show");
 }
-
-
 
 // ثبت درخواست جدید
 document.getElementById("requestForm").addEventListener(
@@ -1142,7 +1177,6 @@ document.getElementById("requestForm").addEventListener(
     const equipment = document.getElementById("equipment").value.trim();
     const affectedArea = document.getElementById("affectedArea").value.trim();
     const description = document.getElementById("description").value.trim();
-    const priority = document.getElementById("priority").value;
     const safetyRisk = document.getElementById("isSafetyRisk").checked;
 
     if (!stationId) {
@@ -1160,11 +1194,6 @@ document.getElementById("requestForm").addEventListener(
       return;
     }
 
-    if (!priority) {
-      alert("لطفاً اولویت خرابی را انتخاب کنید.");
-      return;
-    }
-
     const submitButton = document.getElementById("submitButton");
     submitButton.disabled = true;
     submitButton.textContent = "در حال ثبت...";
@@ -1178,7 +1207,6 @@ document.getElementById("requestForm").addEventListener(
           equipment_type: equipment,
           description: description,
           affected_area: affectedArea,
-          priority: priority,
           is_safety_risk: safetyRisk
         })
       });
@@ -1214,7 +1242,6 @@ document.getElementById("requestForm").addEventListener(
   }
 );
 
-
 // اتصال تمام فیلترهای درخواست خرابی به تابع render
 [
   "search",
@@ -1235,12 +1262,8 @@ document.getElementById("requestForm").addEventListener(
 });
 
 
-// ---------------- مدیریت صفحات ----------------
-
-
 // ---------------- مدیریت اعلان‌ها ----------------
 
-// دریافت و نمایش اعلان‌ها
 async function loadNotifications() {
   const list = document.getElementById("notificationList");
   const message = document.getElementById("notificationPageMessage");
@@ -1254,7 +1277,6 @@ async function loadNotifications() {
   `;
 
   try {
-    // دریافت همه اعلان‌ها، چه خوانده‌شده و چه خوانده‌نشده
     const response = await fetch(
       `${API_URL}/notifications?unread_only=false&limit=100`
     );
@@ -1278,7 +1300,6 @@ async function loadNotifications() {
     const unread = Number(data.unread_count || 0);
     const read = Math.max(total - unread, 0);
 
-    // به‌روزرسانی آمار اعلان‌ها
     document.getElementById("notificationTotal").textContent =
       formatNumber(total);
 
@@ -1288,7 +1309,6 @@ async function loadNotifications() {
     document.getElementById("notificationRead").textContent =
       formatNumber(read);
 
-    // به‌روزرسانی نشانگر کنار منوی اعلان‌ها
     const badge = document.getElementById("notification-badge");
 
     if (badge) {
@@ -1296,7 +1316,6 @@ async function loadNotifications() {
       badge.style.display = unread > 0 ? "inline-flex" : "none";
     }
 
-    // اگر اعلانی وجود نداشت
     if (notifications.length === 0) {
       list.innerHTML = `
         <div class="empty-state">
@@ -1328,9 +1347,6 @@ async function loadNotifications() {
   }
 }
 
-
-
-// نمایش فهرست اعلان‌ها
 function renderNotifications(notifications) {
   const list = document.getElementById("notificationList");
 
@@ -1366,23 +1382,23 @@ function renderNotifications(notifications) {
           </p>
 
           <div class="notification-meta">
-  <small>
-    ${escapeHTML(formatFaultDate(notification.created_at))}
-  </small>
+            <small>
+              ${escapeHTML(formatFaultDate(notification.created_at))}
+            </small>
 
-  <small>
-    ${isRead ? "خوانده‌شده" : "خوانده‌نشده"}
-  </small>
-</div>
+            <small>
+              ${isRead ? "خوانده‌شده" : "خوانده‌نشده"}
+            </small>
+          </div>
 
-${!isRead ? `
-  <button
-    class="action"
-    type="button"
-    onclick="markNotificationAsRead(${Number(notification.id)})">
-    علامت‌گذاری به‌عنوان خوانده‌شده
-  </button>
-` : ""}
+          ${!isRead ? `
+            <button
+              class="action"
+              type="button"
+              onclick="markNotificationAsRead(${Number(notification.id)})">
+              علامت‌گذاری به‌عنوان خوانده‌شده
+            </button>
+          ` : ""}
         </div>
 
       </div>
@@ -1390,58 +1406,9 @@ ${!isRead ? `
   }).join("");
 }
 
-
-async function markNotificationAsRead(notificationId) {
-  try {
-    const response = await fetch(
-      `${API_URL}/notifications/${notificationId}/read`,
-      {
-        method: "PATCH"
-      }
-    );
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(
-        data.detail || "علامت‌گذاری اعلان ناموفق بود."
-      );
-    }
-
-    // دریافت مجدد اعلان‌ها و به‌روزرسانی آمار
-    await loadNotifications();
-
-    const message = document.getElementById(
-      "notificationPageMessage"
-    );
-
-    if (message) {
-      message.textContent = "اعلان با موفقیت خوانده شد.";
-      message.className = "message success";
-    }
-
-  } catch (error) {
-    console.error("Mark notification as read error:", error);
-
-    const message = document.getElementById(
-      "notificationPageMessage"
-    );
-
-    if (message) {
-      message.textContent =
-        error.message || "خطا در خوانده‌شده کردن اعلان.";
-      message.className = "message error";
-    }
-  }
-}
-
-
 let managedStations = [];
 let editingStationId = null;
 
-
-
-// خوانده‌شده کردن یک اعلان
 async function markNotificationAsRead(id) {
   try {
     const response = await fetch(
@@ -1482,52 +1449,6 @@ async function markNotificationAsRead(id) {
   }
 }
 
-
-async function markAllNotificationsAsRead() {
-  try {
-    const response = await fetch(
-      `${API_URL}/notifications/read-all`,
-      {
-        method: "PATCH"
-      }
-    );
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(
-        data.detail || "خوانده‌شده کردن اعلان‌ها ناموفق بود."
-      );
-    }
-
-    await loadNotifications();
-
-    const message = document.getElementById(
-      "notificationPageMessage"
-    );
-
-    if (message) {
-      message.textContent = "همه اعلان‌ها با موفقیت خوانده شدند.";
-      message.className = "message success";
-    }
-
-  } catch (error) {
-    console.error("Mark all notifications as read error:", error);
-
-    const message = document.getElementById(
-      "notificationPageMessage"
-    );
-
-    if (message) {
-      message.textContent =
-        error.message || "خطا در خوانده‌شده کردن اعلان‌ها.";
-      message.className = "message error";
-    }
-  }
-}
-
-
-// خوانده‌شده کردن همه اعلان‌ها
 async function markAllNotificationsAsRead() {
   try {
     const response = await fetch(
@@ -1568,7 +1489,6 @@ async function markAllNotificationsAsRead() {
   }
 }
 
-
 // نمایش صفحه انتخاب‌شده
 function showPage(page) {
   const notificationsPage = document.getElementById("notificationsPage");
@@ -1577,6 +1497,7 @@ function showPage(page) {
   const reportsPage = document.getElementById("reportsPage");
   const maintenancePage = document.getElementById("maintenancePage");
   const techniciansPage = document.getElementById("techniciansPage");
+  const usersPage = document.getElementById("usersPage");
 
   dashboardPage.classList.toggle(
     "page-hidden",
@@ -1590,10 +1511,11 @@ function showPage(page) {
     page !== "maintenance"
   );
   techniciansPage.classList.toggle("page-hidden", page !== "technicians");
-notificationsPage.classList.toggle(
-  "page-hidden",
-  page !== "notifications"
-);
+  usersPage?.classList.toggle("page-hidden", page !== "users");
+  notificationsPage.classList.toggle(
+    "page-hidden",
+    page !== "notifications"
+  );
 
   document.querySelectorAll(".nav-item[data-page]").forEach(item => {
     item.classList.toggle("active", item.dataset.page === page);
@@ -1603,8 +1525,10 @@ notificationsPage.classList.toggle(
     loadStationsForManagement();
   } else if (page === "reports") {
     loadAllReports();
-    } else if (page === "technicians") {
+  } else if (page === "technicians") {
     loadTechnicians();
+  } else if (page === "users") {
+    loadUsers();
   } else if (page === "maintenance") {
     loadMaintenancePlans();
   } else if (page === "notifications") {
@@ -1654,7 +1578,7 @@ async function loadStationsForManagement() {
     managedStations = data.stations;
 
     document.getElementById("stationTotal").textContent =
-      data.total ?? managedStations.length;
+      formatNumber(data.total ?? managedStations.length);
 
     renderManagedStations();
     showStationMessage("اطلاعات جایگاه‌ها با موفقیت دریافت شد.", "success");
@@ -1695,7 +1619,7 @@ function renderManagedStations() {
     return searchable.includes(search);
   });
 
-  document.getElementById("stationVisible").textContent = filtered.length;
+  document.getElementById("stationVisible").textContent = formatNumber(filtered.length);
 
   const list = document.getElementById("stationList");
 
@@ -1718,18 +1642,11 @@ function renderManagedStations() {
       <td>${escapeHTML(station.verification_status || "—")}</td>
       <td>
         <div class="station-actions">
-          <button class="action" type="button"
-            onclick="showStationDetails('${escapeHTML(station.station_id)}')">
-            جزئیات
-          </button>
-          <button class="action" type="button"
-            onclick="editStation('${escapeHTML(station.station_id)}')">
-            ویرایش
-          </button>
-          <button class="action danger-action" type="button"
-            onclick="deleteStation('${escapeHTML(station.station_id)}')">
-            حذف
-          </button>
+          <button class="action" type="button" onclick="showStationDetails('${escapeHTML(station.station_id)}')">جزئیات</button>
+          ${currentAuthenticatedUser?.role === "station_manager" ? `
+            <button class="action" type="button" onclick="editStation('${escapeHTML(station.station_id)}')">ویرایش</button>
+            <button class="action danger-action" type="button" onclick="deleteStation('${escapeHTML(station.station_id)}')">غیرفعال‌سازی</button>
+          ` : ""}
         </div>
       </td>
     </tr>
@@ -1790,7 +1707,7 @@ function editStation(stationId) {
 async function showStationDetails(stationId) {
   const content = document.getElementById("stationDetailsContent");
 
-  content.textContent = "در حال دریافت جزئیات...";
+  content.innerHTML = `<p class="empty-state">در حال دریافت جزئیات...</p>`;
   document.getElementById("stationDetailsModal").classList.add("show");
 
   try {
@@ -1835,8 +1752,7 @@ async function showStationDetails(stationId) {
 
   } catch (error) {
     console.error("Station details error:", error);
-    content.textContent =
-      error.message || "دریافت جزئیات جایگاه ناموفق بود.";
+    content.innerHTML = `<p class="empty-state">${escapeHTML(error.message || "دریافت جزئیات جایگاه ناموفق بود.")}</p>`;
   }
 }
 
@@ -1968,12 +1884,6 @@ document.getElementById("stationSearch").addEventListener(
 
 // ---------------- گزارش عملکرد ----------------
 
-// نمایش اعداد با قالب فارسی
-function formatNumber(value) {
-  return Number(value || 0).toLocaleString("fa-IR");
-}
-
-// ساخت نوار نمودار
 function createReportBar(label, value, maxValue) {
   const number = Number(value || 0);
   const max = Math.max(Number(maxValue || 0), 1);
@@ -1993,7 +1903,6 @@ function createReportBar(label, value, maxValue) {
   `;
 }
 
-// نمودار وضعیت درخواست‌ها
 function renderStatusChart(faults) {
   const values = [
     ["جدید", faults.new_faults],
@@ -2012,7 +1921,6 @@ function renderStatusChart(faults) {
     ).join("");
 }
 
-// نمودار اولویت درخواست‌ها
 function renderPriorityChart(faults) {
   const values = [
     ["فوری", faults.urgent_faults],
@@ -2030,7 +1938,7 @@ function renderPriorityChart(faults) {
       createReportBar(item[0], item[1], max)
     ).join("");
 }
-// دریافت و نمایش نمودار روند خرابی‌ها
+
 async function loadFaultTrend() {
   const chart = document.getElementById("trendChart");
   const message = document.getElementById("trendMessage");
@@ -2099,7 +2007,7 @@ async function loadFaultTrend() {
       `نمایش ${formatNumber(data.total_periods)} بازه ${periodNames[period]}؛ ` +
       `مجموع ${formatNumber(totalFaults)} درخواست خرابی`;
 
-    message.className = "report-status";
+    message.className = "message success";
 
   } catch (error) {
     console.error("Fault trend loading error:", error);
@@ -2115,8 +2023,6 @@ async function loadFaultTrend() {
   }
 }
 
-
-// دریافت و نمایش گزارش خرابی بر اساس نوع تجهیز
 async function loadEquipmentReport() {
   const message = document.getElementById("equipmentReportMessage");
   const chart = document.getElementById("equipmentChart");
@@ -2158,13 +2064,11 @@ async function loadEquipmentReport() {
       return;
     }
 
-    // محاسبه بیشترین تعداد خرابی برای نمودار
     const maxValue = Math.max(
       ...data.data.map(item => Number(item.total_faults || 0)),
       1
     );
 
-    // ساخت نمودار
     chart.innerHTML = data.data.map(item =>
       createReportBar(
         item.equipment_type,
@@ -2173,7 +2077,6 @@ async function loadEquipmentReport() {
       )
     ).join("");
 
-    // ساخت جدول اطلاعات
     table.innerHTML = data.data.map(item => `
             <tr>
                 <td>${escapeHTML(item.equipment_type)}</td>
@@ -2187,7 +2090,7 @@ async function loadEquipmentReport() {
     message.textContent =
       `تعداد انواع تجهیزات دارای گزارش: ${formatNumber(data.total_equipment_types)}`;
 
-    message.className = "report-status";
+    message.className = "message success";
 
   } catch (error) {
     console.error("Equipment report error:", error);
@@ -2207,8 +2110,6 @@ async function loadEquipmentReport() {
   }
 }
 
-
-// جدول گزارش جایگاه‌ها
 function renderStationReport(stations) {
   const list = document.getElementById("stationReportList");
 
@@ -2236,7 +2137,6 @@ function renderStationReport(stations) {
   `).join("");
 }
 
-// جدول گزارش تعمیرکاران
 function renderTechnicianReport(technicians) {
   const list = document.getElementById("technicianReportList");
 
@@ -2269,7 +2169,6 @@ function renderTechnicianReport(technicians) {
   `).join("");
 }
 
-// دریافت هم‌زمان هر سه گزارش از API
 async function loadAllReports() {
   const message = document.getElementById("reportMessage");
 
@@ -2305,7 +2204,6 @@ async function loadAllReports() {
       techniciansResponse.json()
     ]);
 
-    // آمار کلی
     document.getElementById("reportTotalFaults").textContent =
       formatNumber(summary.faults.total_faults);
 
@@ -2318,15 +2216,12 @@ async function loadAllReports() {
     document.getElementById("reportActiveTechnicians").textContent =
       formatNumber(summary.technicians.active_technicians);
 
-    // نمودارها
     renderStatusChart(summary.faults);
     renderPriorityChart(summary.faults);
 
-    // به‌روزرسانی نمودار روند خرابی‌ها
     await loadFaultTrend();
     await loadEquipmentReport();
 
-    // جدول‌ها
     renderStationReport(stationData.stations || []);
     renderTechnicianReport(technicianData.technicians || []);
 
@@ -2344,7 +2239,6 @@ async function loadAllReports() {
     message.className = "message error";
   }
 }
-
 
 
 // ---------------- مدیریت تعمیرکاران ----------------
@@ -2379,7 +2273,6 @@ async function loadTechnicians() {
     showTechnicianMessage("ارتباط با سرور برقرار نشد یا دریافت اطلاعات با خطا مواجه شد.", "error");
   }
 }
-
 
 function renderManagedTechnicians() {
   const search = document.getElementById("technicianSearch")
@@ -2420,7 +2313,7 @@ function renderManagedTechnicians() {
 
   list.innerHTML = filtered.map(t => `
     <tr>
-      <td><strong>#${escapeHTML(t.id)}</strong></td>
+      <td><strong>#${formatNumber(t.id)}</strong></td>
       <td>${escapeHTML(t.full_name || "—")}</td>
       <td>${escapeHTML(t.phone || "—")}</td>
       <td>${escapeHTML(t.specialty || "—")}</td>
@@ -2496,7 +2389,7 @@ function editTechnician(id) {
 
 async function showTechnicianDetails(id) {
   const content = document.getElementById("technicianDetailsContent");
-  content.textContent = "در حال دریافت جزئیات...";
+  content.innerHTML = `<p class="empty-state">در حال دریافت جزئیات...</p>`;
   document.getElementById("technicianDetailsModal").classList.add("show");
   try {
     const response = await fetch(`${API_URL}/technicians/${encodeURIComponent(id)}`);
@@ -2507,13 +2400,12 @@ async function showTechnicianDetails(id) {
     content.innerHTML = `<div class="detail-grid">${details.map(([label, value]) => `<div class="detail-item"><small>${escapeHTML(label)}</small><strong>${escapeHTML(value ?? "ثبت نشده")}</strong></div>`).join("")}</div>`;
   } catch (error) {
     console.error("Technician details error:", error);
-    content.textContent = error.message || "دریافت جزئیات تعمیرکار ناموفق بود.";
+    content.innerHTML = `<p class="empty-state">${escapeHTML(error.message || "دریافت جزئیات تعمیرکار ناموفق بود.")}</p>`;
   }
 }
 function closeTechnicianDetails() {
   document.getElementById("technicianDetailsModal").classList.remove("show");
 }
-
 
 async function deactivateTechnician(id) {
   const technician = managedTechnicians.find(
@@ -2551,8 +2443,6 @@ async function deactivateTechnician(id) {
   }
 }
 
-
-// فعال‌سازی مجدد تعمیرکار
 async function activateTechnician(id) {
   const technician = managedTechnicians.find(
     t => Number(t.id) === Number(id)
@@ -2595,7 +2485,6 @@ async function activateTechnician(id) {
     );
   }
 }
-
 
 document.getElementById("technicianForm").addEventListener("submit", async function (event) {
   event.preventDefault();
@@ -2694,12 +2583,12 @@ async function loadDashboardTechnicians() {
       return `
         <div class="worker">
           <div class="worker-info">
-            <div class="worker-avatar">👨🏻‍🔧</div>
+            <div class="worker-avatar">🛠</div>
 
             <div>
               <strong>${escapeHTML(technician.full_name || "بدون نام")}</strong>
               <br>
-              <span style="color:#888">
+              <span style="color:var(--muted);font-size:11.5px;">
                 ${escapeHTML(technician.specialty || "تخصص ثبت نشده")}
               </span>
             </div>
@@ -2711,7 +2600,7 @@ async function loadDashboardTechnicians() {
             </span>
 
             ${isActive && activeAssignments > 0
-          ? `<div style="font-size:10px;color:#888;margin-top:5px">
+          ? `<div style="font-size:11px;color:var(--muted);margin-top:4px">
                      ${formatNumber(activeAssignments)} تخصیص فعال
                    </div>`
           : ""
@@ -2748,7 +2637,6 @@ async function loadDashboardTechnicians() {
 
 let maintenancePlans = [];
 
-// جلوگیری از ورود کد HTML ناخواسته در اطلاعات دریافتی
 function escapeMaintenanceHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({
     "&": "&amp;",
@@ -2759,7 +2647,6 @@ function escapeMaintenanceHTML(value) {
   })[char]);
 }
 
-// دریافت برنامه‌های سرویس از API
 async function loadMaintenancePlans() {
   const tableBody = document.getElementById("maintenancePlanList");
   const message = document.getElementById("maintenancePageMessage");
@@ -2808,7 +2695,6 @@ async function loadMaintenancePlans() {
   }
 }
 
-// نمایش برنامه‌ها و آمار آن‌ها
 function renderMaintenancePlans() {
   const tableBody = document.getElementById("maintenancePlanList");
   if (!tableBody) return;
@@ -2831,11 +2717,11 @@ function renderMaintenancePlans() {
   });
 
   document.getElementById("maintenanceTotal").textContent =
-    maintenancePlans.length;
+    formatNumber(maintenancePlans.length);
 
-  document.getElementById("maintenanceOverdue").textContent = overdue;
-  document.getElementById("maintenanceDueToday").textContent = dueToday;
-  document.getElementById("maintenanceUpcoming").textContent = upcoming;
+  document.getElementById("maintenanceOverdue").textContent = formatNumber(overdue);
+  document.getElementById("maintenanceDueToday").textContent = formatNumber(dueToday);
+  document.getElementById("maintenanceUpcoming").textContent = formatNumber(upcoming);
 
   const filteredPlans = maintenancePlans.filter(plan => {
     const searchText = [
@@ -2881,10 +2767,10 @@ function renderMaintenancePlans() {
 
     return `
       <tr>
-        <td>${plan.id}</td>
+        <td><strong>#${formatNumber(plan.id)}</strong></td>
         <td>${escapeMaintenanceHTML(plan.station_name)}</td>
         <td>${escapeMaintenanceHTML(plan.equipment_type)}</td>
-        <td>${plan.interval_days}</td>
+        <td>${formatNumber(plan.interval_days)} روز</td>
         <td>${escapeMaintenanceHTML(plan.last_service_date || "ثبت نشده")}</td>
         <td>${escapeMaintenanceHTML(plan.next_service_date)}</td>
         <td>
@@ -2893,42 +2779,39 @@ function renderMaintenancePlans() {
           </span>
         </td>
         <td>
-          <button class="action" type="button"
-            onclick="showMaintenanceRecords(${plan.id})">
-            سوابق
-          </button>
-          <button class="action" type="button"
-            onclick="editMaintenancePlan(${plan.id})">
-            ویرایش
-          </button>
-          <button
-                  class="action"
-                  type="button"
-                  onclick="showMaintenanceDetails(${plan.id})">
-                 جزئیات
-          </button>
-          ${plan.is_active ? `
+          <div class="station-actions">
             <button class="action" type="button"
-              onclick="deactivateMaintenancePlan(${plan.id})">
-              غیرفعال‌سازی
+              onclick="showMaintenanceRecords(${plan.id})">
+              سوابق
             </button>
-          ` : ""}
+            <button class="action" type="button"
+              onclick="editMaintenancePlan(${plan.id})">
+              ویرایش
+            </button>
+            <button
+              class="action"
+              type="button"
+              onclick="showMaintenanceDetails(${plan.id})">
+              جزئیات
+            </button>
+            ${plan.is_active ? `
+              <button class="action danger-action" type="button"
+                onclick="deactivateMaintenancePlan(${plan.id})">
+                غیرفعال‌سازی
+              </button>
+            ` : ""}
+          </div>
         </td>
       </tr>
     `;
   }).join("");
 }
 
-// فیلتر زنده برنامه‌های سرویس
 document.getElementById("maintenanceSearch")
   ?.addEventListener("input", renderMaintenancePlans);
 
 document.getElementById("maintenanceStatusFilter")
   ?.addEventListener("change", renderMaintenancePlans);
-
-// ==========================================
-// غیرفعال‌سازی برنامه سرویس
-// ==========================================
 
 async function deactivateMaintenancePlan(planId) {
   const plan = maintenancePlans.find(item => item.id === planId);
@@ -2970,7 +2853,6 @@ async function deactivateMaintenancePlan(planId) {
   }
 }
 
-// باز کردن فرم ثبت سرویس
 async function openMaintenanceRecordForm() {
   const container = document.getElementById(
     "maintenanceRecordFormContainer"
@@ -2986,7 +2868,6 @@ async function openMaintenanceRecordForm() {
 
   container.style.display = "block";
 
-  // دریافت تعمیرکاران فعال
   const technicianSelect = document.getElementById(
     "maintenanceRecordTechnician"
   );
@@ -3021,8 +2902,6 @@ async function openMaintenanceRecordForm() {
   }
 }
 
-
-// بستن فرم ثبت سرویس
 function closeMaintenanceRecordForm() {
   document.getElementById(
     "maintenanceRecordFormContainer"
@@ -3035,7 +2914,6 @@ function closeMaintenanceRecordForm() {
   ).textContent = "";
 }
 
-// ثبت سرویس جدید
 document.getElementById("maintenanceRecordForm")
   .addEventListener("submit", async function (event) {
 
@@ -3106,7 +2984,6 @@ document.getElementById("maintenanceRecordForm")
 
       closeMaintenanceRecordForm();
 
-      // به‌روزرسانی سوابق و فهرست برنامه‌ها
       await showMaintenanceRecords(currentMaintenancePlanId);
       await loadMaintenancePlans();
 
@@ -3120,7 +2997,6 @@ document.getElementById("maintenanceRecordForm")
     }
   });
 
-// نمایش جزئیات برنامه سرویس
 async function showMaintenanceDetails(planId) {
   const modal = document.getElementById("maintenanceDetailsModal");
   const content = document.getElementById("maintenanceDetailsContent");
@@ -3149,7 +3025,7 @@ async function showMaintenanceDetails(planId) {
 
         <div class="detail-item">
           <span>شناسه برنامه</span>
-          <strong>${escapeMaintenanceHTML(plan.id)}</strong>
+          <strong>#${escapeMaintenanceHTML(formatNumber(plan.id))}</strong>
         </div>
 
         <div class="detail-item">
@@ -3164,7 +3040,7 @@ async function showMaintenanceDetails(planId) {
 
         <div class="detail-item">
           <span>فاصله سرویس</span>
-          <strong>${escapeMaintenanceHTML(plan.interval_days)} روز</strong>
+          <strong>${escapeMaintenanceHTML(formatNumber(plan.interval_days))} روز</strong>
         </div>
 
         <div class="detail-item">
@@ -3206,17 +3082,300 @@ async function showMaintenanceDetails(planId) {
   }
 }
 
-
-// بستن پنجره جزئیات
 function closeMaintenanceDetailsModal() {
   document.getElementById("maintenanceDetailsModal")
     .classList.remove("show");
 }
 
-// ---------------- اجرای اولیه سامانه ----------------
+// ---------------- مدیریت کاربران و تخصیص نقش ----------------
+async function loadUsers() {
+  const body = document.getElementById("usersTableBody");
+  if (!body || currentAuthenticatedUser?.role !== "service_manager") return;
+  try {
+    const response = await fetch(`${API_URL}/users`);
+    const data = await response.json().catch(() => []);
+    if (!response.ok) throw new Error(data.detail || "دریافت کاربران ناموفق بود");
+    const roles = { station_manager: "مدیر جایگاه", station_operator: "اپراتور جایگاه", technician: "تعمیرکار", service_manager: "مدیر شرکت خدماتی" };
+    body.innerHTML = data.length ? data.map(user => `<tr><td><strong>${escapeHTML(user.full_name)}</strong></td><td>${escapeHTML(user.username)}</td><td>${roles[user.role] || user.role}</td><td>${escapeHTML(user.station_ids || user.technician_specialty || (user.technician_id ? `تعمیرکار #${user.technician_id}` : "—"))}</td><td><span class="technician-status ${user.is_active ? "active" : "inactive"}">${user.is_active ? "فعال" : "غیرفعال"}</span></td><td>${user.role === "service_manager" ? "—" : `<div class="station-actions"><button class="action" onclick="editUser(${user.id}, '${escapeHTML(user.full_name).replace(/'/g, "&#39;")}', '${user.role}', '${escapeHTML(user.station_ids || "")}')">ویرایش</button> <button class="action ${user.is_active ? "danger-action" : ""}" onclick="toggleUserActive(${user.id}, ${user.is_active ? "false" : "true"}, '${escapeHTML(user.full_name).replace(/'/g, "&#39;")}')">${user.is_active ? "غیرفعال‌سازی" : "فعال‌سازی"}</button></div>`}</td></tr>`).join("") : `<tr><td colspan="6" class="empty-state">کاربری ثبت نشده است.</td></tr>`;
+  } catch (error) { body.innerHTML = `<tr><td colspan="6" class="empty-state">${escapeHTML(error.message)}</td></tr>`; }
+}
 
-render();
-loadStations();
-loadFaults();
-loadDashboardTechnicians();
-loadNotifications();
+const userRoleSelect = document.getElementById("newUserRole");
+if (userRoleSelect) userRoleSelect.addEventListener("change", () => {
+  const isTechnician = userRoleSelect.value === "technician";
+  document.getElementById("newUserStationsGroup").style.display = isTechnician ? "none" : "";
+  document.getElementById("newUserTechnicianGroup").style.display = isTechnician ? "" : "none";
+});
+
+document.getElementById("userCreateForm")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const role = document.getElementById("newUserRole").value;
+  const stationIds = document.getElementById("newUserStations").value.split(/[،,]/).map(x => x.trim()).filter(Boolean);
+  const payload = { username: document.getElementById("newUsername").value.trim(), password: document.getElementById("newUserPassword").value, full_name: document.getElementById("newUserFullName").value.trim(), role, station_ids: role === "technician" ? [] : stationIds, technician_id: role === "technician" ? Number(document.getElementById("newUserTechnicianId").value) : null };
+  const message = document.getElementById("userCreateMessage");
+  try {
+    const response = await fetch(`${API_URL}/users`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.detail || "ایجاد کاربر ناموفق بود");
+    message.textContent = "حساب کاربری با موفقیت ایجاد شد."; message.className = "message success";
+    event.target.reset(); document.getElementById("newUserStationsGroup").style.display = ""; document.getElementById("newUserTechnicianGroup").style.display = "none"; await loadUsers();
+  } catch (error) { message.textContent = error.message; message.className = "message error"; }
+});
+
+async function editUser(userId, currentName, role, currentStations) {
+  const fullName = prompt("نام و نام خانوادگی:", currentName);
+  if (!fullName || fullName.trim().length < 2) return;
+  const payload = { full_name: fullName.trim() };
+  if (role === "station_manager" || role === "station_operator") {
+    const stationText = prompt(role === "station_manager" ? "شناسه جایگاه‌ها (با ویرگول جدا کنید):" : "شناسه یک جایگاه:", currentStations);
+    if (stationText === null) return;
+    payload.station_ids = stationText.split(/[،,]/).map(x => x.trim()).filter(Boolean);
+  }
+
+  try {
+    const response = await fetch(`${API_URL}/users/${userId}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.detail || "ویرایش کاربر ناموفق بود");
+
+    if (confirm("آیا می‌خواهید رمز عبور این کاربر را هم بازنشانی کنید؟")) {
+      const newPassword = prompt("رمز عبور جدید را وارد کنید (حداقل ۸ نویسه):");
+      if (newPassword === null) {
+        await loadUsers();
+        return;
+      }
+      if (newPassword.length < 8) throw new Error("رمز عبور باید حداقل ۸ نویسه داشته باشد.");
+      const confirmPassword = prompt("رمز عبور جدید را دوباره وارد کنید:");
+      if (confirmPassword === null) {
+        await loadUsers();
+        return;
+      }
+      if (newPassword !== confirmPassword) throw new Error("تکرار رمز عبور با رمز جدید مطابقت ندارد.");
+
+      const resetResponse = await fetch(`${API_URL}/users/${userId}/password`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ new_password: newPassword })
+      });
+      const resetData = await resetResponse.json().catch(() => ({}));
+      if (!resetResponse.ok) throw new Error(resetData.detail || "بازنشانی رمز عبور ناموفق بود");
+      alert("مشخصات و رمز عبور کاربر با موفقیت به‌روزرسانی شد.");
+    }
+
+    await loadUsers();
+  } catch (error) {
+    alert(error.message);
+    await loadUsers();
+  }
+}
+
+async function toggleUserActive(userId, active, fullName) {
+  if (!confirm(`${active ? "فعال‌سازی" : "غیرفعال‌سازی"} حساب «${fullName}» انجام شود؟`)) return;
+  try {
+    const response = await fetch(`${API_URL}/users/${userId}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ full_name: fullName, is_active: active }) });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.detail || "به‌روزرسانی حساب ناموفق بود");
+    await loadUsers();
+  } catch (error) { alert(error.message); }
+}
+
+// ---------------- احراز هویت و اجرای اولیه سامانه ----------------
+
+const AUTH_TOKEN_KEY = "sookhtyar_access_token";
+const nativeFetch = window.fetch.bind(window);
+let currentAuthenticatedUser = null;
+let authRedirecting = false;
+
+window.fetch = function (input, init = {}) {
+  const requestUrl = typeof input === "string" ? input : input.url;
+  const headers = new Headers(init.headers || (input instanceof Request ? input.headers : undefined));
+  const token = sessionStorage.getItem(AUTH_TOKEN_KEY);
+  if (token && !String(requestUrl).includes("/auth/login")) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+  return nativeFetch(input, { ...init, headers }).then(response => {
+    if (response.status === 401 && token && !String(requestUrl).includes("/auth/login") && !authRedirecting) {
+      authRedirecting = true;
+      sessionStorage.removeItem(AUTH_TOKEN_KEY);
+      showLoginScreen("نشست ورود منقضی شده است. لطفاً دوباره وارد شوید.");
+    }
+    return response;
+  });
+};
+
+function showLoginScreen(message = "") {
+  document.getElementById("appLayout").style.display = "none";
+  document.getElementById("loginScreen").style.display = "flex";
+  const messageBox = document.getElementById("loginMessage");
+  messageBox.textContent = message;
+  document.getElementById("loginPassword").value = "";
+}
+
+function showApplication(user) {
+  currentAuthenticatedUser = user || {};
+  document.getElementById("loginScreen").style.display = "none";
+  document.getElementById("appLayout").style.display = "";
+  const name = currentAuthenticatedUser.full_name || currentAuthenticatedUser.username || "کاربر سامانه";
+  const roleNames = {
+    service_manager: "مدیر خدمات",
+    station_manager: "مدیر جایگاه",
+    station_operator: "اپراتور جایگاه",
+    technician: "تعمیرکار"
+  };
+  document.getElementById("currentUserName").textContent = name;
+  document.getElementById("currentUserRole").textContent = roleNames[currentAuthenticatedUser.role] || "حساب کاربری";
+  const avatarEl = document.querySelector(".profile .avatar");
+  if (avatarEl && name.trim()) {
+    avatarEl.textContent = name.trim().charAt(0);
+  }
+  applyRoleNavigation();
+  initializeApplication();
+}
+
+function applyRoleNavigation() {
+  const role = currentAuthenticatedUser?.role;
+  const permissions = {
+    service_manager: ["dashboard", "faults", "stations", "technicians", "users", "reports", "maintenance", "notifications"],
+    station_manager: ["dashboard", "faults", "stations", "maintenance", "notifications"],
+    station_operator: ["dashboard", "faults", "notifications"],
+    technician: ["dashboard", "faults", "notifications"]
+  };
+  const allowed = permissions[role] || [];
+  document.querySelectorAll(".nav-item[data-page]").forEach(item => { item.style.display = allowed.includes(item.dataset.page) ? "flex" : "none"; });
+  const registerFaultButton = document.getElementById("registerFaultButton");
+  if (registerFaultButton) registerFaultButton.style.display = role === "station_operator" ? "inline-flex" : "none";
+  const addStationButton = document.getElementById("addStationButton");
+  if (addStationButton) addStationButton.style.display = role === "station_manager" ? "inline-flex" : "none";
+  const dashboardTechSection = document.getElementById("dashboardTechnicians")?.closest(".section");
+  if (dashboardTechSection) dashboardTechSection.style.display = role === "service_manager" ? "" : "none";
+  const dashboardTitle = document.querySelector("#dashboardPage .topbar h1");
+  if (dashboardTitle) dashboardTitle.textContent = ({ service_manager: "پیشخوان مدیر شرکت خدماتی", station_manager: "پیشخوان مدیر جایگاه", station_operator: "پیشخوان اپراتور جایگاه", technician: "پیشخوان تعمیرکار" })[role] || "پیشخوان سوخت‌یار";
+}
+
+function initializeApplication() {
+  render();
+  loadStations();
+  loadFaults();
+  if (currentAuthenticatedUser?.role === "service_manager") { loadDashboardTechnicians(); loadUsers(); }
+  loadNotifications();
+}
+
+async function changeOwnPassword() {
+  const currentPassword = prompt("رمز عبور فعلی را وارد کنید:");
+  if (currentPassword === null) return;
+
+  const newPassword = prompt("رمز عبور جدید را وارد کنید (حداقل ۸ نویسه):");
+  if (newPassword === null) return;
+  if (newPassword.length < 8) {
+    alert("رمز عبور جدید باید حداقل ۸ نویسه داشته باشد.");
+    return;
+  }
+
+  const confirmation = prompt("رمز عبور جدید را دوباره وارد کنید:");
+  if (confirmation === null) return;
+  if (newPassword !== confirmation) {
+    alert("تکرار رمز عبور با رمز جدید مطابقت ندارد.");
+    return;
+  }
+
+  try {
+    const response = await fetch(`${API_URL}/auth/change-password`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        current_password: currentPassword,
+        new_password: newPassword
+      })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.detail || "تغییر رمز عبور ناموفق بود");
+    logout("رمز عبور تغییر کرد. لطفاً با رمز جدید دوباره وارد شوید.");
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+async function logout(message = "") {
+  sessionStorage.removeItem(AUTH_TOKEN_KEY);
+  currentAuthenticatedUser = null;
+  authRedirecting = false;
+  showLoginScreen(message);
+}
+
+const passwordInput = document.getElementById("loginPassword");
+const togglePasswordButton = document.getElementById("togglePassword");
+
+togglePasswordButton.addEventListener("click", function () {
+  const shouldShowPassword = passwordInput.type === "password";
+  passwordInput.type = shouldShowPassword ? "text" : "password";
+  togglePasswordButton.innerHTML = shouldShowPassword
+    ? '<svg class="eye-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>'
+    : '<svg class="eye-off-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a15.7 15.7 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.2 0 2.3-.2 3.3-.6"/></svg>';
+  const label = shouldShowPassword ? "مخفی‌کردن رمز عبور" : "نمایش رمز عبور";
+  togglePasswordButton.setAttribute("aria-label", label);
+  togglePasswordButton.setAttribute("title", label);
+  togglePasswordButton.setAttribute("aria-pressed", String(shouldShowPassword));
+});
+
+document.getElementById("loginForm").addEventListener("submit", async function (event) {
+  event.preventDefault();
+  const username = document.getElementById("loginUsername").value.trim();
+  const password = document.getElementById("loginPassword").value;
+  const button = document.getElementById("loginButton");
+  const message = document.getElementById("loginMessage");
+  button.disabled = true;
+  button.textContent = "در حال ورود...";
+  message.textContent = "";
+  try {
+    const response = await nativeFetch(`${API_URL}/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, password })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(typeof result.detail === "string" ? result.detail : "نام کاربری یا رمز عبور صحیح نیست.");
+    }
+    const token = result.access_token || result.token;
+    if (!token) throw new Error("توکن ورود از سرور دریافت نشد. پاسخ API را بررسی کنید.");
+    sessionStorage.setItem(AUTH_TOKEN_KEY, token);
+    let user = result.user || null;
+    if (!user) {
+      const meResponse = await window.fetch(`${API_URL}/auth/me`);
+      const meResult = await meResponse.json().catch(() => ({}));
+      if (!meResponse.ok) throw new Error(meResult.detail || "دریافت اطلاعات حساب کاربری ناموفق بود.");
+      user = meResult.user || meResult;
+    }
+    showApplication(user);
+  } catch (error) {
+    sessionStorage.removeItem(AUTH_TOKEN_KEY);
+    message.textContent = error.message || "ورود ناموفق بود.";
+  } finally {
+    button.disabled = false;
+    button.textContent = "ورود به سامانه";
+  }
+});
+
+async function checkExistingLogin() {
+  const token = sessionStorage.getItem(AUTH_TOKEN_KEY);
+  if (!token) {
+    showLoginScreen();
+    return;
+  }
+  try {
+    const response = await nativeFetch(`${API_URL}/auth/me`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error("نشست ورود منقضی شده است. دوباره وارد شوید.");
+    showApplication(result.user || result);
+  } catch (error) {
+    sessionStorage.removeItem(AUTH_TOKEN_KEY);
+    showLoginScreen(error.message);
+  }
+}
+
+checkExistingLogin();
