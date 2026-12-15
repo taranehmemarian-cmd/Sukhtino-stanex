@@ -1024,9 +1024,14 @@ async function showFaultDetails(id) {
     } else if (!eligibleTechniciansData.length) {
       assignmentFormHTML = `<p class="empty-state">تعمیرکار فعال با تخصص متناسب با این تجهیز پیدا نشد.</p>`;
     } else {
+      const previousAssignment = assignmentsData.find(item => item.ended_at && Number(item.technician_id) !== Number(activeAssignment?.technician_id));
+      const previousTechnicianButton = (!activeAssignment && fault.workflowStatus === "REASSIGNMENT_REQUESTED" && previousAssignment)
+        ? `<button class="action" type="button" onclick="assignPreviousTechnicianToFault(${Number(fault.id)}, ${Number(previousAssignment.technician_id)})">بازگرداندن به تعمیرکار قبلی (${escapeHTML(previousAssignment.technician_name || "تعمیرکار قبلی")})</button>`
+        : "";
       assignmentFormHTML = `
         <div class="fault-assignment-form">
-          <div class="form-group"><label for="faultTechnicianSelect">انتخاب تعمیرکار برای تخصیص یا ارجاع مجدد</label>
+          ${previousTechnicianButton}
+          <div class="form-group"><label for="faultTechnicianSelect">انتخاب تعمیرکار جدید برای تخصیص یا ارجاع مجدد</label>
             <select id="faultTechnicianSelect"><option value="">انتخاب تعمیرکار</option>
               ${eligibleTechniciansData.map(technician => `<option value="${Number(technician.id)}" ${activeAssignment && Number(activeAssignment.technician_id) === Number(technician.id) ? "selected" : ""}>${escapeHTML(technician.full_name)}${technician.specialty ? ` - ${escapeHTML(technician.specialty)}` : ""}</option>`).join("")}
             </select></div>
@@ -1160,6 +1165,22 @@ async function assignTechnicianToFault(faultId) {
     message.className = "message error";
     button.disabled = false;
     button.textContent = "تخصیص تعمیرکار";
+  }
+}
+
+
+async function assignPreviousTechnicianToFault(faultId, technicianId) {
+  if (!confirm("آیا مأموریت به تعمیرکار قبلی بازگردانده شود؟")) return;
+  try {
+    await workflowPost(`/faults/${faultId}/assign`, {
+      technician_id: Number(technicianId),
+      notes: "بازگشت مأموریت به تعمیرکار قبلی طبق تصمیم مدیر خدمات"
+    });
+    alert("مأموریت به تعمیرکار قبلی بازگردانده شد.");
+    await loadFaults();
+    await showFaultDetails(faultId);
+  } catch (error) {
+    alert(error.message || "بازگرداندن مأموریت ناموفق بود.");
   }
 }
 
@@ -1354,7 +1375,21 @@ function renderNotifications(notifications) {
     urgent_fault: "خرابی فوری",
     technician_assigned: "تخصیص تکنسین",
     fault_status_changed: "تغییر وضعیت خرابی",
-    maintenance_record_created: "سرویس دوره‌ای"
+    maintenance_record_created: "سرویس دوره‌ای",
+    maintenance_plan_created: "برنامه سرویس",
+    maintenance_due: "سررسید سرویس",
+    maintenance_overdue: "سرویس عقب‌افتاده",
+    repair_action_added: "اقدام تعمیراتی",
+    fault_approved: "تأیید خرابی",
+    fault_rejected: "رد خرابی",
+    mission_accepted: "پذیرش مأموریت",
+    awaiting_station_confirmation: "در انتظار تأیید جایگاه",
+    repair_result_rejected: "رد نتیجه تعمیر",
+    fault_completed: "تکمیل تعمیر",
+    technician_unable: "عدم امکان انجام مأموریت",
+    subscription_created: "ثبت اشتراک",
+    subscription_activated: "فعال‌سازی اشتراک",
+    subscription_cancelled: "لغو اشتراک"
   };
 
   list.innerHTML = notifications.map(notification => {
@@ -1498,6 +1533,8 @@ function showPage(page) {
   const maintenancePage = document.getElementById("maintenancePage");
   const techniciansPage = document.getElementById("techniciansPage");
   const usersPage = document.getElementById("usersPage");
+  const companiesPage = document.getElementById("companiesPage");
+  const subscriptionsPage = document.getElementById("subscriptionsPage");
 
   dashboardPage.classList.toggle(
     "page-hidden",
@@ -1512,6 +1549,8 @@ function showPage(page) {
   );
   techniciansPage.classList.toggle("page-hidden", page !== "technicians");
   usersPage?.classList.toggle("page-hidden", page !== "users");
+  companiesPage?.classList.toggle("page-hidden", page !== "companies");
+  subscriptionsPage?.classList.toggle("page-hidden", page !== "subscriptions");
   notificationsPage.classList.toggle(
     "page-hidden",
     page !== "notifications"
@@ -1529,6 +1568,10 @@ function showPage(page) {
     loadTechnicians();
   } else if (page === "users") {
     loadUsers();
+  } else if (page === "companies") {
+    loadServiceCompaniesPage();
+  } else if (page === "subscriptions") {
+    loadSubscriptionData();
   } else if (page === "maintenance") {
     loadMaintenancePlans();
   } else if (page === "notifications") {
@@ -1554,7 +1597,7 @@ async function loadStationsForManagement() {
   const list = document.getElementById("stationList");
 
   list.innerHTML = `
-    <tr><td colspan="7" class="empty-state">
+    <tr><td colspan="8" class="empty-state">
       در حال دریافت اطلاعات جایگاه‌ها...
     </td></tr>
   `;
@@ -1587,7 +1630,7 @@ async function loadStationsForManagement() {
     console.error("Station management loading error:", error);
 
     list.innerHTML = `
-      <tr><td colspan="7" class="empty-state">
+      <tr><td colspan="8" class="empty-state">
         ${escapeHTML(error.message || "خطا در دریافت اطلاعات")}
       </td></tr>
     `;
@@ -1625,7 +1668,7 @@ function renderManagedStations() {
 
   if (!filtered.length) {
     list.innerHTML = `
-      <tr><td colspan="7" class="empty-state">
+      <tr><td colspan="8" class="empty-state">
         جایگاهی با این مشخصات پیدا نشد.
       </td></tr>
     `;
@@ -1639,6 +1682,7 @@ function renderManagedStations() {
       <td>${escapeHTML(station.city_or_district || "—")}</td>
       <td>${escapeHTML(station.county || "—")}</td>
       <td>${escapeHTML(station.fuel_types || "—")}</td>
+      <td>${escapeHTML(station.service_company_name || "بدون قرارداد فعال")}</td>
       <td>${escapeHTML(station.verification_status || "—")}</td>
       <td>
         <div class="station-actions">
@@ -1734,6 +1778,8 @@ async function showStationDetails(stationId) {
       ["شهرستان", station.county],
       ["نشانی / کد موقعیت", station.address_or_location_code],
       ["نوع سوخت", station.fuel_types],
+      ["شرکت خدماتی فعال", station.service_company_name],
+      ["شروع قرارداد خدماتی", station.service_contract_start_date],
       ["شماره تماس", station.phone],
       ["وضعیت بررسی", station.verification_status],
       ["منبع اطلاعات", station.source]
@@ -3096,7 +3142,7 @@ async function loadUsers() {
     const data = await response.json().catch(() => []);
     if (!response.ok) throw new Error(data.detail || "دریافت کاربران ناموفق بود");
     const roles = { station_manager: "مدیر جایگاه", station_operator: "اپراتور جایگاه", technician: "تعمیرکار", service_manager: "مدیر شرکت خدماتی" };
-    body.innerHTML = data.length ? data.map(user => `<tr><td><strong>${escapeHTML(user.full_name)}</strong></td><td>${escapeHTML(user.username)}</td><td>${roles[user.role] || user.role}</td><td>${escapeHTML(user.station_ids || user.technician_specialty || (user.technician_id ? `تعمیرکار #${user.technician_id}` : "—"))}</td><td><span class="technician-status ${user.is_active ? "active" : "inactive"}">${user.is_active ? "فعال" : "غیرفعال"}</span></td><td>${user.role === "service_manager" ? "—" : `<div class="station-actions"><button class="action" onclick="editUser(${user.id}, '${escapeHTML(user.full_name).replace(/'/g, "&#39;")}', '${user.role}', '${escapeHTML(user.station_ids || "")}')">ویرایش</button> <button class="action ${user.is_active ? "danger-action" : ""}" onclick="toggleUserActive(${user.id}, ${user.is_active ? "false" : "true"}, '${escapeHTML(user.full_name).replace(/'/g, "&#39;")}')">${user.is_active ? "غیرفعال‌سازی" : "فعال‌سازی"}</button></div>`}</td></tr>`).join("") : `<tr><td colspan="6" class="empty-state">کاربری ثبت نشده است.</td></tr>`;
+    body.innerHTML = data.length ? data.map(user => `<tr><td><strong>${escapeHTML(user.full_name)}</strong></td><td>${escapeHTML(user.username)}</td><td>${roles[user.role] || user.role}</td><td>${escapeHTML(user.station_ids || user.technician_specialty || (user.technician_id ? `تعمیرکار #${user.technician_id}` : "—"))}</td><td><span class="technician-status ${user.is_active ? "active" : "inactive"}">${user.is_active ? "فعال" : "غیرفعال"}</span></td><td>${user.role === "service_manager" && !currentAuthenticatedUser?.is_platform_admin ? "—" : `<div class="station-actions">${user.role !== "service_manager" ? `<button class="action" onclick="editUser(${user.id}, '${escapeHTML(user.full_name).replace(/'/g, "&#39;")}', '${user.role}', '${escapeHTML(user.station_ids || "")}')">ویرایش</button>` : ""} <button class="action ${user.is_active ? "danger-action" : ""}" onclick="toggleUserActive(${user.id}, ${user.is_active ? "false" : "true"}, '${escapeHTML(user.full_name).replace(/'/g, "&#39;")}')">${user.is_active ? "غیرفعال‌سازی" : "فعال‌سازی"}</button></div>`}</td></tr>`).join("") : `<tr><td colspan="6" class="empty-state">کاربری ثبت نشده است.</td></tr>`;
   } catch (error) { body.innerHTML = `<tr><td colspan="6" class="empty-state">${escapeHTML(error.message)}</td></tr>`; }
 }
 
@@ -3182,6 +3228,167 @@ async function toggleUserActive(userId, active, fullName) {
   } catch (error) { alert(error.message); }
 }
 
+// ---------------- مدیریت شرکت‌های خدماتی و قراردادها ----------------
+
+async function loadServiceCompaniesPage() {
+  if (!currentAuthenticatedUser?.is_platform_admin) return;
+  const companyBody = document.getElementById("companiesTableBody");
+  const contractsBody = document.getElementById("contractsTableBody");
+  try {
+    const [companyResponse, stationResponse, contractResponse] = await Promise.all([
+      fetch(`${API_URL}/service-companies`),
+      fetch(`${API_URL}/stations`),
+      fetch(`${API_URL}/station-service-contracts`)
+    ]);
+    const [companyData, stationData, contractData] = await Promise.all([
+      companyResponse.json(), stationResponse.json(), contractResponse.json()
+    ]);
+    if (!companyResponse.ok) throw new Error(companyData.detail || "دریافت شرکت‌ها ناموفق بود.");
+    if (!stationResponse.ok) throw new Error(stationData.detail || "دریافت جایگاه‌ها ناموفق بود.");
+    if (!contractResponse.ok) throw new Error(contractData.detail || "دریافت قراردادها ناموفق بود.");
+
+    const companies = companyData.companies || [];
+    const stations = stationData.stations || [];
+    const contracts = contractData.contracts || [];
+    const companyOptions = companies.map(c => `<option value="${c.id}">${escapeHTML(c.company_name)}</option>`).join("");
+    document.getElementById("managerCompanyId").innerHTML = `<option value="">انتخاب شرکت</option>${companyOptions}`;
+    document.getElementById("contractCompanyId").innerHTML = `<option value="">انتخاب شرکت</option>${companyOptions}`;
+    document.getElementById("contractStationId").innerHTML = `<option value="">انتخاب جایگاه</option>${stations.map(st => `<option value="${escapeHTML(st.station_id)}">${escapeHTML(st.station_name)} (${escapeHTML(st.station_id)})</option>`).join("")}`;
+
+    companyBody.innerHTML = companies.length ? companies.map(c => `<tr>
+      <td>${formatNumber(c.id)}</td><td><strong>${escapeHTML(c.company_name)}</strong></td>
+      <td>${escapeHTML(c.phone || "—")}</td><td>${formatNumber(c.active_stations || 0)}</td>
+      <td>${formatNumber(c.technician_count || 0)}</td>
+      <td><span class="technician-status ${c.is_active ? "active" : "inactive"}">${c.is_active ? "فعال" : "غیرفعال"}</span></td>
+      <td>
+        <div class="station-actions">
+          <button class="action edit-company-button" data-id="${c.id}" data-name="${escapeHTML(c.company_name)}" data-national-id="${escapeHTML(c.national_id || "")}" data-phone="${escapeHTML(c.phone || "")}" data-email="${escapeHTML(c.email || "")}" data-address="${escapeHTML(c.address || "")}">ویرایش</button>
+          <button class="action" onclick="toggleServiceCompany(${c.id}, ${c.is_active ? "false" : "true"})">${c.is_active ? "غیرفعال‌سازی" : "فعال‌سازی"}</button>
+        </div>
+      </td>
+    </tr>`).join("") : `<tr><td colspan="7">شرکتی ثبت نشده است.</td></tr>`;
+
+    contractsBody.innerHTML = contracts.length ? contracts.map(c => `<tr>
+      <td>${escapeHTML(c.station_name)} (${escapeHTML(c.station_id)})</td>
+      <td>${escapeHTML(c.company_name)}</td><td>${escapeHTML(c.start_date || "—")}</td>
+      <td>${escapeHTML(c.end_date || "—")}</td>
+      <td><span class="technician-status ${c.status === "ACTIVE" ? "active" : "inactive"}">${c.status === "ACTIVE" ? "فعال" : "پایان‌یافته"}</span></td>
+      <td>${escapeHTML(c.notes || "—")}</td></tr>`).join("") : `<tr><td colspan="6">قراردادی ثبت نشده است.</td></tr>`;
+  } catch (error) {
+    companyBody.innerHTML = `<tr><td colspan="7">${escapeHTML(error.message)}</td></tr>`;
+    contractsBody.innerHTML = `<tr><td colspan="6">${escapeHTML(error.message)}</td></tr>`;
+  }
+}
+
+document.getElementById("serviceCompanyForm")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const message = document.getElementById("companyFormMessage");
+  const payload = {
+    company_name: document.getElementById("companyName").value.trim(),
+    national_id: document.getElementById("companyNationalId").value.trim() || null,
+    phone: document.getElementById("companyPhone").value.trim() || null,
+    email: document.getElementById("companyEmail").value.trim() || null,
+    address: document.getElementById("companyAddress").value.trim() || null
+  };
+  try {
+    const response = await fetch(`${API_URL}/service-companies`, {
+      method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload)
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || "ثبت شرکت ناموفق بود.");
+    message.textContent = "شرکت با موفقیت ثبت شد.";
+    message.className = "message success";
+    event.target.reset();
+    await loadServiceCompaniesPage();
+  } catch (error) { message.textContent = error.message; message.className = "message error"; }
+});
+
+async function toggleServiceCompany(companyId, isActive) {
+  const action = isActive ? "فعال" : "غیرفعال";
+  if (!confirm(`شرکت ${action} شود؟`)) return;
+  try {
+    const response = await fetch(`${API_URL}/service-companies/${companyId}`, {
+      method: "PUT", headers: {"Content-Type":"application/json"}, body: JSON.stringify({is_active:isActive})
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || "تغییر وضعیت شرکت ناموفق بود.");
+    await loadServiceCompaniesPage();
+  } catch (error) { alert(error.message); }
+}
+
+document.getElementById("companiesTableBody")?.addEventListener("click", async event => {
+  const button = event.target.closest(".edit-company-button");
+  if (!button) return;
+  const companyId = Number(button.dataset.id);
+  const companyName = prompt("نام شرکت:", button.dataset.name || "");
+  if (companyName === null) return;
+  const nationalId = prompt("شناسه ملی:", button.dataset.nationalId || "");
+  if (nationalId === null) return;
+  const phone = prompt("شماره تماس:", button.dataset.phone || "");
+  if (phone === null) return;
+  const email = prompt("ایمیل:", button.dataset.email || "");
+  if (email === null) return;
+  const address = prompt("نشانی:", button.dataset.address || "");
+  if (address === null) return;
+  try {
+    const response = await fetch(`${API_URL}/service-companies/${companyId}`, {
+      method:"PUT", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        company_name:companyName.trim(), national_id:nationalId.trim() || null,
+        phone:phone.trim() || null, email:email.trim() || null, address:address.trim() || null
+      })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || "ویرایش شرکت ناموفق بود.");
+    await loadServiceCompaniesPage();
+  } catch(error) { alert(error.message); }
+});
+
+document.getElementById("companyManagerForm")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const companyId = document.getElementById("managerCompanyId").value;
+  const message = document.getElementById("companyManagerMessage");
+  try {
+    const response = await fetch(`${API_URL}/service-companies/${companyId}/manager`, {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        full_name:document.getElementById("companyManagerName").value.trim(),
+        username:document.getElementById("companyManagerUsername").value.trim(),
+        password:document.getElementById("companyManagerPassword").value
+      })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || "ایجاد مدیر شرکت ناموفق بود.");
+    message.textContent = "حساب مدیر شرکت ایجاد شد.";
+    message.className = "message success";
+    event.target.reset();
+  } catch(error) { message.textContent = error.message; message.className = "message error"; }
+});
+
+document.getElementById("stationContractForm")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const message = document.getElementById("contractFormMessage");
+  const payload = {
+    station_id:document.getElementById("contractStationId").value,
+    service_company_id:Number(document.getElementById("contractCompanyId").value),
+    start_date:document.getElementById("contractStartDate").value || null,
+    notes:document.getElementById("contractNotes").value.trim() || null
+  };
+  const stationLabel = document.getElementById("contractStationId").selectedOptions[0]?.textContent || payload.station_id;
+  if (!confirm(`با ثبت این قرارداد، قرارداد فعال قبلی جایگاه «${stationLabel}» پایان می‌یابد. ادامه می‌دهید؟`)) return;
+  try {
+    const response = await fetch(`${API_URL}/station-service-contracts`, {
+      method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload)
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || "ثبت قرارداد ناموفق بود.");
+    message.textContent = "قرارداد جدید ثبت شد و قرارداد قبلی در تاریخچه باقی ماند.";
+    message.className = "message success";
+    event.target.reset();
+    await loadServiceCompaniesPage();
+  } catch(error) { message.textContent = error.message; message.className = "message error"; }
+});
+
 // ---------------- احراز هویت و اجرای اولیه سامانه ----------------
 
 const AUTH_TOKEN_KEY = "sookhtyar_access_token";
@@ -3226,7 +3433,9 @@ function showApplication(user) {
     technician: "تعمیرکار"
   };
   document.getElementById("currentUserName").textContent = name;
-  document.getElementById("currentUserRole").textContent = roleNames[currentAuthenticatedUser.role] || "حساب کاربری";
+  document.getElementById("currentUserRole").textContent =
+    currentAuthenticatedUser.is_platform_admin ? "مدیر کل سوخت‌یار" :
+    (roleNames[currentAuthenticatedUser.role] || "حساب کاربری");
   const avatarEl = document.querySelector(".profile .avatar");
   if (avatarEl && name.trim()) {
     avatarEl.textContent = name.trim().charAt(0);
@@ -3238,11 +3447,12 @@ function showApplication(user) {
 function applyRoleNavigation() {
   const role = currentAuthenticatedUser?.role;
   const permissions = {
-    service_manager: ["dashboard", "faults", "stations", "technicians", "users", "reports", "maintenance", "notifications"],
-    station_manager: ["dashboard", "faults", "stations", "maintenance", "notifications"],
-    station_operator: ["dashboard", "faults", "notifications"],
-    technician: ["dashboard", "faults", "notifications"]
+    service_manager: ["dashboard", "faults", "stations", "technicians", "users", "reports", "maintenance", "notifications", "subscriptions"],
+    station_manager: ["dashboard", "faults", "stations", "maintenance", "notifications", "subscriptions"],
+    station_operator: ["dashboard", "faults", "notifications", "subscriptions"],
+    technician: ["dashboard", "faults", "notifications", "subscriptions"]
   };
+  if (currentAuthenticatedUser?.is_platform_admin) permissions.service_manager.push("companies");
   const allowed = permissions[role] || [];
   document.querySelectorAll(".nav-item[data-page]").forEach(item => { item.style.display = allowed.includes(item.dataset.page) ? "flex" : "none"; });
   const registerFaultButton = document.getElementById("registerFaultButton");
@@ -3379,3 +3589,323 @@ async function checkExistingLogin() {
 }
 
 checkExistingLogin();
+
+
+// =========================================================
+// اشتراک‌ها و صورتحساب‌ها - بدون اتصال درگاه پرداخت
+// =========================================================
+let subscriptionPlansCache = [];
+let subscriptionCompaniesCache = [];
+let subscriptionStationsCache = [];
+
+function subscriptionStatusLabel(status) {
+  return ({ ACTIVE: "فعال", PENDING: "در انتظار پرداخت", EXPIRED: "منقضی", CANCELLED: "لغوشده" })[status] || status;
+}
+function subscriptionAccountLabel(type) {
+  return type === "service_company" ? "شرکت خدماتی" : "جایگاه سوخت";
+}
+function subscriptionAmount(value, currency) {
+  return `${formatNumber(value)} ${escapeHTML(currency || "IRR")}`;
+}
+function renderSubscriptionPlanOptions() {
+  const type = document.getElementById("subAccountType")?.value || "service_company";
+  const select = document.getElementById("subPlanSelect");
+  if (!select) return;
+  const options = subscriptionPlansCache.filter(plan => plan.account_type === type && Number(plan.is_active) === 1);
+  select.innerHTML = `<option value="">انتخاب پلن</option>` + options.map(plan =>
+    `<option value="${Number(plan.id)}">${escapeHTML(plan.name)} - ${plan.billing_cycle === "yearly" ? "سالانه" : "ماهانه"} - ${subscriptionAmount(plan.price_amount, plan.currency)}</option>`
+  ).join("");
+}
+
+
+function renderSubscriptionAccountOptions() {
+  const select = document.getElementById("subAccountId");
+  const type = document.getElementById("subAccountType")?.value || "service_company";
+  if (!select) return;
+  let options = [];
+  if (type === "service_company") {
+    options = subscriptionCompaniesCache.filter(company => Number(company.is_active) === 1).map(company => ({
+      value: String(company.id),
+      label: company.company_name
+    }));
+  } else {
+    options = subscriptionStationsCache.map(station => ({
+      value: station.station_id,
+      label: `${station.station_name} (${station.station_id})`
+    }));
+  }
+  select.innerHTML = `<option value="">انتخاب حساب</option>` + options.map(item =>
+    `<option value="${escapeHTML(item.value)}">${escapeHTML(item.label)}</option>`
+  ).join("");
+}
+
+async function loadSubscriptionData() {
+  const subBody = document.getElementById("subscriptionTableBody");
+  const invoiceBody = document.getElementById("invoiceTableBody");
+  if (!subBody || !invoiceBody) return;
+  subBody.innerHTML = `<tr><td colspan="8">در حال دریافت...</td></tr>`;
+  invoiceBody.innerHTML = `<tr><td colspan="8">در حال دریافت...</td></tr>`;
+  const isAdmin = Boolean(currentAuthenticatedUser?.is_platform_admin);
+  const role = currentAuthenticatedUser?.role;
+  const canCreateOwn = isAdmin || role === "service_manager" || role === "station_manager";
+  document.getElementById("subscriptionAdminOverview").style.display = isAdmin ? "grid" : "none";
+  document.getElementById("subscriptionPlanAdminCard").style.display = isAdmin ? "" : "none";
+  document.getElementById("subscriptionCreateAdminCard").style.display = canCreateOwn ? "" : "none";
+  const accountTypeSelect = document.getElementById("subAccountType");
+  if (!isAdmin && accountTypeSelect) {
+    accountTypeSelect.value = role === "station_manager" ? "station" : "service_company";
+    accountTypeSelect.disabled = true;
+  } else if (accountTypeSelect) {
+    accountTypeSelect.disabled = false;
+  }
+  try {
+    subscriptionCompaniesCache = [];
+    subscriptionStationsCache = [];
+    if (isAdmin || role === "service_manager") {
+      const companyResponse = await fetch(`${API_URL}/service-companies`);
+      const companyData = await companyResponse.json();
+      if (companyResponse.ok) subscriptionCompaniesCache = companyData.companies || [];
+    }
+    if (isAdmin || role === "station_manager") {
+      const stationResponse = await fetch(`${API_URL}/stations`);
+      const stationData = await stationResponse.json();
+      if (stationResponse.ok) subscriptionStationsCache = stationData.stations || [];
+    }
+    const [plansResponse, subsResponse, invoicesResponse] = await Promise.all([
+      fetch(`${API_URL}/subscription/plans`),
+      fetch(`${API_URL}/subscriptions`),
+      fetch(`${API_URL}/invoices`)
+    ]);
+    const [plansData, subsData, invoicesData] = await Promise.all([
+      plansResponse.json(), subsResponse.json(), invoicesResponse.json()
+    ]);
+    if (!plansResponse.ok) throw new Error(plansData.detail || "دریافت پلن‌ها ناموفق بود.");
+    if (!subsResponse.ok) throw new Error(subsData.detail || "دریافت اشتراک‌ها ناموفق بود.");
+    if (!invoicesResponse.ok) throw new Error(invoicesData.detail || "دریافت صورتحساب‌ها ناموفق بود.");
+    subscriptionPlansCache = plansData.plans || [];
+    renderSubscriptionPlanOptions();
+    renderSubscriptionAccountOptions();
+    const accountSelect = document.getElementById("subAccountId");
+    if (accountSelect && !isAdmin) accountSelect.disabled = false;
+    const planBody = document.getElementById("subscriptionPlanTableBody");
+    if (planBody) {
+      planBody.innerHTML = isAdmin
+        ? (subscriptionPlansCache.length ? subscriptionPlansCache.map(plan => `
+            <tr>
+              <td>${escapeHTML(plan.name)}</td>
+              <td>${subscriptionAccountLabel(plan.account_type)}</td>
+              <td>${plan.billing_cycle === "yearly" ? "سالانه" : "ماهانه"}</td>
+              <td>${formatNumber(plan.duration_days)} روز</td>
+              <td>${subscriptionAmount(plan.price_amount, plan.currency)}</td>
+              <td>${Number(plan.is_active) ? "فعال" : "غیرفعال"}</td>
+              <td><button class="action" onclick="editSubscriptionPlan(${Number(plan.id)})">ویرایش</button> <button class="action ${Number(plan.is_active) ? "danger-action" : ""}" onclick="toggleSubscriptionPlan(${Number(plan.id)}, ${Number(plan.is_active) ? "false" : "true"})">${Number(plan.is_active) ? "غیرفعال‌سازی" : "فعال‌سازی"}</button></td>
+            </tr>`).join("") : `<tr><td colspan="7">هنوز پلنی تعریف نشده است.</td></tr>`)
+        : "";
+    }
+
+    const subscriptions = subsData.subscriptions || [];
+    subBody.innerHTML = subscriptions.length ? subscriptions.map(item => {
+      const canManage = isAdmin || role === "service_manager" || role === "station_manager";
+      const actions = canManage ? `
+        <button class="action" onclick="showSubscriptionHistory(${Number(item.id)})">تاریخچه</button>
+        ${item.status !== "CANCELLED" ? `<button class="action" onclick="renewSubscription(${Number(item.id)})">صدور تمدید</button>` : ""}
+        ${isAdmin && item.status !== "CANCELLED" ? `<button class="action danger-action" onclick="cancelSubscription(${Number(item.id)})">لغو</button>` : ""}
+      ` : `<button class="action" onclick="showSubscriptionHistory(${Number(item.id)})">تاریخچه</button>`;
+      return `<tr>
+        <td>${escapeHTML(item.account_name || item.account_id)}</td>
+        <td>${subscriptionAccountLabel(item.account_type)}</td>
+        <td>${escapeHTML(item.plan_name)}</td>
+        <td>${escapeHTML(item.start_date)}</td>
+        <td>${escapeHTML(item.end_date)}</td>
+        <td>${subscriptionAmount(item.price_amount, item.currency)}</td>
+        <td><span class="status ${item.status === "ACTIVE" ? "done" : item.status === "PENDING" ? "warning" : "inactive"}">${subscriptionStatusLabel(item.status)}</span></td>
+        <td>${actions}</td>
+      </tr>`;
+    }).join("") : `<tr><td colspan="8" class="empty-state">اشتراکی برای این حساب ثبت نشده است.</td></tr>`;
+
+    const invoices = invoicesData.invoices || [];
+    invoiceBody.innerHTML = invoices.length ? invoices.map(item => `
+      <tr>
+        <td>${escapeHTML(item.invoice_number)}</td>
+        <td>${escapeHTML(item.account_name || item.account_id)}</td>
+        <td>${escapeHTML(item.plan_name)}</td>
+        <td>${subscriptionAmount(item.amount, item.currency)}</td>
+        <td>${escapeHTML(item.issue_date)}</td>
+        <td>${escapeHTML(item.due_date)}</td>
+        <td><span class="status ${item.status === "PAID" ? "done" : item.status === "UNPAID" ? "warning" : "inactive"}">${item.status === "PAID" ? "پرداخت‌شده" : item.status === "UNPAID" ? "پرداخت‌نشده" : "باطل‌شده"}</span></td>
+        <td>${isAdmin && item.status === "UNPAID" ? `<button class="action" onclick="markInvoicePaid(${Number(item.id)})">ثبت پرداخت دستی</button>` : "—"}</td>
+      </tr>
+    `).join("") : `<tr><td colspan="8" class="empty-state">صورتحسابی برای نمایش وجود ندارد.</td></tr>`;
+
+    if (isAdmin) {
+      const overviewResponse = await fetch(`${API_URL}/admin/overview`);
+      const overview = await overviewResponse.json();
+      if (overviewResponse.ok) {
+        document.getElementById("subOverviewCompanies").textContent = formatNumber(overview.companies);
+        document.getElementById("subOverviewStations").textContent = formatNumber(overview.stations);
+        document.getElementById("subOverviewActive").textContent = formatNumber(overview.active_subscriptions);
+        document.getElementById("subOverviewPending").textContent = formatNumber(overview.pending_subscriptions);
+        document.getElementById("subOverviewUnpaid").textContent = formatNumber(overview.unpaid_invoices);
+      }
+    }
+  } catch (error) {
+    subBody.innerHTML = `<tr><td colspan="8" class="empty-state">${escapeHTML(error.message)}</td></tr>`;
+    invoiceBody.innerHTML = `<tr><td colspan="8" class="empty-state">دریافت صورتحساب‌ها ناموفق بود.</td></tr>`;
+  }
+}
+
+document.getElementById("subAccountType")?.addEventListener("change", () => {
+  renderSubscriptionPlanOptions();
+  renderSubscriptionAccountOptions();
+});
+document.getElementById("subscriptionPlanForm")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const message = document.getElementById("subscriptionPlanMessage");
+  const payload = {
+    name: document.getElementById("subPlanName").value.trim(),
+    account_type: document.getElementById("subPlanAccountType").value,
+    billing_cycle: document.getElementById("subPlanCycle").value,
+    duration_days: Number(document.getElementById("subPlanDuration").value),
+    price_amount: Number(document.getElementById("subPlanPrice").value),
+    currency: document.getElementById("subPlanCurrency").value.trim() || "IRR",
+    description: document.getElementById("subPlanDescription").value.trim() || null,
+    is_active: true
+  };
+  try {
+    const response = await fetch(`${API_URL}/subscription/plans`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || "ثبت پلن ناموفق بود.");
+    message.textContent = "پلن با موفقیت ثبت شد.";
+    message.className = "message success";
+    event.target.reset();
+    document.getElementById("subPlanDuration").value = "30";
+    document.getElementById("subPlanPrice").value = "0";
+    document.getElementById("subPlanCurrency").value = "IRR";
+    await loadSubscriptionData();
+  } catch (error) {
+    message.textContent = error.message;
+    message.className = "message error";
+  }
+});
+
+document.getElementById("subscriptionCreateForm")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const message = document.getElementById("subscriptionCreateMessage");
+  const payload = {
+    account_type: document.getElementById("subAccountType").value,
+    account_id: document.getElementById("subAccountId").value.trim(),
+    plan_id: Number(document.getElementById("subPlanSelect").value),
+    start_date: document.getElementById("subStartDate").value || null,
+    notes: document.getElementById("subCreateNotes").value.trim() || null
+  };
+  try {
+    const response = await fetch(`${API_URL}/subscriptions`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || "ایجاد اشتراک ناموفق بود.");
+    message.textContent = `اشتراک ثبت شد. شماره صورتحساب: ${data.invoice_id}`;
+    message.className = "message success";
+    event.target.reset();
+    renderSubscriptionPlanOptions();
+    await loadSubscriptionData();
+  } catch (error) {
+    message.textContent = error.message;
+    message.className = "message error";
+  }
+});
+
+
+
+async function showSubscriptionHistory(subscriptionId) {
+  try {
+    const response = await fetch(`${API_URL}/subscriptions/${subscriptionId}/history`);
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || "دریافت تاریخچه اشتراک ناموفق بود.");
+    if (!data.history?.length) {
+      alert("برای این اشتراک هنوز رویدادی ثبت نشده است.");
+      return;
+    }
+    const lines = data.history.map(item =>
+      `${formatFaultDate(item.created_at)} | ${item.event_type} | ${item.actor_name || "سامانه"}\n${item.details || ""}`
+    );
+    alert(lines.join("\n\n"));
+  } catch (error) { alert(error.message); }
+}
+
+async function editSubscriptionPlan(planId) {
+  const plan = subscriptionPlansCache.find(item => Number(item.id) === Number(planId));
+  if (!plan) return;
+  const name = prompt("نام پلن:", plan.name);
+  if (name === null) return;
+  const priceText = prompt("مبلغ پلن به ریال:", String(plan.price_amount));
+  if (priceText === null) return;
+  const durationText = prompt("مدت پلن به روز:", String(plan.duration_days));
+  if (durationText === null) return;
+  const description = prompt("توضیحات:", plan.description || "") ;
+  if (description === null) return;
+  try {
+    const response = await fetch(`${API_URL}/subscription/plans/${planId}`, {
+      method: "PUT", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: name.trim(), price_amount: Number(priceText), duration_days: Number(durationText), description })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || "ویرایش پلن ناموفق بود.");
+    await loadSubscriptionData();
+  } catch (error) { alert(error.message); }
+}
+async function toggleSubscriptionPlan(planId, isActive) {
+  if (!confirm(isActive ? "پلن فعال شود؟" : "پلن غیرفعال شود؟")) return;
+  try {
+    const response = await fetch(`${API_URL}/subscription/plans/${planId}`, {
+      method: "PUT", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ is_active: isActive })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || "تغییر وضعیت پلن ناموفق بود.");
+    await loadSubscriptionData();
+  } catch (error) { alert(error.message); }
+}
+
+async function markInvoicePaid(invoiceId) {
+  const paymentMethod = prompt("روش ثبت پرداخت را وارد کنید (مثلاً کارت‌به‌کارت، حواله، نقدی):", "manual");
+  if (!paymentMethod) return;
+  const reference = prompt("شماره پیگیری یا مرجع پرداخت (اختیاری):") || null;
+  try {
+    const response = await fetch(`${API_URL}/invoices/${invoiceId}/mark-paid`, {
+      method: "PATCH", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ payment_method: paymentMethod, reference })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || "ثبت پرداخت ناموفق بود.");
+    alert("پرداخت ثبت شد و اشتراک فعال گردید.");
+    await loadSubscriptionData();
+  } catch (error) { alert(error.message); }
+}
+
+async function renewSubscription(subscriptionId) {
+  const planIdText = prompt("شناسه پلن جدید برای تمدید (خالی = همان پلن فعلی):");
+  if (planIdText === null) return;
+  const payload = { plan_id: planIdText.trim() ? Number(planIdText) : null, notes: "تمدید از پنل مدیریت" };
+  try {
+    const response = await fetch(`${API_URL}/subscriptions/${subscriptionId}/renew`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || "صدور صورتحساب تمدید ناموفق بود.");
+    alert(`صورتحساب تمدید صادر شد. شماره: ${data.invoice_id}`);
+    await loadSubscriptionData();
+  } catch (error) { alert(error.message); }
+}
+
+async function cancelSubscription(subscriptionId) {
+  const reason = prompt("دلیل لغو اشتراک را وارد کنید:");
+  if (!reason || reason.trim().length < 3) return;
+  try {
+    const response = await fetch(`${API_URL}/subscriptions/${subscriptionId}/cancel`, {
+      method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reason })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || "لغو اشتراک ناموفق بود.");
+    alert("اشتراک لغو شد.");
+    await loadSubscriptionData();
+  } catch (error) { alert(error.message); }
+}

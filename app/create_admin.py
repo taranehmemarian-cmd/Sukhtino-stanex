@@ -45,26 +45,45 @@ def create_admin():
             ZoneInfo("Asia/Tehran")
         ).isoformat()
 
-        connection.execute(
-            """
-            INSERT INTO users (
-                username,
-                password_hash,
-                full_name,
-                role,
-                technician_id,
-                is_active,
-                created_at
+        user_columns = {
+            row["name"]
+            for row in connection.execute("PRAGMA table_info(users)").fetchall()
+        }
+
+        if "service_company_id" in user_columns and "is_platform_admin" in user_columns:
+            company = connection.execute(
+                "SELECT id FROM service_companies ORDER BY id LIMIT 1"
+            ).fetchone()
+            company_id = company["id"] if company else None
+            has_platform_admin = connection.execute(
+                "SELECT 1 FROM users WHERE is_platform_admin = 1 LIMIT 1"
+            ).fetchone()
+
+            connection.execute(
+                """
+                INSERT INTO users (
+                    username, password_hash, full_name, role,
+                    technician_id, is_active, token_version, created_at,
+                    service_company_id, is_platform_admin
+                )
+                VALUES (?, ?, ?, 'service_manager', NULL, 1, 0, ?, ?, ?)
+                """,
+                (
+                    username, password_hash, full_name, created_at,
+                    company_id, 0 if has_platform_admin else 1
+                )
             )
-            VALUES (?, ?, ?, 'service_manager', NULL, 1, ?)
-            """,
-            (
-                username,
-                password_hash,
-                full_name,
-                created_at
+        else:
+            connection.execute(
+                """
+                INSERT INTO users (
+                    username, password_hash, full_name, role,
+                    technician_id, is_active, created_at
+                )
+                VALUES (?, ?, ?, 'service_manager', NULL, 1, ?)
+                """,
+                (username, password_hash, full_name, created_at)
             )
-        )
 
         connection.commit()
         print("Service manager account created successfully!")

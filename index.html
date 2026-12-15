@@ -113,6 +113,14 @@
         <span class="nav-icon">👥</span>
         <span class="nav-label">مدیریت کاربران</span>
       </div>
+      <div class="nav-item" data-page="companies" onclick="showPage('companies')" id="companiesNavItem">
+        <span class="nav-icon">🏢</span>
+        <span class="nav-label">مدیریت شرکت‌ها</span>
+      </div>
+      <div class="nav-item" data-page="subscriptions" onclick="showPage('subscriptions')" id="subscriptionsNavItem">
+        <span class="nav-icon">💳</span>
+        <span class="nav-label">اشتراک و صورتحساب</span>
+      </div>
       <div class="nav-item" data-page="reports" onclick="showPage('reports')">
         <span class="nav-icon">▤</span>
         <span class="nav-label">گزارش عملکرد</span>
@@ -130,7 +138,7 @@
       <div class="sidebar-bottom">
         <div class="sidebar-status-dot"><span></span> وضعیت سامانه: فعال</div>
         <strong>سوخت‌یار</strong>
-        <p>نسخه عملیاتی 1.0</p>
+        <p>نسخه عملیاتی 1.1</p>
         <span>سامانه مدیریت خدمات جایگاه‌ها</span>
       </div>
 
@@ -198,6 +206,70 @@
             </table>
           </div>
           <div id="usersListMessage" class="message"></div>
+        </div>
+      </section>
+
+      <!-- مدیریت شرکت‌های خدماتی و قراردادهای جایگاه؛ فقط مدیر کل -->
+      <section id="companiesPage" class="page-hidden">
+        <header class="topbar">
+          <div>
+            <h1>مدیریت شرکت‌های خدماتی</h1>
+            <p>ثبت شرکت‌ها، ایجاد مدیر شرکت و مدیریت قرارداد خدماتی جایگاه‌ها</p>
+          </div>
+        </header>
+
+        <div class="section users-card">
+          <div class="section-header">
+            <div><h3>ثبت شرکت خدماتی جدید</h3><p>اطلاعات پایه شرکت را وارد کنید.</p></div>
+          </div>
+          <form id="serviceCompanyForm" class="station-form-grid">
+            <div class="form-group"><label for="companyName">نام شرکت</label><input id="companyName" required minlength="2"></div>
+            <div class="form-group"><label for="companyNationalId">شناسه ملی</label><input id="companyNationalId"></div>
+            <div class="form-group"><label for="companyPhone">تلفن</label><input id="companyPhone"></div>
+            <div class="form-group"><label for="companyEmail">ایمیل</label><input id="companyEmail" type="email"></div>
+            <div class="form-group"><label for="companyAddress">نشانی</label><input id="companyAddress"></div>
+            <div class="form-group" style="align-self:end"><button class="btn btn-primary" type="submit">ثبت شرکت</button></div>
+          </form>
+          <div id="companyFormMessage" class="message"></div>
+        </div>
+
+        <div class="section users-card">
+          <div class="section-header"><div><h3>شرکت‌های ثبت‌شده</h3><p>مدیریت وضعیت و مشاهده تعداد جایگاه‌ها و تعمیرکاران</p></div></div>
+          <div class="table-wrapper">
+            <table><thead><tr><th>شناسه</th><th>نام شرکت</th><th>تلفن</th><th>جایگاه فعال</th><th>تعمیرکار</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+              <tbody id="companiesTableBody"><tr><td colspan="7">در حال دریافت...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="section users-card">
+          <div class="section-header"><div><h3>ایجاد حساب مدیر شرکت</h3><p>برای هر شرکت، حساب مستقل مدیر خدمات تعریف کنید.</p></div></div>
+          <form id="companyManagerForm" class="station-form-grid">
+            <div class="form-group"><label for="managerCompanyId">شرکت</label><select id="managerCompanyId" required><option value="">ابتدا شرکت را انتخاب کنید</option></select></div>
+            <div class="form-group"><label for="companyManagerName">نام مدیر</label><input id="companyManagerName" required minlength="2"></div>
+            <div class="form-group"><label for="companyManagerUsername">نام کاربری</label><input id="companyManagerUsername" required minlength="3"></div>
+            <div class="form-group"><label for="companyManagerPassword">رمز عبور اولیه</label><input id="companyManagerPassword" type="password" required minlength="8"></div>
+            <div class="form-group" style="align-self:end"><button class="btn btn-primary" type="submit">ایجاد مدیر شرکت</button></div>
+          </form>
+          <div id="companyManagerMessage" class="message"></div>
+        </div>
+
+        <div class="section users-card">
+          <div class="section-header"><div><h3>ثبت یا تغییر قرارداد جایگاه</h3><p>با ثبت قرارداد جدید، قرارداد فعال قبلی پایان می‌یابد و تاریخچه حفظ می‌شود.</p></div></div>
+          <form id="stationContractForm" class="station-form-grid">
+            <div class="form-group"><label for="contractStationId">جایگاه</label><select id="contractStationId" required><option value="">انتخاب جایگاه</option></select></div>
+            <div class="form-group"><label for="contractCompanyId">شرکت خدماتی جدید</label><select id="contractCompanyId" required><option value="">انتخاب شرکت</option></select></div>
+            <div class="form-group"><label for="contractStartDate">تاریخ شروع</label><input id="contractStartDate" type="date"></div>
+            <div class="form-group"><label for="contractNotes">توضیحات</label><input id="contractNotes"></div>
+            <div class="form-group" style="align-self:end"><button class="btn btn-primary" type="submit">ثبت قرارداد فعال</button></div>
+          </form>
+          <div id="contractFormMessage" class="message"></div>
+        </div>
+
+        <div class="section users-card">
+          <div class="section-header"><div><h3>تاریخچه قراردادها</h3><p>تمام قراردادهای فعال و پایان‌یافته جایگاه‌ها</p></div></div>
+          <div class="table-wrapper"><table><thead><tr><th>جایگاه</th><th>شرکت خدماتی</th><th>شروع</th><th>پایان</th><th>وضعیت</th><th>توضیحات</th></tr></thead>
+            <tbody id="contractsTableBody"><tr><td colspan="6">در حال دریافت...</td></tr></tbody></table></div>
         </div>
       </section>
 
@@ -462,13 +534,14 @@
                   <th>شهر / منطقه</th>
                   <th>شهرستان</th>
                   <th>نوع سوخت</th>
+                  <th>شرکت خدماتی</th>
                   <th>وضعیت بررسی</th>
                   <th>عملیات</th>
                 </tr>
               </thead>
               <tbody id="stationList">
                 <tr>
-                  <td colspan="7" class="empty-state">در حال دریافت اطلاعات...</td>
+                  <td colspan="8" class="empty-state">در حال دریافت اطلاعات...</td>
                 </tr>
               </tbody>
             </table>
@@ -692,6 +765,69 @@
       </section>
 
       <!-- صفحه گزارش عملکرد -->
+
+      <section id="subscriptionsPage" class="page-hidden">
+        <header class="topbar">
+          <div>
+            <h1>اشتراک و صورتحساب</h1>
+            <p>مدیریت اشتراک مستقل شرکت‌های خدماتی و جایگاه‌ها؛ پرداخت فعلاً به‌صورت دستی ثبت می‌شود.</p>
+          </div>
+        </header>
+
+        <div id="subscriptionAdminOverview" class="stats" style="display:none">
+          <div class="stat-card"><span>شرکت‌ها</span><strong id="subOverviewCompanies">۰</strong></div>
+          <div class="stat-card"><span>جایگاه‌ها</span><strong id="subOverviewStations">۰</strong></div>
+          <div class="stat-card"><span>اشتراک فعال</span><strong id="subOverviewActive">۰</strong></div>
+          <div class="stat-card"><span>در انتظار پرداخت</span><strong id="subOverviewPending">۰</strong></div>
+          <div class="stat-card"><span>صورتحساب پرداخت‌نشده</span><strong id="subOverviewUnpaid">۰</strong></div>
+        </div>
+
+        <div class="section users-card" id="subscriptionPlanAdminCard" style="display:none">
+          <div class="section-header">
+            <div><h3>تعریف پلن اشتراک</h3><p>قیمت‌ها توسط مدیر سامانه تعیین می‌شوند؛ هیچ مبلغ پیش‌فرضی در سیستم تحمیل نشده است.</p></div>
+          </div>
+          <form id="subscriptionPlanForm" class="station-form-grid">
+            <div class="form-group"><label for="subPlanName">نام پلن</label><input id="subPlanName" required minlength="2" placeholder="مثلاً اشتراک پایه"></div>
+            <div class="form-group"><label for="subPlanAccountType">نوع حساب</label><select id="subPlanAccountType"><option value="service_company">شرکت خدماتی</option><option value="station">جایگاه سوخت</option></select></div>
+            <div class="form-group"><label for="subPlanCycle">دوره پرداخت</label><select id="subPlanCycle"><option value="monthly">ماهانه</option><option value="yearly">سالانه</option></select></div>
+            <div class="form-group"><label for="subPlanDuration">مدت (روز)</label><input id="subPlanDuration" type="number" min="1" max="3660" required value="30"></div>
+            <div class="form-group"><label for="subPlanPrice">مبلغ (ریال)</label><input id="subPlanPrice" type="number" min="0" required value="0"></div>
+            <div class="form-group"><label for="subPlanCurrency">واحد پول</label><input id="subPlanCurrency" value="IRR" maxlength="8" required></div>
+            <div class="form-group"><label for="subPlanDescription">توضیحات</label><input id="subPlanDescription"></div>
+            <div class="form-group" style="align-self:end"><button class="btn btn-primary" type="submit">ثبت پلن</button></div>
+          </form>
+          <div id="subscriptionPlanMessage" class="message"></div>
+          <div class="table-wrapper" style="margin-top:18px">
+            <table><thead><tr><th>نام پلن</th><th>نوع حساب</th><th>دوره</th><th>مدت</th><th>مبلغ</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody id="subscriptionPlanTableBody"><tr><td colspan="7">در حال دریافت...</td></tr></tbody></table>
+          </div>
+        </div>
+
+        <div class="section users-card" id="subscriptionCreateAdminCard" style="display:none">
+          <div class="section-header">
+            <div><h3>ایجاد اشتراک برای حساب</h3><p>با ثبت اشتراک، صورتحساب صادر می‌شود؛ اشتراک پولی پس از ثبت پرداخت فعال خواهد شد.</p></div>
+          </div>
+          <form id="subscriptionCreateForm" class="station-form-grid">
+            <div class="form-group"><label for="subAccountType">نوع حساب</label><select id="subAccountType"><option value="service_company">شرکت خدماتی</option><option value="station">جایگاه سوخت</option></select></div>
+            <div class="form-group"><label for="subAccountId">حساب مقصد</label><select id="subAccountId" required><option value="">انتخاب حساب</option></select></div>
+            <div class="form-group"><label for="subPlanSelect">پلن</label><select id="subPlanSelect" required><option value="">ابتدا پلن را انتخاب کنید</option></select></div>
+            <div class="form-group"><label for="subStartDate">تاریخ شروع (اختیاری)</label><input id="subStartDate" type="date"></div>
+            <div class="form-group"><label for="subCreateNotes">توضیحات</label><input id="subCreateNotes"></div>
+            <div class="form-group" style="align-self:end"><button class="btn btn-primary" type="submit">ایجاد اشتراک و صدور صورتحساب</button></div>
+          </form>
+          <div id="subscriptionCreateMessage" class="message"></div>
+        </div>
+
+        <div class="section users-card">
+          <div class="section-header"><div><h3>اشتراک‌ها</h3><p>وضعیت، دوره اعتبار و عملیات تمدید یا لغو</p></div><button class="action" type="button" onclick="loadSubscriptionData()">به‌روزرسانی</button></div>
+          <div class="table-wrapper"><table><thead><tr><th>حساب</th><th>نوع</th><th>پلن</th><th>شروع</th><th>پایان</th><th>مبلغ</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody id="subscriptionTableBody"><tr><td colspan="8">در حال دریافت...</td></tr></tbody></table></div>
+        </div>
+
+        <div class="section users-card">
+          <div class="section-header"><div><h3>صورتحساب‌ها</h3><p>صورتحساب‌های صادرشده و سوابق پرداخت دستی</p></div></div>
+          <div class="table-wrapper"><table><thead><tr><th>شماره</th><th>حساب</th><th>پلن</th><th>مبلغ</th><th>تاریخ صدور</th><th>سررسید</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody id="invoiceTableBody"><tr><td colspan="8">در حال دریافت...</td></tr></tbody></table></div>
+        </div>
+      </section>
+
       <section id="reportsPage" class="page-hidden">
 
         <header class="topbar">

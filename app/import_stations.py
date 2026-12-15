@@ -1,7 +1,7 @@
 import csv
 from pathlib import Path
 
-from database import get_connection
+from .database import get_connection
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 CSV_PATH = BASE_DIR / "data" / "stations.csv"

@@ -2,6 +2,7 @@
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 from datetime import datetime, timedelta
+import calendar
 from pathlib import Path
 from fastapi.responses import FileResponse
 from typing import Literal
@@ -24,7 +25,7 @@ from .security import (
 app = FastAPI(
     title="SookhtYar API",
     description="Fuel Station Service Management",
-    version="1.0.0"
+    version="1.1.0"
 )
 
 IRAN_TZ = ZoneInfo("Asia/Tehran")
@@ -55,38 +56,44 @@ def get_notification_recipients(
 
     recipient_ids = set()
 
-    # مدیران فعال شرکت خدماتی
-    managers = connection.execute("""
-        SELECT id
-        FROM users
-        WHERE role = 'service_manager'
-          AND is_active = 1
-    """).fetchall()
-    recipient_ids.update(row["id"] for row in managers)
-
     station_id = None
     fault_id = None
+    service_company_id = None
 
     if related_type == "fault" and related_id is not None:
         fault_id = related_id
         fault = connection.execute("""
-            SELECT station_id
+            SELECT station_id, service_company_id
             FROM fault_reports
             WHERE id = ?
         """, (related_id,)).fetchone()
 
         if fault:
             station_id = fault["station_id"]
+            service_company_id = fault["service_company_id"]
 
     elif related_type == "maintenance_plan" and related_id is not None:
         plan = connection.execute("""
-            SELECT station_id
-            FROM maintenance_plans
-            WHERE id = ?
+            SELECT mp.station_id, c.service_company_id
+            FROM maintenance_plans mp
+            LEFT JOIN station_service_contracts c
+              ON c.station_id = mp.station_id AND c.status = 'ACTIVE'
+            WHERE mp.id = ?
         """, (related_id,)).fetchone()
 
         if plan:
             station_id = plan["station_id"]
+            service_company_id = plan["service_company_id"]
+
+    # مدیران شرکت مربوط به همان جایگاه/خرابی
+    if service_company_id is not None:
+        managers = connection.execute("""
+            SELECT id FROM users
+            WHERE role = 'service_manager'
+              AND is_active = 1
+              AND service_company_id = ?
+        """, (service_company_id,)).fetchall()
+        recipient_ids.update(row["id"] for row in managers)
 
     # مدیران و اپراتورهای متصل به جایگاه مربوط
     if station_id:
@@ -107,7 +114,7 @@ def get_notification_recipients(
     # در زمان انتشار مأموریت، تعمیرکاران فعال دارای تخصص مرتبط مطلع شوند.
     if fault_id is not None and notification_type == "fault_approved":
         fault_info = connection.execute(
-            "SELECT equipment_type FROM fault_reports WHERE id = ?", (fault_id,)
+            "SELECT equipment_type, service_company_id FROM fault_reports WHERE id = ?", (fault_id,)
         ).fetchone()
         if fault_info:
             tech_users = connection.execute("""
@@ -115,7 +122,8 @@ def get_notification_recipients(
                 FROM users u
                 JOIN technicians t ON t.id = u.technician_id
                 WHERE u.role = 'technician' AND u.is_active = 1 AND t.is_active = 1
-            """).fetchall()
+                  AND t.service_company_id = ?
+            """, (fault_info["service_company_id"],)).fetchall()
             for tech_user in tech_users:
                 if specialty_matches(tech_user["specialty"], fault_info["equipment_type"]):
                     recipient_ids.add(tech_user["id"])
@@ -133,6 +141,18 @@ def get_notification_recipients(
               AND u.is_active = 1
         """, (fault_id,)).fetchall()
         recipient_ids.update(row["id"] for row in technicians)
+
+        # تعمیرکار قبلی نیز باید از رد نتیجه تعمیر مطلع شود، حتی اگر تخصیصش بسته شده باشد.
+        if notification_type == "repair_result_rejected":
+            previous_technician = connection.execute("""
+                SELECT u.id
+                FROM fault_assignments fa
+                JOIN users u ON u.technician_id = fa.technician_id
+                WHERE fa.fault_id = ? AND u.role = 'technician' AND u.is_active = 1
+                ORDER BY fa.id DESC LIMIT 1
+            """, (fault_id,)).fetchone()
+            if previous_technician:
+                recipient_ids.add(previous_technician["id"])
 
     return sorted(recipient_ids)
 
@@ -203,11 +223,61 @@ def create_notification(
 # =========================================================
 
 
+
+def generate_maintenance_due_notifications(connection):
+    """ثبت یک اعلان برای هر برنامه در روز سررسید یا پس از آن؛ بدون اعلان تکراری."""
+    today = datetime.now().date().isoformat()
+    due_plans = connection.execute("""
+        SELECT id, station_id, equipment_type, next_service_date
+        FROM maintenance_plans
+        WHERE is_active = 1 AND next_service_date <= ?
+    """, (today,)).fetchall()
+    for plan in due_plans:
+        exists = connection.execute("""
+            SELECT 1 FROM maintenance_due_alerts
+            WHERE plan_id = ? AND due_date = ?
+        """, (plan["id"], plan["next_service_date"])).fetchone()
+        if exists:
+            continue
+        late = plan["next_service_date"] < today
+        create_notification(
+            connection,
+            "maintenance_overdue" if late else "maintenance_due",
+            "سرویس دوره‌ای از موعد گذشته است" if late else "موعد سرویس دوره‌ای فرا رسیده است",
+            f"سرویس تجهیز {plan['equipment_type']} در جایگاه {plan['station_id']} "
+            f"برای تاریخ {plan['next_service_date']} برنامه‌ریزی شده است. لطفاً وضعیت آن را بررسی کنید.",
+            "maintenance_plan",
+            plan["id"]
+        )
+        connection.execute("""
+            INSERT OR IGNORE INTO maintenance_due_alerts(plan_id, due_date)
+            VALUES (?, ?)
+        """, (plan["id"], plan["next_service_date"]))
+
+
 def initialize_database():
     connection = get_connection()
     connection.execute("PRAGMA foreign_keys = OFF")
 
     try:
+        # جدول جایگاه‌ها باید پیش از ایجاد قراردادها و سایر جداول وابسته وجود داشته باشد.
+        # این جدول در نسخه‌های قبلی فقط از طریق import_stations.py ساخته می‌شد
+        # و اجرای مستقیم برنامه روی دیتابیس تازه باعث خطای no such table: stations می‌شد.
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS stations (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                station_id TEXT UNIQUE,
+                station_name TEXT NOT NULL,
+                city_or_district TEXT,
+                county TEXT,
+                address_or_location_code TEXT,
+                fuel_types TEXT,
+                phone TEXT,
+                verification_status TEXT,
+                source TEXT
+            )
+        """)
+
         connection.execute("""
             CREATE TABLE IF NOT EXISTS fault_reports (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -246,6 +316,57 @@ def initialize_database():
                 specialty TEXT,
                 is_active INTEGER NOT NULL DEFAULT 1
             )
+        """)
+
+        # ساختار چندشرکتی سوخت‌یار
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS service_companies (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                company_name TEXT NOT NULL,
+                national_id TEXT,
+                phone TEXT,
+                email TEXT,
+                address TEXT,
+                is_active INTEGER NOT NULL DEFAULT 1,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS station_service_contracts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                station_id TEXT NOT NULL,
+                service_company_id INTEGER NOT NULL,
+                start_date TEXT NOT NULL,
+                end_date TEXT,
+                status TEXT NOT NULL DEFAULT 'ACTIVE'
+                    CHECK(status IN ('ACTIVE','ENDED','CANCELLED')),
+                notes TEXT,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (station_id) REFERENCES stations(station_id)
+                    ON UPDATE CASCADE ON DELETE RESTRICT,
+                FOREIGN KEY (service_company_id) REFERENCES service_companies(id)
+                    ON DELETE RESTRICT
+            )
+        """)
+
+        connection.execute("""
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_one_active_station_contract
+            ON station_service_contracts(station_id)
+            WHERE status = 'ACTIVE'
+        """)
+        connection.execute("""
+            CREATE INDEX IF NOT EXISTS idx_contract_company_status
+            ON station_service_contracts(service_company_id, status)
+        """)
+        # ستون‌های مالکیت سازمانی؛ مهاجرت‌ها بدون حذف اطلاعات قبلی
+        tech_columns = {r["name"] for r in connection.execute("PRAGMA table_info(technicians)").fetchall()}
+        if "service_company_id" not in tech_columns:
+            connection.execute("ALTER TABLE technicians ADD COLUMN service_company_id INTEGER REFERENCES service_companies(id)")
+
+        connection.execute("""
+            CREATE INDEX IF NOT EXISTS idx_technicians_company
+            ON technicians(service_company_id)
         """)
 
         # جدول کاربران و سطح دسترسی
@@ -357,6 +478,17 @@ def initialize_database():
                 ALTER TABLE users
                 ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0
             """)
+
+        user_columns = {r["name"] for r in connection.execute("PRAGMA table_info(users)").fetchall()}
+        if "service_company_id" not in user_columns:
+            connection.execute("ALTER TABLE users ADD COLUMN service_company_id INTEGER REFERENCES service_companies(id)")
+        if "is_platform_admin" not in user_columns:
+            connection.execute("ALTER TABLE users ADD COLUMN is_platform_admin INTEGER NOT NULL DEFAULT 0")
+
+        connection.execute("""
+            CREATE INDEX IF NOT EXISTS idx_users_company
+            ON users(service_company_id)
+        """)
 
         # ارتباط کاربران با جایگاه‌ها
         connection.execute("""
@@ -576,6 +708,15 @@ def initialize_database():
                 END
             """)
 
+        fault_columns = {r["name"] for r in connection.execute("PRAGMA table_info(fault_reports)").fetchall()}
+        if "service_company_id" not in fault_columns:
+            connection.execute("ALTER TABLE fault_reports ADD COLUMN service_company_id INTEGER REFERENCES service_companies(id)")
+
+        connection.execute("""
+            CREATE INDEX IF NOT EXISTS idx_faults_company
+            ON fault_reports(service_company_id)
+        """)
+
         # تاریخچه گردش کار خرابی‌ها
         connection.execute("""
             CREATE TABLE IF NOT EXISTS fault_workflow_history (
@@ -657,6 +798,103 @@ def initialize_database():
             ON notification_recipients(notification_id, user_id)
         """)
 
+
+        # ساختار اشتراک مستقل برای شرکت خدماتی و جایگاه
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS subscription_plans (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                account_type TEXT NOT NULL CHECK(account_type IN ('service_company','station')),
+                billing_cycle TEXT NOT NULL CHECK(billing_cycle IN ('monthly','yearly')),
+                duration_days INTEGER NOT NULL CHECK(duration_days > 0),
+                price_amount INTEGER NOT NULL DEFAULT 0 CHECK(price_amount >= 0),
+                currency TEXT NOT NULL DEFAULT 'IRR',
+                description TEXT,
+                is_active INTEGER NOT NULL DEFAULT 1,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS subscriptions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                account_type TEXT NOT NULL CHECK(account_type IN ('service_company','station')),
+                account_id TEXT NOT NULL,
+                plan_id INTEGER NOT NULL,
+                start_date TEXT NOT NULL,
+                end_date TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'ACTIVE'
+                    CHECK(status IN ('PENDING','ACTIVE','EXPIRED','CANCELLED')),
+                notes TEXT,
+                created_by INTEGER,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY(plan_id) REFERENCES subscription_plans(id),
+                FOREIGN KEY(created_by) REFERENCES users(id) ON DELETE SET NULL
+            )
+        """)
+        connection.execute("""
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_one_live_subscription_per_account
+            ON subscriptions(account_type, account_id)
+            WHERE status IN ('PENDING','ACTIVE')
+        """)
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS invoices (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                subscription_id INTEGER NOT NULL,
+                invoice_number TEXT NOT NULL UNIQUE,
+                amount INTEGER NOT NULL CHECK(amount >= 0),
+                currency TEXT NOT NULL DEFAULT 'IRR',
+                status TEXT NOT NULL DEFAULT 'UNPAID'
+                    CHECK(status IN ('UNPAID','PAID','VOID')),
+                issue_date TEXT NOT NULL,
+                due_date TEXT NOT NULL,
+                coverage_start_date TEXT,
+                coverage_end_date TEXT,
+                paid_at TEXT,
+                payment_method TEXT,
+                payment_reference TEXT,
+                notes TEXT,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY(subscription_id) REFERENCES subscriptions(id) ON DELETE RESTRICT
+            )
+        """)
+        invoice_columns = {r["name"] for r in connection.execute("PRAGMA table_info(invoices)").fetchall()}
+        if "coverage_start_date" not in invoice_columns:
+            connection.execute("ALTER TABLE invoices ADD COLUMN coverage_start_date TEXT")
+        if "coverage_end_date" not in invoice_columns:
+            connection.execute("ALTER TABLE invoices ADD COLUMN coverage_end_date TEXT")
+
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS subscription_history (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                subscription_id INTEGER NOT NULL,
+                actor_user_id INTEGER,
+                event_type TEXT NOT NULL,
+                details TEXT,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY(subscription_id) REFERENCES subscriptions(id) ON DELETE CASCADE,
+                FOREIGN KEY(actor_user_id) REFERENCES users(id) ON DELETE SET NULL
+            )
+        """)
+        connection.execute("""
+            CREATE INDEX IF NOT EXISTS idx_subscriptions_account
+            ON subscriptions(account_type, account_id, status)
+        """)
+        connection.execute("""
+            CREATE INDEX IF NOT EXISTS idx_invoices_status_due
+            ON invoices(status, due_date)
+        """)
+        # جلوگیری از تکرار اعلان سررسید یک برنامه در یک تاریخ
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS maintenance_due_alerts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                plan_id INTEGER NOT NULL,
+                due_date TEXT NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE(plan_id, due_date),
+                FOREIGN KEY(plan_id) REFERENCES maintenance_plans(id) ON DELETE CASCADE
+            )
+        """)
+
         # انتقال اعلان‌های قدیمی به مدیر شرکت خدماتی
         connection.execute("""
             INSERT OR IGNORE INTO notification_recipients (
@@ -726,6 +964,70 @@ def initialize_database():
               AND u.role IN ('station_manager', 'station_operator')
         """)
 
+
+        # ایجاد شرکت پیش‌فرض و انتقال بدون حذف اطلاعات نسخه تک‌شرکتی
+        default_company = connection.execute(
+            "SELECT id FROM service_companies ORDER BY id LIMIT 1"
+        ).fetchone()
+        if default_company is None:
+            default_company_id = connection.execute("""
+                INSERT INTO service_companies (company_name, phone, address)
+                VALUES ('شرکت خدماتی سوخت‌یار', NULL, NULL)
+            """).lastrowid
+        else:
+            default_company_id = default_company["id"]
+
+        # مدیر خدمات فعلی به‌عنوان مدیر کل سامانه حفظ می‌شود تا دسترسی فعلی از بین نرود.
+        legacy_manager = connection.execute("""
+            SELECT id FROM users WHERE role = 'service_manager'
+            ORDER BY id LIMIT 1
+        """).fetchone()
+        if legacy_manager:
+            connection.execute("""
+                UPDATE users
+                SET service_company_id = COALESCE(service_company_id, ?),
+                    is_platform_admin = 1
+                WHERE id = ?
+            """, (default_company_id, legacy_manager["id"]))
+
+        connection.execute("""
+            UPDATE users
+            SET service_company_id = ?
+            WHERE role = 'service_manager'
+              AND service_company_id IS NULL
+        """, (default_company_id,))
+        connection.execute("""
+            UPDATE technicians
+            SET service_company_id = ?
+            WHERE service_company_id IS NULL
+        """, (default_company_id,))
+        connection.execute("""
+            UPDATE users
+            SET service_company_id = (
+                SELECT t.service_company_id FROM technicians t
+                WHERE t.id = users.technician_id
+            )
+            WHERE role = 'technician' AND service_company_id IS NULL
+        """)
+
+        # جایگاه‌های فعلی به شرکت اولیه منتسب می‌شوند؛ تاریخچه خرابی‌ها نیز مالکیت می‌گیرد.
+        connection.execute("""
+            INSERT INTO station_service_contracts (
+                station_id, service_company_id, start_date, status, notes
+            )
+            SELECT s.station_id, ?, date('now'), 'ACTIVE',
+                   'قرارداد اولیه ایجادشده هنگام مهاجرت به ساختار چندشرکتی'
+            FROM stations s
+            WHERE NOT EXISTS (
+                SELECT 1 FROM station_service_contracts c
+                WHERE c.station_id = s.station_id AND c.status = 'ACTIVE'
+            )
+        """, (default_company_id,))
+        connection.execute("""
+            UPDATE fault_reports
+            SET service_company_id = ?
+            WHERE service_company_id IS NULL
+        """, (default_company_id,))
 
         # قبل از commit، یکپارچگی کلیدهای خارجی بررسی می‌شود؛
         # در صورت وجود خطا، تغییرات مهاجرت rollback خواهند شد.
@@ -858,6 +1160,76 @@ class MaintenanceRecordCreate(BaseModel):
     technician_id: int | None = None
     service_date: str
     result: str = Field(min_length=2)
+    notes: str | None = None
+
+
+class ServiceCompanyCreate(BaseModel):
+    company_name: str = Field(min_length=2, max_length=180)
+    national_id: str | None = Field(default=None, max_length=30)
+    phone: str | None = Field(default=None, max_length=30)
+    email: str | None = Field(default=None, max_length=120)
+    address: str | None = None
+
+
+class ServiceCompanyUpdate(BaseModel):
+    company_name: str | None = Field(default=None, min_length=2, max_length=180)
+    national_id: str | None = Field(default=None, max_length=30)
+    phone: str | None = Field(default=None, max_length=30)
+    email: str | None = Field(default=None, max_length=120)
+    address: str | None = None
+    is_active: bool | None = None
+
+
+class StationServiceContractCreate(BaseModel):
+    station_id: str = Field(min_length=1)
+    service_company_id: int = Field(gt=0)
+    start_date: str | None = None
+    notes: str | None = None
+
+
+class ServiceCompanyManagerCreate(BaseModel):
+    username: str = Field(min_length=3, max_length=80)
+    password: str = Field(min_length=8, max_length=128)
+    full_name: str = Field(min_length=2, max_length=150)
+
+
+
+class SubscriptionPlanCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+    account_type: Literal["service_company", "station"]
+    billing_cycle: Literal["monthly", "yearly"]
+    duration_days: int = Field(gt=0, le=3660)
+    price_amount: int = Field(ge=0)
+    currency: str = Field(default="IRR", min_length=3, max_length=8)
+    description: str | None = None
+    is_active: bool = True
+
+
+class SubscriptionPlanUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=120)
+    duration_days: int | None = Field(default=None, gt=0, le=3660)
+    price_amount: int | None = Field(default=None, ge=0)
+    description: str | None = None
+    is_active: bool | None = None
+
+
+class SubscriptionCreate(BaseModel):
+    account_type: Literal["service_company", "station"]
+    account_id: int | str
+    plan_id: int = Field(gt=0)
+    start_date: str | None = None
+    notes: str | None = None
+
+
+class SubscriptionRenew(BaseModel):
+    plan_id: int | None = Field(default=None, gt=0)
+    start_date: str | None = None
+    notes: str | None = None
+
+
+class InvoicePaymentUpdate(BaseModel):
+    payment_method: str = Field(default="manual", min_length=2, max_length=40)
+    reference: str | None = Field(default=None, max_length=120)
     notes: str | None = None
 
 
@@ -1035,7 +1407,10 @@ def get_current_user(
     try:
         user = connection.execute(
             """
-            SELECT id, username, full_name, role, technician_id, is_active, token_version
+            SELECT id, username, full_name, role, technician_id, is_active,
+                   token_version, service_company_id, is_platform_admin,
+                   (SELECT is_active FROM service_companies
+                    WHERE id = users.service_company_id) AS service_company_is_active
             FROM users
             WHERE id = ?
             """,
@@ -1047,6 +1422,11 @@ def get_current_user(
                 status_code=401,
                 detail="حساب کاربری غیرفعال است یا وجود ندارد."
             )
+
+        if (user["role"] in ("service_manager", "technician")
+                and not user["is_platform_admin"]
+                and user["service_company_is_active"] != 1):
+            raise HTTPException(status_code=403, detail="شرکت خدماتی مرتبط با این حساب غیرفعال است.")
 
         if int(payload.get("ver", 0)) != int(user["token_version"] or 0):
             raise HTTPException(
@@ -1230,6 +1610,20 @@ def has_station_access(connection, station_id: str, current_user: dict) -> bool:
 
         return access is not None
 
+    if role == "service_manager":
+        if current_user.get("is_platform_admin"):
+            return True
+        access = connection.execute("""
+            SELECT 1
+            FROM station_service_contracts c
+            JOIN service_companies sc ON sc.id = c.service_company_id
+            WHERE c.station_id = ?
+              AND c.service_company_id = ?
+              AND c.status = 'ACTIVE'
+              AND sc.is_active = 1
+        """, (station_id, current_user.get("service_company_id"))).fetchone()
+        return access is not None
+
     if role == "technician":
         access = connection.execute("""
             SELECT 1
@@ -1249,18 +1643,670 @@ def has_station_access(connection, station_id: str, current_user: dict) -> bool:
     return False
 
 
+# =========================================================
+# مدیریت شرکت‌های خدماتی و قراردادهای جایگاه
+# =========================================================
+
+def require_platform_admin(current_user: dict):
+    if not current_user.get("is_platform_admin"):
+        raise HTTPException(status_code=403, detail="این عملیات فقط برای مدیر کل سوخت‌یار مجاز است.")
+
+
+@app.get("/service-companies", dependencies=[Depends(require_roles("service_manager"))])
+def list_service_companies(current_user: dict = Depends(get_current_user)):
+    connection = get_connection()
+    try:
+        if current_user.get("is_platform_admin"):
+            rows = connection.execute("""
+                SELECT sc.*,
+                    (SELECT COUNT(*) FROM station_service_contracts c
+                     WHERE c.service_company_id = sc.id AND c.status = 'ACTIVE') AS active_stations,
+                    (SELECT COUNT(*) FROM technicians t
+                     WHERE t.service_company_id = sc.id) AS technician_count
+                FROM service_companies sc ORDER BY sc.id
+            """).fetchall()
+        else:
+            rows = connection.execute("""
+                SELECT sc.*,
+                    (SELECT COUNT(*) FROM station_service_contracts c
+                     WHERE c.service_company_id = sc.id AND c.status = 'ACTIVE') AS active_stations,
+                    (SELECT COUNT(*) FROM technicians t
+                     WHERE t.service_company_id = sc.id) AS technician_count
+                FROM service_companies sc
+                WHERE sc.id = ?
+            """, (current_user.get("service_company_id"),)).fetchall()
+        return {"total": len(rows), "companies": [dict(r) for r in rows]}
+    finally:
+        connection.close()
+
+
+@app.post("/service-companies", status_code=201, dependencies=[Depends(require_roles("service_manager"))])
+def create_service_company(data: ServiceCompanyCreate, current_user: dict = Depends(get_current_user)):
+    require_platform_admin(current_user)
+    connection = get_connection()
+    try:
+        cursor = connection.execute("""
+            INSERT INTO service_companies
+                (company_name, national_id, phone, email, address)
+            VALUES (?, ?, ?, ?, ?)
+        """, (data.company_name.strip(), data.national_id, data.phone, data.email, data.address))
+        connection.commit()
+        return {"message": "شرکت خدماتی با موفقیت ثبت شد.", "company_id": cursor.lastrowid}
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+
+@app.put("/service-companies/{company_id}", dependencies=[Depends(require_roles("service_manager"))])
+def update_service_company(company_id: int, data: ServiceCompanyUpdate, current_user: dict = Depends(get_current_user)):
+    require_platform_admin(current_user)
+    connection = get_connection()
+    try:
+        company = connection.execute("SELECT id FROM service_companies WHERE id = ?", (company_id,)).fetchone()
+        if not company:
+            raise HTTPException(status_code=404, detail="شرکت خدماتی پیدا نشد.")
+        updates = data.model_dump(exclude_unset=True)
+        if not updates:
+            return {"message": "تغییری برای ذخیره وجود ندارد."}
+        columns = []
+        values = []
+        for key, value in updates.items():
+            columns.append(f"{key} = ?")
+            values.append(int(value) if key == "is_active" and value is not None else value)
+        values.append(company_id)
+        connection.execute(f"UPDATE service_companies SET {', '.join(columns)} WHERE id = ?", values)
+        connection.commit()
+        return {"message": "اطلاعات شرکت به‌روزرسانی شد.", "company_id": company_id}
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+
+@app.get("/station-service-contracts", dependencies=[Depends(require_roles("service_manager"))])
+def list_station_service_contracts(current_user: dict = Depends(get_current_user)):
+    connection = get_connection()
+    try:
+        query = """
+            SELECT c.*, s.station_name, sc.company_name
+            FROM station_service_contracts c
+            JOIN stations s ON s.station_id = c.station_id
+            JOIN service_companies sc ON sc.id = c.service_company_id
+        """
+        params = []
+        if not current_user.get("is_platform_admin"):
+            query += " WHERE c.service_company_id = ?"
+            params.append(current_user.get("service_company_id"))
+        query += " ORDER BY c.id DESC"
+        rows = connection.execute(query, params).fetchall()
+        return {"total": len(rows), "contracts": [dict(r) for r in rows]}
+    finally:
+        connection.close()
+
+
+@app.post("/station-service-contracts", status_code=201, dependencies=[Depends(require_roles("service_manager"))])
+def create_or_change_station_contract(data: StationServiceContractCreate, current_user: dict = Depends(get_current_user)):
+    require_platform_admin(current_user)
+    connection = get_connection()
+    try:
+        connection.execute("BEGIN IMMEDIATE")
+        station = connection.execute("SELECT station_id FROM stations WHERE station_id = ?", (data.station_id,)).fetchone()
+        company = connection.execute("SELECT id, is_active FROM service_companies WHERE id = ?", (data.service_company_id,)).fetchone()
+        if not station:
+            raise HTTPException(status_code=404, detail="جایگاه پیدا نشد.")
+        if not company or not company["is_active"]:
+            raise HTTPException(status_code=400, detail="شرکت خدماتی وجود ندارد یا غیرفعال است.")
+        start_date = data.start_date or datetime.now().date().isoformat()
+        try:
+            parsed_start_date = datetime.strptime(start_date, "%Y-%m-%d").date()
+        except ValueError:
+            raise HTTPException(status_code=400, detail="تاریخ شروع باید با قالب YYYY-MM-DD باشد.")
+        if parsed_start_date > datetime.now().date():
+            raise HTTPException(status_code=400, detail="تاریخ شروع قرارداد نمی‌تواند در آینده باشد.")
+
+        current = connection.execute("""
+            SELECT id, service_company_id, start_date FROM station_service_contracts
+            WHERE station_id = ? AND status = 'ACTIVE'
+        """, (data.station_id,)).fetchone()
+        if current and current["service_company_id"] == data.service_company_id:
+            raise HTTPException(status_code=409, detail="این شرکت هم‌اکنون طرف قرارداد فعال این جایگاه است.")
+        if current:
+            try:
+                current_start_date = datetime.strptime(current["start_date"], "%Y-%m-%d").date()
+            except (TypeError, ValueError):
+                current_start_date = datetime.min.date()
+            if parsed_start_date < current_start_date:
+                raise HTTPException(status_code=400, detail="تاریخ شروع قرارداد جدید نمی‌تواند قبل از شروع قرارداد فعال فعلی باشد.")
+            open_faults = connection.execute("""
+                SELECT id, workflow_status
+                FROM fault_reports
+                WHERE station_id = ?
+                  AND service_company_id = ?
+                  AND workflow_status NOT IN ('COMPLETED', 'REJECTED', 'CANCELLED')
+            """, (data.station_id, current["service_company_id"])).fetchall()
+            if open_faults:
+                fault_ids = ", ".join(str(row["id"]) for row in open_faults)
+                raise HTTPException(
+                    status_code=409,
+                    detail=f"تغییر شرکت تا تعیین تکلیف درخواست‌های باز امکان‌پذیر نیست. شناسه درخواست‌ها: {fault_ids}"
+                )
+            previous_end_date = (
+                parsed_start_date - timedelta(days=1)
+                if parsed_start_date > current_start_date
+                else parsed_start_date
+            )
+            connection.execute("""
+                UPDATE station_service_contracts
+                SET status = 'ENDED', end_date = ?
+                WHERE id = ?
+            """, (previous_end_date.isoformat(), current["id"]))
+        cursor = connection.execute("""
+            INSERT INTO station_service_contracts
+                (station_id, service_company_id, start_date, status, notes)
+            VALUES (?, ?, ?, 'ACTIVE', ?)
+        """, (data.station_id, data.service_company_id, start_date, data.notes))
+        connection.commit()
+        return {
+            "message": "قرارداد فعال جایگاه با موفقیت ثبت شد.",
+            "contract_id": cursor.lastrowid,
+            "previous_contract_id": current["id"] if current else None
+        }
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+
+@app.post("/service-companies/{company_id}/manager", status_code=201, dependencies=[Depends(require_roles("service_manager"))])
+def create_company_manager(company_id: int, data: ServiceCompanyManagerCreate, current_user: dict = Depends(get_current_user)):
+    require_platform_admin(current_user)
+    connection = get_connection()
+    try:
+        company = connection.execute("SELECT id, is_active FROM service_companies WHERE id = ?", (company_id,)).fetchone()
+        if not company or not company["is_active"]:
+            raise HTTPException(status_code=404, detail="شرکت فعال پیدا نشد.")
+        cursor = connection.execute("""
+            INSERT INTO users
+                (username, password_hash, full_name, role, technician_id, is_active,
+                 token_version, created_at, service_company_id, is_platform_admin)
+            VALUES (?, ?, ?, 'service_manager', NULL, 1, 0, ?, ?, 0)
+        """, (data.username.strip(), hash_password(data.password), data.full_name.strip(), iran_now(), company_id))
+        connection.commit()
+        return {"message": "حساب مدیر شرکت ایجاد شد.", "user_id": cursor.lastrowid}
+    except Exception as exc:
+        connection.rollback()
+        if "UNIQUE constraint failed: users.username" in str(exc):
+            raise HTTPException(status_code=409, detail="این نام کاربری قبلاً ثبت شده است.")
+        raise
+    finally:
+        connection.close()
+
+
+
+# =========================================================
+# مدیریت اشتراک‌ها، پلن‌ها و صورتحساب‌ها (بدون درگاه پرداخت)
+# =========================================================
+
+
+def get_subscription_recipient_ids(connection, account_type: str, account_id: str):
+    if account_type == "service_company":
+        rows = connection.execute("""
+            SELECT id FROM users
+            WHERE is_active = 1 AND service_company_id = ?
+        """, (int(account_id),)).fetchall()
+    else:
+        rows = connection.execute("""
+            SELECT u.id FROM users u
+            JOIN user_stations us ON us.user_id = u.id
+            WHERE us.station_id = ? AND u.is_active = 1
+        """, (account_id,)).fetchall()
+    return [row["id"] for row in rows]
+
+
+
+def ensure_subscription_account_access(connection, account_type: str, account_id: str, current_user: dict):
+    if current_user.get("is_platform_admin"):
+        return
+    if current_user["role"] == "service_manager":
+        if account_type == "service_company" and str(current_user.get("service_company_id")) == str(account_id):
+            return
+    elif current_user["role"] == "station_manager":
+        if account_type == "station":
+            linked = connection.execute("""
+                SELECT 1 FROM user_stations WHERE user_id = ? AND station_id = ?
+            """, (current_user["id"], account_id)).fetchone()
+            if linked:
+                return
+    raise HTTPException(status_code=403, detail="به اشتراک این حساب دسترسی ندارید.")
+
+
+def add_calendar_months(source_date, months: int):
+    month_index = source_date.month - 1 + months
+    year = source_date.year + month_index // 12
+    month = month_index % 12 + 1
+    day = min(source_date.day, calendar.monthrange(year, month)[1])
+    return source_date.replace(year=year, month=month, day=day)
+
+
+def plan_end_date(start_date, plan_row):
+    if plan_row["billing_cycle"] == "monthly":
+        return add_calendar_months(start_date, 1) - timedelta(days=1)
+    if plan_row["billing_cycle"] == "yearly":
+        return add_calendar_months(start_date, 12) - timedelta(days=1)
+    return start_date + timedelta(days=int(plan_row["duration_days"]) - 1)
+
+
+def create_invoice_for_subscription(connection, subscription_id, plan_row, start_date, end_date, notes=None):
+    issue_date = datetime.now().date()
+    due_date = issue_date + timedelta(days=7)
+    cursor = connection.execute("""
+        INSERT INTO invoices (
+            subscription_id, invoice_number, amount, currency, status,
+            issue_date, due_date, coverage_start_date, coverage_end_date, notes
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """, (
+        subscription_id, f"TMP-{datetime.now().strftime('%Y%m%d%H%M%S%f')}", int(plan_row["price_amount"]),
+        plan_row["currency"], "UNPAID", issue_date.isoformat(),
+        due_date.isoformat(), start_date.isoformat(), end_date.isoformat(), notes
+    ))
+    invoice_id = cursor.lastrowid
+    invoice_number = f"SY-{issue_date.strftime('%Y%m%d')}-{invoice_id:06d}"
+    status = "PAID" if int(plan_row["price_amount"]) == 0 else "UNPAID"
+    connection.execute("""
+        UPDATE invoices
+        SET invoice_number = ?, status = ?, paid_at = CASE WHEN ? = 'PAID' THEN ? ELSE NULL END,
+            payment_method = CASE WHEN ? = 'PAID' THEN 'free' ELSE NULL END
+        WHERE id = ?
+    """, (invoice_number, status, status, iran_now(), status, invoice_id))
+    if status == "PAID":
+        connection.execute("""
+            UPDATE subscriptions SET status = 'ACTIVE', start_date = ?, end_date = ?
+            WHERE id = ?
+        """, (start_date.isoformat(), end_date.isoformat(), subscription_id))
+    return invoice_id
+
+
+def refresh_subscription_statuses(connection):
+    today = datetime.now().date().isoformat()
+    connection.execute("""
+        UPDATE subscriptions
+        SET status = 'EXPIRED'
+        WHERE status = 'ACTIVE' AND end_date < ?
+    """, (today,))
+
+
+@app.get("/subscription/plans", dependencies=[Depends(get_current_user)])
+def list_subscription_plans(current_user: dict = Depends(get_current_user)):
+    connection = get_connection()
+    try:
+        query = "SELECT * FROM subscription_plans"
+        params = []
+        if not current_user.get("is_platform_admin"):
+            query += " WHERE is_active = 1"
+            account_types = ["station"]
+            if current_user["role"] in ("service_manager", "technician"):
+                account_types.append("service_company")
+            query += " AND account_type IN (" + ",".join("?" for _ in account_types) + ")"
+            params.extend(account_types)
+        query += " ORDER BY account_type, billing_cycle, price_amount"
+        rows = connection.execute(query, params).fetchall()
+        return {"total": len(rows), "plans": [dict(r) for r in rows]}
+    finally:
+        connection.close()
+
+
+@app.post("/subscription/plans", status_code=201, dependencies=[Depends(require_roles("service_manager"))])
+def create_subscription_plan(data: SubscriptionPlanCreate, current_user: dict = Depends(get_current_user)):
+    require_platform_admin(current_user)
+    connection = get_connection()
+    try:
+        cursor = connection.execute("""
+            INSERT INTO subscription_plans
+            (name, account_type, billing_cycle, duration_days, price_amount, currency, description, is_active)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        """, (data.name.strip(), data.account_type, data.billing_cycle, data.duration_days,
+              data.price_amount, data.currency.upper(), data.description, int(data.is_active)))
+        connection.commit()
+        return {"message": "پلن اشتراک ایجاد شد.", "plan_id": cursor.lastrowid}
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+
+@app.put("/subscription/plans/{plan_id}", dependencies=[Depends(require_roles("service_manager"))])
+def update_subscription_plan(plan_id: int, data: SubscriptionPlanUpdate, current_user: dict = Depends(get_current_user)):
+    require_platform_admin(current_user)
+    fields = data.model_dump(exclude_unset=True)
+    if not fields:
+        raise HTTPException(status_code=400, detail="حداقل یک فیلد برای ویرایش لازم است.")
+    allowed = {"name", "duration_days", "price_amount", "description", "is_active"}
+    if set(fields) - allowed:
+        raise HTTPException(status_code=400, detail="فیلد نامعتبر است.")
+    connection = get_connection()
+    try:
+        exists = connection.execute("SELECT id FROM subscription_plans WHERE id = ?", (plan_id,)).fetchone()
+        if not exists:
+            raise HTTPException(status_code=404, detail="پلن پیدا نشد.")
+        assignments = ", ".join(f"{key} = ?" for key in fields)
+        values = [int(v) if key == "is_active" else v for key, v in fields.items()]
+        connection.execute(f"UPDATE subscription_plans SET {assignments} WHERE id = ?", (*values, plan_id))
+        connection.commit()
+        return {"message": "پلن اشتراک به‌روزرسانی شد."}
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+
+@app.post("/subscriptions", status_code=201, dependencies=[Depends(require_roles("service_manager", "station_manager"))])
+def create_subscription(data: SubscriptionCreate, current_user: dict = Depends(get_current_user)):
+    connection = get_connection()
+    try:
+        account_id = str(data.account_id).strip()
+        ensure_subscription_account_access(connection, data.account_type, account_id, current_user)
+        if data.account_type == "service_company":
+            account = connection.execute("SELECT id FROM service_companies WHERE id = ? AND is_active = 1", (account_id,)).fetchone()
+        else:
+            account = connection.execute("SELECT station_id FROM stations WHERE station_id = ?", (account_id,)).fetchone()
+        if not account:
+            raise HTTPException(status_code=404, detail="حساب یا جایگاه فعال پیدا نشد.")
+        plan = connection.execute("SELECT * FROM subscription_plans WHERE id = ? AND is_active = 1", (data.plan_id,)).fetchone()
+        if not plan or plan["account_type"] != data.account_type:
+            raise HTTPException(status_code=400, detail="پلن انتخاب‌شده با نوع حساب سازگار نیست یا غیرفعال است.")
+        existing = connection.execute("""
+            SELECT id FROM subscriptions
+            WHERE account_type = ? AND account_id = ? AND status IN ('PENDING','ACTIVE')
+        """, (data.account_type, account_id)).fetchone()
+        if existing:
+            raise HTTPException(status_code=409, detail="برای این حساب اشتراک فعال یا در انتظار پرداخت وجود دارد.")
+        try:
+            start_date = datetime.strptime(data.start_date, "%Y-%m-%d").date() if data.start_date else datetime.now().date()
+        except ValueError:
+            raise HTTPException(status_code=400, detail="تاریخ شروع باید YYYY-MM-DD باشد.")
+        end_date = plan_end_date(start_date, plan)
+        cursor = connection.execute("""
+            INSERT INTO subscriptions
+            (account_type, account_id, plan_id, start_date, end_date, status, notes, created_by)
+            VALUES (?, ?, ?, ?, ?, 'PENDING', ?, ?)
+        """, (data.account_type, account_id, data.plan_id, start_date.isoformat(),
+              end_date.isoformat(), data.notes, current_user["id"]))
+        subscription_id = cursor.lastrowid
+        invoice_id = create_invoice_for_subscription(connection, subscription_id, plan, start_date, end_date, data.notes)
+        create_notification(
+            connection, "subscription_created", "اشتراک جدید ثبت شد",
+            f"برای حساب {account_id} اشتراک ثبت و صورتحساب صادر شد.",
+            "subscription", subscription_id,
+            get_subscription_recipient_ids(connection, data.account_type, account_id)
+        )
+        connection.execute("""
+            INSERT INTO subscription_history(subscription_id, actor_user_id, event_type, details)
+            VALUES (?, ?, 'CREATED', ?)
+        """, (subscription_id, current_user["id"], "ایجاد اشتراک و صدور صورتحساب"))
+        connection.commit()
+        return {"message": "اشتراک ثبت شد.", "subscription_id": subscription_id, "invoice_id": invoice_id,
+                "status": "ACTIVE" if int(plan["price_amount"]) == 0 else "PENDING",
+                "start_date": start_date.isoformat(), "end_date": end_date.isoformat()}
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+
+@app.get("/subscriptions", dependencies=[Depends(get_current_user)])
+def list_subscriptions(current_user: dict = Depends(get_current_user)):
+    connection = get_connection()
+    try:
+        refresh_subscription_statuses(connection)
+        query = """
+            SELECT s.*, p.name AS plan_name, p.billing_cycle, p.price_amount, p.currency,
+                   CASE WHEN s.account_type = 'service_company' THEN sc.company_name
+                        ELSE st.station_name END AS account_name
+            FROM subscriptions s
+            JOIN subscription_plans p ON p.id = s.plan_id
+            LEFT JOIN service_companies sc ON s.account_type = 'service_company' AND sc.id = CAST(s.account_id AS INTEGER)
+            LEFT JOIN stations st ON s.account_type = 'station' AND st.station_id = s.account_id
+        """
+        params = []
+        if not current_user.get("is_platform_admin"):
+            if current_user["role"] in ("service_manager", "technician"):
+                query += " WHERE (s.account_type = 'service_company' AND s.account_id = ?)"
+                params.append(str(current_user.get("service_company_id")))
+            elif current_user["role"] in ("station_manager", "station_operator"):
+                query += """ WHERE s.account_type = 'station'
+                    AND s.account_id IN (SELECT station_id FROM user_stations WHERE user_id = ?)"""
+                params.append(current_user["id"])
+            else:
+                query += " WHERE 1 = 0"
+        query += " ORDER BY s.id DESC"
+        rows = connection.execute(query, params).fetchall()
+        connection.commit()
+        return {"total": len(rows), "subscriptions": [dict(r) for r in rows]}
+    finally:
+        connection.close()
+
+
+@app.post("/subscriptions/{subscription_id}/renew", status_code=201, dependencies=[Depends(require_roles("service_manager", "station_manager"))])
+def renew_subscription(subscription_id: int, data: SubscriptionRenew, current_user: dict = Depends(get_current_user)):
+    connection = get_connection()
+    try:
+        subscription = connection.execute("SELECT * FROM subscriptions WHERE id = ?", (subscription_id,)).fetchone()
+        if not subscription or subscription["status"] == "CANCELLED":
+            raise HTTPException(status_code=404, detail="اشتراک قابل تمدید پیدا نشد.")
+        ensure_subscription_account_access(connection, subscription["account_type"], subscription["account_id"], current_user)
+        plan_id = data.plan_id or subscription["plan_id"]
+        plan = connection.execute("SELECT * FROM subscription_plans WHERE id = ? AND is_active = 1", (plan_id,)).fetchone()
+        if not plan or plan["account_type"] != subscription["account_type"]:
+            raise HTTPException(status_code=400, detail="پلن تمدید با نوع حساب سازگار نیست.")
+        pending_invoice = connection.execute("""
+            SELECT id FROM invoices WHERE subscription_id = ? AND status = 'UNPAID'
+              AND coverage_start_date IS NOT NULL LIMIT 1
+        """, (subscription_id,)).fetchone()
+        if pending_invoice:
+            raise HTTPException(status_code=409, detail="برای این اشتراک صورتحساب پرداخت‌نشده وجود دارد.")
+        today = datetime.now().date()
+        current_end = datetime.strptime(subscription["end_date"], "%Y-%m-%d").date()
+        start_date = max(today, current_end + timedelta(days=1))
+        if data.start_date:
+            try:
+                requested = datetime.strptime(data.start_date, "%Y-%m-%d").date()
+            except ValueError:
+                raise HTTPException(status_code=400, detail="تاریخ شروع باید YYYY-MM-DD باشد.")
+            start_date = max(requested, today, current_end + timedelta(days=1))
+        end_date = plan_end_date(start_date, plan)
+        connection.execute("UPDATE subscriptions SET plan_id = ? WHERE id = ?", (plan_id, subscription_id))
+        invoice_id = create_invoice_for_subscription(connection, subscription_id, plan, start_date, end_date, data.notes or "تمدید اشتراک")
+        connection.execute("""
+            INSERT INTO subscription_history(subscription_id, actor_user_id, event_type, details)
+            VALUES (?, ?, 'RENEWAL_INVOICED', ?)
+        """, (subscription_id, current_user["id"], f"صدور صورتحساب تمدید برای بازه {start_date} تا {end_date}"))
+        connection.commit()
+        return {"message": "صورتحساب تمدید صادر شد.", "invoice_id": invoice_id,
+                "coverage_start_date": start_date.isoformat(), "coverage_end_date": end_date.isoformat()}
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+
+@app.patch("/subscriptions/{subscription_id}/cancel", dependencies=[Depends(require_roles("service_manager"))])
+def cancel_subscription(subscription_id: int, data: FaultDecision, current_user: dict = Depends(get_current_user)):
+    require_platform_admin(current_user)
+    connection = get_connection()
+    try:
+        subscription = connection.execute("SELECT id, status FROM subscriptions WHERE id = ?", (subscription_id,)).fetchone()
+        if not subscription:
+            raise HTTPException(status_code=404, detail="اشتراک پیدا نشد.")
+        if subscription["status"] == "CANCELLED":
+            raise HTTPException(status_code=409, detail="اشتراک قبلاً لغو شده است.")
+        connection.execute("UPDATE subscriptions SET status = 'CANCELLED' WHERE id = ?", (subscription_id,))
+        connection.execute("""
+            INSERT INTO subscription_history(subscription_id, actor_user_id, event_type, details)
+            VALUES (?, ?, 'CANCELLED', ?)
+        """, (subscription_id, current_user["id"], data.reason))
+        connection.execute("UPDATE invoices SET status = 'VOID' WHERE subscription_id = ? AND status = 'UNPAID'", (subscription_id,))
+        account = connection.execute("SELECT account_type, account_id FROM subscriptions WHERE id = ?", (subscription_id,)).fetchone()
+        create_notification(
+            connection, "subscription_cancelled", "اشتراک لغو شد",
+            f"اشتراک شماره {subscription_id} لغو شد. دلیل: {data.reason or 'ثبت نشده'}",
+            "subscription", subscription_id,
+            get_subscription_recipient_ids(connection, account["account_type"], account["account_id"])
+        )
+        connection.commit()
+        return {"message": "اشتراک لغو شد."}
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+
+
+@app.get("/subscriptions/{subscription_id}/history", dependencies=[Depends(get_current_user)])
+def get_subscription_history(subscription_id: int, current_user: dict = Depends(get_current_user)):
+    connection = get_connection()
+    try:
+        subscription = connection.execute("""
+            SELECT account_type, account_id FROM subscriptions WHERE id = ?
+        """, (subscription_id,)).fetchone()
+        if not subscription:
+            raise HTTPException(status_code=404, detail="اشتراک پیدا نشد.")
+        ensure_subscription_account_access(connection, subscription["account_type"], subscription["account_id"], current_user)
+        rows = connection.execute("""
+            SELECT h.*, u.full_name AS actor_name
+            FROM subscription_history h
+            LEFT JOIN users u ON u.id = h.actor_user_id
+            WHERE h.subscription_id = ?
+            ORDER BY h.id DESC
+        """, (subscription_id,)).fetchall()
+        return {"total": len(rows), "history": [dict(r) for r in rows]}
+    finally:
+        connection.close()
+
+
+@app.get("/invoices", dependencies=[Depends(get_current_user)])
+def list_invoices(current_user: dict = Depends(get_current_user), status: str | None = None):
+    connection = get_connection()
+    try:
+        query = """
+            SELECT i.*, s.account_type, s.account_id, s.status AS subscription_status,
+                   CASE WHEN s.account_type = 'service_company' THEN sc.company_name
+                        ELSE st.station_name END AS account_name,
+                   p.name AS plan_name
+            FROM invoices i
+            JOIN subscriptions s ON s.id = i.subscription_id
+            JOIN subscription_plans p ON p.id = s.plan_id
+            LEFT JOIN service_companies sc ON s.account_type = 'service_company' AND sc.id = CAST(s.account_id AS INTEGER)
+            LEFT JOIN stations st ON s.account_type = 'station' AND st.station_id = s.account_id
+        """
+        params = []
+        if not current_user.get("is_platform_admin"):
+            if current_user["role"] in ("service_manager", "technician"):
+                query += " WHERE s.account_type = 'service_company' AND s.account_id = ?"
+                params.append(str(current_user.get("service_company_id")))
+            elif current_user["role"] in ("station_manager", "station_operator"):
+                query += """ WHERE s.account_type = 'station'
+                    AND s.account_id IN (SELECT station_id FROM user_stations WHERE user_id = ?)"""
+                params.append(current_user["id"])
+            else:
+                query += " WHERE 1 = 0"
+        if status in ("UNPAID", "PAID", "VOID"):
+            query += (" AND " if " WHERE " in query else " WHERE ") + "i.status = ?"
+            params.append(status)
+        query += " ORDER BY i.id DESC"
+        rows = connection.execute(query, params).fetchall()
+        return {"total": len(rows), "invoices": [dict(r) for r in rows]}
+    finally:
+        connection.close()
+
+
+@app.patch("/invoices/{invoice_id}/mark-paid", dependencies=[Depends(require_roles("service_manager"))])
+def mark_invoice_paid(invoice_id: int, data: InvoicePaymentUpdate, current_user: dict = Depends(get_current_user)):
+    require_platform_admin(current_user)
+    connection = get_connection()
+    try:
+        connection.execute("BEGIN IMMEDIATE")
+        invoice = connection.execute("""
+            SELECT i.*, s.id AS subscription_id
+            FROM invoices i JOIN subscriptions s ON s.id = i.subscription_id
+            WHERE i.id = ?
+        """, (invoice_id,)).fetchone()
+        if not invoice:
+            raise HTTPException(status_code=404, detail="صورتحساب پیدا نشد.")
+        if invoice["status"] != "UNPAID":
+            raise HTTPException(status_code=409, detail="این صورتحساب در وضعیت پرداخت‌نشده نیست.")
+        if not invoice["coverage_start_date"] or not invoice["coverage_end_date"]:
+            raise HTTPException(status_code=409, detail="بازه پوشش صورتحساب مشخص نیست.")
+        connection.execute("""
+            UPDATE invoices SET status = 'PAID', paid_at = ?, payment_method = ?,
+                payment_reference = ?, notes = COALESCE(?, notes)
+            WHERE id = ?
+        """, (iran_now(), data.payment_method, data.reference, data.notes, invoice_id))
+        connection.execute("""
+            UPDATE subscriptions SET status = 'ACTIVE', start_date = ?, end_date = ?
+            WHERE id = ?
+        """, (invoice["coverage_start_date"], invoice["coverage_end_date"], invoice["subscription_id"]))
+        connection.execute("""
+            INSERT INTO subscription_history(subscription_id, actor_user_id, event_type, details)
+            VALUES (?, ?, 'INVOICE_PAID', ?)
+        """, (invoice["subscription_id"], current_user["id"], f"پرداخت صورتحساب {invoice['invoice_number']} به روش {data.payment_method}"))
+        account = connection.execute("SELECT account_type, account_id FROM subscriptions WHERE id = ?", (invoice["subscription_id"],)).fetchone()
+        create_notification(
+            connection, "subscription_activated", "اشتراک فعال شد",
+            f"پرداخت صورتحساب {invoice['invoice_number']} ثبت شد و اشتراک فعال گردید.",
+            "subscription", invoice["subscription_id"],
+            get_subscription_recipient_ids(connection, account["account_type"], account["account_id"])
+        )
+        connection.commit()
+        return {"message": "پرداخت دستی ثبت شد و اشتراک فعال گردید."}
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+
+@app.get("/admin/overview", dependencies=[Depends(require_roles("service_manager"))])
+def get_admin_overview(current_user: dict = Depends(get_current_user)):
+    require_platform_admin(current_user)
+    connection = get_connection()
+    try:
+        refresh_subscription_statuses(connection)
+        result = {
+            "companies": connection.execute("SELECT COUNT(*) FROM service_companies").fetchone()[0],
+            "stations": connection.execute("SELECT COUNT(*) FROM stations").fetchone()[0],
+            "users": connection.execute("SELECT COUNT(*) FROM users").fetchone()[0],
+            "active_subscriptions": connection.execute("SELECT COUNT(*) FROM subscriptions WHERE status = 'ACTIVE'").fetchone()[0],
+            "pending_subscriptions": connection.execute("SELECT COUNT(*) FROM subscriptions WHERE status = 'PENDING'").fetchone()[0],
+            "unpaid_invoices": connection.execute("SELECT COUNT(*) FROM invoices WHERE status = 'UNPAID'").fetchone()[0],
+            "paid_invoice_total": connection.execute("SELECT COALESCE(SUM(amount),0) FROM invoices WHERE status = 'PAID'").fetchone()[0]
+        }
+        connection.commit()
+        return result
+    finally:
+        connection.close()
 
 
 def ensure_fault_access(connection, fault_id: int, current_user: dict):
     fault = connection.execute(
-        "SELECT id, station_id FROM fault_reports WHERE id = ?",
+        "SELECT id, station_id, service_company_id FROM fault_reports WHERE id = ?",
         (fault_id,)
     ).fetchone()
     if fault is None:
         raise HTTPException(status_code=404, detail="Fault report not found")
     role = current_user["role"]
     if role == "service_manager":
-        return fault
+        if current_user.get("is_platform_admin") or fault["service_company_id"] == current_user.get("service_company_id"):
+            return fault
+        raise HTTPException(status_code=404, detail="Fault report not found")
     if role in ("station_manager", "station_operator"):
         if not has_station_access(connection, fault["station_id"], current_user):
             raise HTTPException(status_code=404, detail="Fault report not found")
@@ -1329,19 +2375,38 @@ def get_stations(
 
     try:
         if current_user["role"] == "service_manager":
-            cursor = connection.execute("""
-                SELECT * FROM stations WHERE is_active = 1 ORDER BY station_name
-            """)
+            if current_user.get("is_platform_admin"):
+                cursor = connection.execute("""
+                    SELECT s.*, c.service_company_id, sc.company_name AS service_company_name
+                    FROM stations s
+                    LEFT JOIN station_service_contracts c
+                      ON c.station_id = s.station_id AND c.status = 'ACTIVE'
+                    LEFT JOIN service_companies sc ON sc.id = c.service_company_id
+                    WHERE s.is_active = 1 ORDER BY s.station_name
+                """)
+            else:
+                cursor = connection.execute("""
+                    SELECT s.*, c.service_company_id, sc.company_name AS service_company_name
+                    FROM stations s
+                    JOIN station_service_contracts c
+                      ON c.station_id = s.station_id AND c.status = 'ACTIVE'
+                    JOIN service_companies sc ON sc.id = c.service_company_id AND sc.is_active = 1
+                    WHERE s.is_active = 1 AND c.service_company_id = ?
+                    ORDER BY s.station_name
+                """, (current_user.get("service_company_id"),))
 
         elif current_user["role"] in (
             "station_manager",
             "station_operator"
         ):
             cursor = connection.execute("""
-                SELECT s.*
+                SELECT s.*, c.service_company_id, sc.company_name AS service_company_name
                 FROM stations s
                 JOIN user_stations us
                     ON us.station_id = s.station_id
+                LEFT JOIN station_service_contracts c
+                    ON c.station_id = s.station_id AND c.status = 'ACTIVE'
+                LEFT JOIN service_companies sc ON sc.id = c.service_company_id
                 WHERE us.user_id = ?
                   AND s.is_active = 1
                 ORDER BY s.station_name
@@ -1349,8 +2414,11 @@ def get_stations(
 
         else:
             cursor = connection.execute("""
-                SELECT DISTINCT s.*
+                SELECT DISTINCT s.*, c.service_company_id, sc.company_name AS service_company_name
                 FROM stations s
+                LEFT JOIN station_service_contracts c
+                    ON c.station_id = s.station_id AND c.status = 'ACTIVE'
+                LEFT JOIN service_companies sc ON sc.id = c.service_company_id
                 JOIN fault_reports fr
                     ON fr.station_id = s.station_id
                 JOIN fault_assignments fa
@@ -1463,7 +2531,7 @@ def get_station(
     connection = get_connection()
 
     try:
-        if current_user["role"] != "service_manager" and not has_station_access(
+        if not has_station_access(
             connection,
             station_id,
             current_user
@@ -1474,10 +2542,14 @@ def get_station(
             )
 
         station = connection.execute("""
-            SELECT *
-            FROM stations
-            WHERE station_id = ?
-              AND is_active = 1
+            SELECT s.*, c.service_company_id, sc.company_name AS service_company_name,
+                   c.start_date AS service_contract_start_date
+            FROM stations s
+            LEFT JOIN station_service_contracts c
+              ON c.station_id = s.station_id AND c.status = 'ACTIVE'
+            LEFT JOIN service_companies sc ON sc.id = c.service_company_id
+            WHERE s.station_id = ?
+              AND s.is_active = 1
         """, (station_id,)).fetchone()
 
         if station is None:
@@ -1690,9 +2762,13 @@ def create_fault(
     try:
         station = connection.execute(
             """
-            SELECT station_id, station_name
-            FROM stations
-            WHERE station_id = ?
+            SELECT s.station_id, s.station_name, sc.id AS service_company_id
+            FROM stations s
+            LEFT JOIN station_service_contracts c
+              ON c.station_id = s.station_id AND c.status = 'ACTIVE'
+            LEFT JOIN service_companies sc
+              ON sc.id = c.service_company_id AND sc.is_active = 1
+            WHERE s.station_id = ?
             """,
             (report.station_id,)
         ).fetchone()
@@ -1702,6 +2778,8 @@ def create_fault(
                 status_code=404,
                 detail="Station not found"
             )
+        if station["service_company_id"] is None:
+            raise HTTPException(status_code=409, detail="برای این جایگاه هنوز قرارداد فعال خدماتی ثبت نشده است.")
 
         if not has_station_access(connection, report.station_id, current_user):
             raise HTTPException(status_code=404, detail="Station not found")
@@ -1723,9 +2801,10 @@ def create_fault(
                 priority,
                 priority_reason,
                 status,
-                created_at
+                created_at,
+                service_company_id
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             report.station_id,
             report.equipment_type,
@@ -1735,7 +2814,8 @@ def create_fault(
             priority,
             priority_reason,
             "NEW",
-            created_at
+            created_at,
+            station["service_company_id"]
         ))
 
         fault_id = cursor.lastrowid
@@ -1830,7 +2910,13 @@ def get_faults(current_user: dict = Depends(get_current_user)):
         all_faults = [dict(row) for row in cursor.fetchall()]
         role = current_user["role"]
         if role == "service_manager":
-            faults = all_faults
+            if current_user.get("is_platform_admin"):
+                faults = all_faults
+            else:
+                faults = [
+                    f for f in all_faults
+                    if f.get("service_company_id") == current_user.get("service_company_id")
+                ]
         elif role in ("station_manager", "station_operator"):
             allowed = {r["station_id"] for r in connection.execute(
                 "SELECT station_id FROM user_stations WHERE user_id = ?",
@@ -1844,16 +2930,19 @@ def get_faults(current_user: dict = Depends(get_current_user)):
                     fault_item["assigned_technician_id"] = None
         else:
             tech = connection.execute(
-                "SELECT specialty FROM technicians WHERE id = ?",
+                "SELECT specialty, service_company_id FROM technicians WHERE id = ?",
                 (current_user["technician_id"],)
             ).fetchone()
             specialty = tech["specialty"] if tech else None
+            technician_company_id = tech["service_company_id"] if tech else None
             declined_ids = {row["fault_id"] for row in connection.execute("""
                 SELECT DISTINCT fault_id FROM fault_workflow_history
                 WHERE actor_user_id = ? AND event_type IN ('TECHNICIAN_UNABLE', 'TECHNICIAN_DECLINED')
             """, (current_user["id"],)).fetchall()}
             faults = []
             for f in all_faults:
+                if f.get("service_company_id") != technician_company_id:
+                    continue
                 is_assigned = f["assigned_technician_id"] == current_user["technician_id"]
                 is_open_match = (f.get("workflow_status") == "PUBLISHED" and f["assigned_technician_id"] is None and f["id"] not in declined_ids and specialty_matches(specialty, f["equipment_type"]))
                 if is_assigned or is_open_match:
@@ -2041,13 +3130,15 @@ def create_technician(
             INSERT INTO technicians (
                 full_name,
                 phone,
-                specialty
+                specialty,
+                service_company_id
             )
-            VALUES (?, ?, ?)
+            VALUES (?, ?, ?, ?)
         """, (
             technician.full_name.strip(),
             technician.phone,
-            technician.specialty
+            technician.specialty,
+            current_user.get("service_company_id")
         ))
 
         connection.commit()
@@ -2075,11 +3166,14 @@ def get_technicians(
     connection = get_connection()
 
     try:
-        technicians = connection.execute("""
-            SELECT *
-            FROM technicians
-            ORDER BY id DESC
-        """).fetchall()
+        if current_user.get("is_platform_admin"):
+            technicians = connection.execute("SELECT * FROM technicians ORDER BY id DESC").fetchall()
+        else:
+            technicians = connection.execute("""
+                SELECT * FROM technicians
+                WHERE service_company_id = ?
+                ORDER BY id DESC
+            """, (current_user.get("service_company_id"),)).fetchall()
 
         return [dict(row) for row in technicians]
 
@@ -2102,7 +3196,8 @@ def get_technician(
             SELECT *
             FROM technicians
             WHERE id = ?
-        """, (technician_id,)).fetchone()
+              AND (? = 1 OR service_company_id = ?)
+        """, (technician_id, int(bool(current_user.get("is_platform_admin"))), current_user.get("service_company_id"))).fetchone()
 
         if technician is None:
             raise HTTPException(
@@ -2132,7 +3227,8 @@ def update_technician(
             SELECT id
             FROM technicians
             WHERE id = ?
-        """, (technician_id,)).fetchone()
+              AND (? = 1 OR service_company_id = ?)
+        """, (technician_id, int(bool(current_user.get("is_platform_admin"))), current_user.get("service_company_id"))).fetchone()
 
         if existing is None:
             raise HTTPException(
@@ -2184,7 +3280,8 @@ def deactivate_technician(
             SELECT id, is_active
             FROM technicians
             WHERE id = ?
-        """, (technician_id,)).fetchone()
+              AND (? = 1 OR service_company_id = ?)
+        """, (technician_id, int(bool(current_user.get("is_platform_admin"))), current_user.get("service_company_id"))).fetchone()
 
         if technician is None:
             raise HTTPException(
@@ -2241,7 +3338,8 @@ def activate_technician(
             SELECT id, is_active
             FROM technicians
             WHERE id = ?
-        """, (technician_id,)).fetchone()
+              AND (? = 1 OR service_company_id = ?)
+        """, (technician_id, int(bool(current_user.get("is_platform_admin"))), current_user.get("service_company_id"))).fetchone()
 
         if technician is None:
             raise HTTPException(
@@ -2306,6 +3404,7 @@ def assign_technician(
                 fr.workflow_status,
                 fr.station_id,
                 fr.equipment_type,
+                fr.service_company_id,
                 s.station_name
             FROM fault_reports fr
             LEFT JOIN stations s
@@ -2319,6 +3418,10 @@ def assign_technician(
                 detail="Fault report not found"
             )
 
+        if (not current_user.get("is_platform_admin")
+                and fault["service_company_id"] != current_user.get("service_company_id")):
+            raise HTTPException(status_code=404, detail="این درخواست در محدوده شرکت شما نیست.")
+
         if fault["status"] == "COMPLETED" or fault["workflow_status"] not in ("PUBLISHED", "IN_PROGRESS", "REASSIGNMENT_REQUESTED"):
             raise HTTPException(
                 status_code=409,
@@ -2326,10 +3429,14 @@ def assign_technician(
             )
 
         technician = connection.execute("""
-            SELECT id, is_active, full_name, specialty
+            SELECT id, is_active, full_name, specialty, service_company_id
             FROM technicians
             WHERE id = ?
-        """, (assignment.technician_id,)).fetchone()
+              AND service_company_id = ?
+        """, (
+            assignment.technician_id,
+            fault["service_company_id"]
+        )).fetchone()
 
         if technician is None:
             raise HTTPException(
@@ -2559,6 +3666,14 @@ def create_repair_action(
             action.notes
         ))
 
+        create_notification(
+            connection,
+            "repair_action_added",
+            "اقدام تعمیراتی ثبت شد",
+            f"برای درخواست خرابی شماره {fault_id} یک اقدام تعمیراتی جدید ثبت شد.",
+            "fault",
+            fault_id
+        )
         connection.commit()
 
         return {
@@ -2621,7 +3736,7 @@ def get_repair_actions(fault_id: int, current_user: dict = Depends(get_current_u
 # =========================================================
 
 @app.get("/reports/summary", dependencies=[Depends(require_roles("service_manager"))])
-def get_reports_summary():
+def get_reports_summary(current_user: dict = Depends(get_current_user)):
     connection = get_connection()
 
     try:
@@ -2665,12 +3780,17 @@ def get_reports_summary():
                 END) AS safety_risk_faults
 
             FROM fault_reports
-        """).fetchone()
+            WHERE (? = 1 OR service_company_id = ?)
+        """, (int(bool(current_user.get("is_platform_admin"))), current_user.get("service_company_id"))).fetchone()
 
         station_stats = connection.execute("""
-            SELECT COUNT(*) AS total_stations
-            FROM stations
-        """).fetchone()
+            SELECT COUNT(DISTINCT s.station_id) AS total_stations
+            FROM stations s
+            WHERE (? = 1 OR
+                EXISTS (SELECT 1 FROM station_service_contracts c
+                        WHERE c.station_id = s.station_id AND c.status = 'ACTIVE'
+                          AND c.service_company_id = ?))
+        """, (int(bool(current_user.get("is_platform_admin"))), current_user.get("service_company_id"))).fetchone()
 
         technician_stats = connection.execute("""
             SELECT
@@ -2680,7 +3800,8 @@ def get_reports_summary():
                     ELSE 0
                 END) AS active_technicians
             FROM technicians
-        """).fetchone()
+            WHERE (? = 1 OR service_company_id = ?)
+        """, (int(bool(current_user.get("is_platform_admin"))), current_user.get("service_company_id"))).fetchone()
 
         return {
             "faults": dict(fault_stats),
@@ -2693,7 +3814,7 @@ def get_reports_summary():
 
 
 @app.get("/reports/stations", dependencies=[Depends(require_roles("service_manager"))])
-def get_stations_report():
+def get_stations_report(current_user: dict = Depends(get_current_user)):
     connection = get_connection()
 
     try:
@@ -2735,6 +3856,15 @@ def get_stations_report():
 
             LEFT JOIN fault_reports AS f
                 ON s.station_id = f.station_id
+               AND (? = 1 OR f.service_company_id = ?)
+
+            WHERE (? = 1 OR
+                EXISTS (SELECT 1 FROM station_service_contracts c
+                        WHERE c.station_id = s.station_id AND c.status = 'ACTIVE'
+                          AND c.service_company_id = ?)
+                OR EXISTS (SELECT 1 FROM fault_reports fh
+                           WHERE fh.station_id = s.station_id
+                             AND fh.service_company_id = ?))
 
             GROUP BY
                 s.station_id,
@@ -2745,7 +3875,13 @@ def get_stations_report():
             ORDER BY
                 total_faults DESC,
                 s.station_name ASC
-        """).fetchall()
+        """, (
+            int(bool(current_user.get("is_platform_admin"))),
+            current_user.get("service_company_id"),
+            int(bool(current_user.get("is_platform_admin"))),
+            current_user.get("service_company_id"),
+            current_user.get("service_company_id")
+        )).fetchall()
 
         return {
             "total_stations": len(reports),
@@ -2757,7 +3893,7 @@ def get_stations_report():
 
 
 @app.get("/reports/technicians", dependencies=[Depends(require_roles("service_manager"))])
-def get_technicians_report():
+def get_technicians_report(current_user: dict = Depends(get_current_user)):
     connection = get_connection()
 
     try:
@@ -2804,12 +3940,13 @@ def get_technicians_report():
                 ) AS total_repair_actions
 
             FROM technicians t
+            WHERE (? = 1 OR t.service_company_id = ?)
 
             ORDER BY
                 total_repair_actions DESC,
                 total_assignments DESC,
                 t.full_name ASC
-        """).fetchall()
+        """, (int(bool(current_user.get("is_platform_admin"))), current_user.get("service_company_id"))).fetchall()
 
         return {
             "total_technicians": len(reports),
@@ -2832,7 +3969,8 @@ app.mount(
 
 @app.get("/reports/fault-trend", dependencies=[Depends(require_roles("service_manager"))])
 def get_fault_trend(
-    period: Literal["daily", "weekly", "monthly"] = "daily"
+    period: Literal["daily", "weekly", "monthly"] = "daily",
+    current_user: dict = Depends(get_current_user)
 ):
     connection = get_connection()
 
@@ -2852,12 +3990,14 @@ def get_fault_trend(
                 {date_format} AS period,
                 COUNT(*) AS total_faults
             FROM fault_reports
+            WHERE (? = 1 OR service_company_id = ?)
             GROUP BY period
             ORDER BY period DESC
             LIMIT ?
         """, (
-            30 if period == "daily"
-            else 12,
+            int(bool(current_user.get("is_platform_admin"))),
+            current_user.get("service_company_id"),
+            30 if period == "daily" else 12,
         )).fetchall()
 
         # مرتب‌سازی از قدیمی به جدید برای نمایش نمودار
@@ -2880,7 +4020,7 @@ def get_fault_trend(
 
 
 @app.get("/reports/equipment", dependencies=[Depends(require_roles("service_manager"))])
-def get_equipment_report():
+def get_equipment_report(current_user: dict = Depends(get_current_user)):
     connection = get_connection()
 
     try:
@@ -2909,11 +4049,12 @@ def get_equipment_report():
                 ) AS safety_risks
 
             FROM fault_reports
+            WHERE (? = 1 OR service_company_id = ?)
 
             GROUP BY equipment_type
 
             ORDER BY total_faults DESC
-        """).fetchall()
+        """, (int(bool(current_user.get("is_platform_admin"))), current_user.get("service_company_id"))).fetchall()
 
         return {
             "total_equipment_types": len(reports),
@@ -2941,7 +4082,7 @@ def create_maintenance_plan(plan: MaintenancePlanCreate, current_user: dict = De
     connection = get_connection()
 
     try:
-        if current_user["role"] == "station_manager" and not has_station_access(connection, plan.station_id, current_user):
+        if current_user["role"] in ("station_manager", "service_manager") and not has_station_access(connection, plan.station_id, current_user):
             raise HTTPException(status_code=404, detail="Station not found")
         # بررسی وجود جایگاه
         station = connection.execute("""
@@ -3001,6 +4142,14 @@ def create_maintenance_plan(plan: MaintenancePlanCreate, current_user: dict = De
             plan.description
         ))
 
+        create_notification(
+            connection,
+            "maintenance_plan_created",
+            "برنامه سرویس دوره‌ای جدید",
+            f"برای تجهیز {plan.equipment_type} در جایگاه {plan.station_id} برنامه سرویس جدید ثبت شد.",
+            "maintenance_plan",
+            cursor.lastrowid
+        )
         connection.commit()
 
         return {
@@ -3029,6 +4178,8 @@ def get_maintenance_plans(
     connection = get_connection()
 
     try:
+        generate_maintenance_due_notifications(connection)
+        connection.commit()
         query = """
             SELECT
                 mp.*,
@@ -3058,8 +4209,14 @@ def get_maintenance_plans(
         if current_user["role"] == "station_manager":
             query += " AND mp.station_id IN (SELECT station_id FROM user_stations WHERE user_id = ?)"
             params.append(current_user["id"])
+        elif current_user["role"] == "service_manager" and not current_user.get("is_platform_admin"):
+            query += """ AND mp.station_id IN (
+                SELECT station_id FROM station_service_contracts
+                WHERE service_company_id = ? AND status = 'ACTIVE'
+            )"""
+            params.append(current_user.get("service_company_id"))
         if station_id:
-            if current_user["role"] == "station_manager" and not has_station_access(connection, station_id, current_user):
+            if current_user["role"] in ("station_manager", "service_manager") and not has_station_access(connection, station_id, current_user):
                 raise HTTPException(status_code=404, detail="Station not found")
             query += " AND mp.station_id = ?"
             params.append(station_id)
@@ -3123,7 +4280,7 @@ def get_maintenance_plan(plan_id: int, current_user: dict = Depends(get_current_
                 status_code=404,
                 detail="Maintenance plan not found"
             )
-        if current_user["role"] == "station_manager" and not has_station_access(connection, plan["station_id"], current_user):
+        if current_user["role"] in ("station_manager", "service_manager") and not has_station_access(connection, plan["station_id"], current_user):
             raise HTTPException(status_code=404, detail="Maintenance plan not found")
 
         return dict(plan)
@@ -3154,7 +4311,7 @@ def update_maintenance_plan(
                 status_code=404,
                 detail="Maintenance plan not found"
             )
-        if current_user["role"] == "station_manager" and not has_station_access(connection, existing["station_id"], current_user):
+        if current_user["role"] in ("station_manager", "service_manager") and not has_station_access(connection, existing["station_id"], current_user):
             raise HTTPException(status_code=404, detail="Maintenance plan not found")
 
         try:
@@ -3231,7 +4388,7 @@ def deactivate_maintenance_plan(plan_id: int, current_user: dict = Depends(get_c
                 status_code=404,
                 detail="Maintenance plan not found"
             )
-        if current_user["role"] == "station_manager" and not has_station_access(connection, plan["station_id"], current_user):
+        if current_user["role"] in ("station_manager", "service_manager") and not has_station_access(connection, plan["station_id"], current_user):
             raise HTTPException(status_code=404, detail="Maintenance plan not found")
 
         if plan["is_active"] == 0:
@@ -3301,7 +4458,7 @@ def create_maintenance_record(
                 status_code=400,
                 detail="Inactive maintenance plans cannot receive records"
             )
-        if current_user["role"] == "station_manager" and not has_station_access(connection, plan["station_id"], current_user):
+        if current_user["role"] in ("station_manager", "service_manager") and not has_station_access(connection, plan["station_id"], current_user):
             raise HTTPException(status_code=404, detail="Maintenance plan not found")
         if current_user["role"] == "technician":
             if record.technician_id not in (None, current_user["technician_id"]):
@@ -3323,7 +4480,7 @@ def create_maintenance_record(
         # بررسی تعمیرکار، در صورت انتخاب
         if record.technician_id is not None:
             technician = connection.execute("""
-                SELECT id, is_active
+                SELECT id, is_active, service_company_id
                 FROM technicians
                 WHERE id = ?
             """, (record.technician_id,)).fetchone()
@@ -3339,6 +4496,12 @@ def create_maintenance_record(
                     status_code=400,
                     detail="Inactive technicians cannot perform services"
                 )
+            active_contract = connection.execute("""
+                SELECT service_company_id FROM station_service_contracts
+                WHERE station_id = ? AND status = 'ACTIVE'
+            """, (plan["station_id"],)).fetchone()
+            if active_contract and technician["service_company_id"] != active_contract["service_company_id"]:
+                raise HTTPException(status_code=403, detail="تعمیرکار انتخاب‌شده متعلق به شرکت خدماتی طرف قرارداد این جایگاه نیست.")
 
         # محاسبه تاریخ سرویس بعدی
         next_service_date = (
@@ -3426,7 +4589,7 @@ def get_maintenance_records(plan_id: int, current_user: dict = Depends(get_curre
                 status_code=404,
                 detail="Maintenance plan not found"
             )
-        if current_user["role"] == "station_manager" and not has_station_access(connection, plan["station_id"], current_user):
+        if current_user["role"] in ("station_manager", "service_manager") and not has_station_access(connection, plan["station_id"], current_user):
             raise HTTPException(status_code=404, detail="Maintenance plan not found")
 
         records = connection.execute("""
@@ -3462,6 +4625,8 @@ def get_maintenance_records(plan_id: int, current_user: dict = Depends(get_curre
 def get_maintenance_statistics(current_user: dict = Depends(get_current_user)):
     connection = get_connection()
     try:
+        generate_maintenance_due_notifications(connection)
+        connection.commit()
         today_str = datetime.now().date().isoformat()
         next_week = (datetime.now().date() + timedelta(days=7)).isoformat()
         station_filter = ""
@@ -3469,6 +4634,12 @@ def get_maintenance_statistics(current_user: dict = Depends(get_current_user)):
         if current_user["role"] == "station_manager":
             station_filter = " WHERE station_id IN (SELECT station_id FROM user_stations WHERE user_id = ?)"
             params.append(current_user["id"])
+        elif current_user["role"] == "service_manager" and not current_user.get("is_platform_admin"):
+            station_filter = """ WHERE station_id IN (
+                SELECT station_id FROM station_service_contracts
+                WHERE service_company_id = ? AND status = 'ACTIVE'
+            )"""
+            params.append(current_user.get("service_company_id"))
         statistics = connection.execute(f"""
             SELECT COUNT(*) AS total_plans,
                 SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) AS active_plans,
@@ -3484,6 +4655,12 @@ def get_maintenance_statistics(current_user: dict = Depends(get_current_user)):
         if current_user["role"] == "station_manager":
             records_sql += " WHERE mp.station_id IN (SELECT station_id FROM user_stations WHERE user_id = ?)"
             records_params.append(current_user["id"])
+        elif current_user["role"] == "service_manager" and not current_user.get("is_platform_admin"):
+            records_sql += """ WHERE mp.station_id IN (
+                SELECT station_id FROM station_service_contracts
+                WHERE service_company_id = ? AND status = 'ACTIVE'
+            )"""
+            records_params.append(current_user.get("service_company_id"))
         total_records = connection.execute(records_sql, records_params).fetchone()["total"]
         return {
             "total_plans": statistics["total_plans"] or 0,
@@ -3514,6 +4691,7 @@ def change_fault_priority(fault_id: int, data: dict, current_user: dict = Depend
         fault = connection.execute("SELECT id, station_id, priority FROM fault_reports WHERE id = ?", (fault_id,)).fetchone()
         if fault is None:
             raise HTTPException(status_code=404, detail="Fault report not found")
+        ensure_fault_access(connection, fault_id, current_user)
         state = connection.execute("SELECT workflow_status FROM fault_reports WHERE id = ?", (fault_id,)).fetchone()["workflow_status"]
         if state in ("COMPLETED", "CANCELLED", "REJECTED"):
             raise HTTPException(status_code=409, detail="اولویت درخواست در وضعیت نهایی قابل تغییر نیست")
@@ -3560,33 +4738,59 @@ def cancel_fault(fault_id: int, data: FaultDecision, current_user: dict = Depend
 # =========================================================
 
 @app.get("/users", dependencies=[Depends(require_roles("service_manager"))])
-def list_users():
+def list_users(current_user: dict = Depends(get_current_user)):
     connection = get_connection()
     try:
         rows = connection.execute("""
             SELECT u.id, u.username, u.full_name, u.role, u.technician_id,
                    u.is_active, u.created_at,
-                   GROUP_CONCAT(us.station_id) AS station_ids,
+                   (
+                       SELECT GROUP_CONCAT(us2.station_id)
+                       FROM user_stations us2
+                       WHERE us2.user_id = u.id
+                         AND (? = 1 OR EXISTS (
+                             SELECT 1 FROM station_service_contracts cs
+                             WHERE cs.station_id = us2.station_id
+                               AND cs.service_company_id = ?
+                               AND cs.status = 'ACTIVE'
+                         ))
+                   ) AS station_ids,
                    t.specialty AS technician_specialty
             FROM users u
-            LEFT JOIN user_stations us ON us.user_id = u.id
             LEFT JOIN technicians t ON t.id = u.technician_id
-            GROUP BY u.id
+            WHERE (? = 1 OR
+                   u.service_company_id = ? OR
+                   EXISTS (
+                       SELECT 1 FROM user_stations ux
+                       JOIN station_service_contracts cx
+                         ON cx.station_id = ux.station_id AND cx.status = 'ACTIVE'
+                       WHERE ux.user_id = u.id AND cx.service_company_id = ?
+                   ))
             ORDER BY u.id DESC
-        """).fetchall()
+        """, (
+            int(bool(current_user.get("is_platform_admin"))),
+            current_user.get("service_company_id"),
+            int(bool(current_user.get("is_platform_admin"))),
+            current_user.get("service_company_id"),
+            current_user.get("service_company_id")
+        )).fetchall()
         return [dict(row) for row in rows]
     finally:
         connection.close()
 
 
 @app.post("/users", status_code=201, dependencies=[Depends(require_roles("service_manager"))])
-def create_user(data: UserCreate):
+def create_user(data: UserCreate, current_user: dict = Depends(get_current_user)):
     connection = get_connection()
     try:
         if data.role == "technician":
             if not data.technician_id:
                 raise HTTPException(status_code=400, detail="برای حساب تعمیرکار باید technician_id مشخص شود")
-            tech = connection.execute("SELECT id FROM technicians WHERE id = ? AND is_active = 1", (data.technician_id,)).fetchone()
+            tech = connection.execute("""
+                SELECT id, service_company_id FROM technicians
+                WHERE id = ? AND is_active = 1
+                  AND (? = 1 OR service_company_id = ?)
+            """, (data.technician_id, int(bool(current_user.get("is_platform_admin"))), current_user.get("service_company_id"))).fetchone()
             if tech is None:
                 raise HTTPException(status_code=404, detail="Technician not found")
             if data.station_ids:
@@ -3599,13 +4803,29 @@ def create_user(data: UserCreate):
             if data.role == "station_operator" and len(set(data.station_ids)) != 1:
                 raise HTTPException(status_code=400, detail="اپراتور فقط به یک جایگاه متصل می‌شود")
             for station_id in set(data.station_ids):
-                exists = connection.execute("SELECT 1 FROM stations WHERE station_id = ?", (station_id,)).fetchone()
+                exists = connection.execute("""
+                    SELECT 1 FROM stations s
+                    WHERE s.station_id = ?
+                      AND (? = 1 OR EXISTS (
+                        SELECT 1 FROM station_service_contracts c
+                        WHERE c.station_id = s.station_id
+                          AND c.service_company_id = ?
+                          AND c.status = 'ACTIVE'
+                      ))
+                """, (station_id, int(bool(current_user.get("is_platform_admin"))), current_user.get("service_company_id"))).fetchone()
                 if not exists:
-                    raise HTTPException(status_code=404, detail=f"جایگاه {station_id} پیدا نشد")
+                    raise HTTPException(status_code=404, detail=f"جایگاه {station_id} در محدوده شرکت شما نیست یا پیدا نشد")
         cursor = connection.execute("""
-            INSERT INTO users (username, password_hash, full_name, role, technician_id, is_active, created_at)
-            VALUES (?, ?, ?, ?, ?, 1, ?)
-        """, (data.username.strip(), hash_password(data.password), data.full_name.strip(), data.role, data.technician_id, iran_now()))
+            INSERT INTO users (
+                username, password_hash, full_name, role, technician_id,
+                is_active, created_at, service_company_id
+            )
+            VALUES (?, ?, ?, ?, ?, 1, ?, ?)
+        """, (
+            data.username.strip(), hash_password(data.password), data.full_name.strip(),
+            data.role, data.technician_id, iran_now(),
+            current_user.get("service_company_id") if data.role == "technician" else None
+        ))
         user_id = cursor.lastrowid
         for station_id in set(data.station_ids):
             connection.execute("INSERT INTO user_stations (user_id, station_id) VALUES (?, ?)", (user_id, station_id))
@@ -3626,14 +4846,39 @@ def create_user(data: UserCreate):
 
 
 @app.put("/users/{user_id}", dependencies=[Depends(require_roles("service_manager"))])
-def update_user(user_id: int, data: UserUpdate):
+def update_user(user_id: int, data: UserUpdate, current_user: dict = Depends(get_current_user)):
     connection = get_connection()
     try:
-        user = connection.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+        user = connection.execute("""
+            SELECT * FROM users
+            WHERE id = ?
+              AND (? = 1 OR service_company_id = ? OR (
+                EXISTS (
+                    SELECT 1 FROM user_stations us
+                    JOIN station_service_contracts c
+                      ON c.station_id = us.station_id AND c.status = 'ACTIVE'
+                    WHERE us.user_id = users.id AND c.service_company_id = ?
+                )
+                AND NOT EXISTS (
+                    SELECT 1 FROM user_stations us2
+                    WHERE us2.user_id = users.id
+                      AND NOT EXISTS (
+                          SELECT 1 FROM station_service_contracts c2
+                          WHERE c2.station_id = us2.station_id
+                            AND c2.service_company_id = ?
+                            AND c2.status = 'ACTIVE'
+                      )
+                )
+              ))
+        """, (user_id, int(bool(current_user.get("is_platform_admin"))),
+              current_user.get("service_company_id"), current_user.get("service_company_id"),
+              current_user.get("service_company_id"))).fetchone()
         if user is None:
             raise HTTPException(status_code=404, detail="User not found")
-        if user["role"] == "service_manager":
-            raise HTTPException(status_code=403, detail="حساب مدیر شرکت از این بخش قابل ویرایش نیست")
+        if user["role"] == "service_manager" and not current_user.get("is_platform_admin"):
+            raise HTTPException(status_code=403, detail="مدیر شرکت فقط توسط مدیر کل سامانه قابل مدیریت است.")
+        if user["is_platform_admin"] and data.is_active is False:
+            raise HTTPException(status_code=403, detail="غیرفعال‌سازی حساب مدیر کل سامانه مجاز نیست.")
 
         if data.station_ids is not None:
             station_ids = list(dict.fromkeys(sid.strip() for sid in data.station_ids if sid and sid.strip()))
@@ -3644,8 +4889,17 @@ def update_user(user_id: int, data: UserUpdate):
             if user["role"] == "technician" and station_ids:
                 raise HTTPException(status_code=400, detail="تعمیرکار به جایگاه متصل نمی‌شود")
             for sid in station_ids:
-                if not connection.execute("SELECT 1 FROM stations WHERE station_id = ?", (sid,)).fetchone():
-                    raise HTTPException(status_code=404, detail=f"جایگاه {sid} پیدا نشد")
+                if not connection.execute("""
+                    SELECT 1 FROM stations s
+                    WHERE s.station_id = ?
+                      AND (? = 1 OR EXISTS (
+                        SELECT 1 FROM station_service_contracts c
+                        WHERE c.station_id = s.station_id
+                          AND c.service_company_id = ?
+                          AND c.status = 'ACTIVE'
+                      ))
+                """, (sid, int(bool(current_user.get("is_platform_admin"))), current_user.get("service_company_id"))).fetchone():
+                    raise HTTPException(status_code=404, detail=f"جایگاه {sid} در محدوده شرکت شما نیست یا پیدا نشد")
             connection.execute("DELETE FROM user_stations WHERE user_id = ?", (user_id,))
             for sid in station_ids:
                 connection.execute(
@@ -3683,20 +4937,42 @@ def update_user(user_id: int, data: UserUpdate):
 
 
 @app.patch("/users/{user_id}/password", dependencies=[Depends(require_roles("service_manager"))])
-def reset_user_password(user_id: int, data: PasswordResetRequest):
+def reset_user_password(user_id: int, data: PasswordResetRequest, current_user: dict = Depends(get_current_user)):
     """بازنشانی رمز کاربر توسط مدیر شرکت؛ مستقل از ویرایش مشخصات حساب."""
     connection = get_connection()
     try:
-        user = connection.execute(
-            "SELECT id, role FROM users WHERE id = ?",
-            (user_id,)
-        ).fetchone()
+        user = connection.execute("""
+            SELECT id, role FROM users
+            WHERE id = ?
+              AND (? = 1 OR service_company_id = ? OR (
+                EXISTS (
+                    SELECT 1 FROM user_stations us
+                    JOIN station_service_contracts c
+                      ON c.station_id = us.station_id AND c.status = 'ACTIVE'
+                    WHERE us.user_id = users.id AND c.service_company_id = ?
+                )
+                AND NOT EXISTS (
+                    SELECT 1 FROM user_stations us2
+                    WHERE us2.user_id = users.id
+                      AND NOT EXISTS (
+                          SELECT 1 FROM station_service_contracts c2
+                          WHERE c2.station_id = us2.station_id
+                            AND c2.service_company_id = ?
+                            AND c2.status = 'ACTIVE'
+                      )
+                )
+              ))
+        """, (user_id, int(bool(current_user.get("is_platform_admin"))),
+              current_user.get("service_company_id"), current_user.get("service_company_id"),
+              current_user.get("service_company_id"))).fetchone()
         if user is None:
             raise HTTPException(status_code=404, detail="User not found")
-        if user["role"] == "service_manager":
+        if user["role"] == "service_manager" and (
+            not current_user.get("is_platform_admin") or user_id == current_user["id"]
+        ):
             raise HTTPException(
                 status_code=403,
-                detail="رمز مدیر شرکت باید از بخش تغییر رمز حساب خودش تغییر کند."
+                detail="رمز مدیر شرکت فقط توسط مدیر کل سامانه قابل بازنشانی است؛ برای حساب خودتان از تغییر رمز استفاده کنید."
             )
 
         connection.execute(
@@ -3776,6 +5052,8 @@ def accept_fault(fault_id: int, current_user: dict = Depends(get_current_user)):
             raise HTTPException(status_code=404, detail="Fault report not found")
         if fault["workflow_status"] != "PUBLISHED":
             raise HTTPException(status_code=409, detail="این مأموریت دیگر آزاد نیست")
+        if fault["service_company_id"] != current_user.get("service_company_id"):
+            raise HTTPException(status_code=404, detail="این مأموریت در محدوده شرکت شما نیست.")
         if not specialty_matches(tech["specialty"], fault["equipment_type"]):
             raise HTTPException(status_code=403, detail="تخصص شما با این مأموریت مطابقت ندارد")
         active_elsewhere = connection.execute("""
@@ -3821,6 +5099,8 @@ def unable_fault(fault_id: int, data: FaultUnableRequest, current_user: dict = D
         ).fetchone()
         if technician is None or not technician["is_active"]:
             raise HTTPException(status_code=403, detail="حساب تعمیرکار فعال نیست.")
+        if fault["service_company_id"] != current_user.get("service_company_id"):
+            raise HTTPException(status_code=404, detail="این مأموریت در محدوده شرکت شما نیست.")
         if not specialty_matches(technician["specialty"], fault["equipment_type"]):
             raise HTTPException(status_code=403, detail="این مأموریت با تخصص شما مطابقت ندارد.")
         active = connection.execute("SELECT id FROM fault_assignments WHERE fault_id = ? AND technician_id = ? AND ended_at IS NULL", (fault_id, current_user["technician_id"])).fetchone()
@@ -4108,5 +5388,19 @@ def mark_all_notifications_as_read(
             "updated_count": updated_count
         }
 
+    finally:
+        connection.close()
+
+
+@app.on_event("startup")
+def startup_maintenance_due_notifications():
+    connection = get_connection()
+    try:
+        generate_maintenance_due_notifications(connection)
+        connection.commit()
+    except Exception:
+        connection.rollback()
+        # عدم توقف کل سامانه به‌دلیل خطای اعلان؛ جزئیات در اجرای سرور ثبت می‌شود.
+        raise
     finally:
         connection.close()
