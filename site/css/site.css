@@ -115,3 +115,23 @@ ul{list-style:none;margin:0;padding:0}
 @media (max-width:900px){.g3,.g4{grid-template-columns:1fr 1fr}.auth{grid-template-columns:1fr}.auth-side{order:-1}}
 @media (max-width:560px){.g3,.g4,.form-grid{grid-template-columns:1fr}}
 .form-msg{margin:0;min-height:1.4em;color:var(--sookhtyar-semantic-color-red);font-size:13px}
+
+.auth-options {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: -8px;
+  margin-bottom: 18px;
+}
+
+.auth-options a {
+  color: var(--sookhtyar-semantic-color-ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.auth-options a:hover {
+  color: #d6a900;
+  text-decoration: underline;
+}

@@ -2,23 +2,89 @@
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>گزارش‌ها و تحلیل عملکرد | سوخت‌یار</title>
-  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/tokens.css">
-  <link rel="stylesheet" href="../css/site.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>گزارش‌های عملکرد | سوخت‌یار</title>
+  <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
   <link rel="stylesheet" href="panel.css">
-  <link rel="stylesheet" href="../css/responsive.css">
 </head>
-<body class="panel" hidden>
-<aside class="side"><a class="brand" href="dashboard.html"><span class="brand-mark"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M5 21h10M15 9h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3M8 8h4"/></svg></span><span>سوخت‌یار</span></a><small>مدیر جایگاه</small><a class="nl" href="dashboard.html">داشبورد عملیاتی</a><a class="nl" href="faults.html">گزارش‌های خرابی</a><a class="nl" href="stations.html">مدیریت جایگاه‌ها</a><a class="nl" href="maintenance.html">نگهداری و سرویس</a><a class="nl" href="calendar.html">تقویم نگهداری</a><a class="nl" href="maint-history.html">تاریخچهٔ نگهداری</a><a class="nl" href="notifications.html">مرکز اعلان‌ها</a><a class="nl on" href="reports.html">گزارش‌ها و تحلیل</a><a class="nl" href="settings.html">پروفایل و تنظیمات</a>
-<div class="me"><b id="meName">مدیر جایگاه</b>مدیر جایگاه · <a href="#" data-logout>خروج</a></div></aside>
-<div class="mainp"><div class="top"><span>خانه / <b>گزارش‌ها</b></span><span>چهارشنبه ۲۵ آذر ۱۴۰۵</span></div>
-<main class="content">
-<div class="ph"><div><h1>گزارش‌ها و تحلیل عملکرد</h1><p></p></div><div class="row"><a class="btn btn-yellow btn-sm" href="report-export.html">خروجی گزارش</a></div></div><div class="stats"><div class="stat"><span>خرابی‌ها</span><b>۸۶۲</b><em></em></div><div class="stat"><span>میانگین پاسخ</span><b>۲ ساعت</b><em></em></div><div class="stat"><span>میانگین تعمیر</span><b>۳۸ دقیقه</b><em></em></div><div class="stat"><span>رضایت</span><b>۳۹٪</b><em></em></div></div><section class="pc "><h3>خرابی به تفکیک ماه</h3><div class="bars" style="margin-bottom:20px"><div style="height:40%" data-l="مهر"></div><div style="height:70%" data-l="آبان"></div><div style="height:55%" data-l="آذر"></div><div style="height:85%" data-l="دی"></div><div style="height:60%" data-l="بهمن"></div></div></section><section class="pc "><h3>عملکرد جایگاه‌ها و شرکت‌ها</h3><div class="tw"><table><thead><tr><th>نام</th><th>گزارش</th><th>پاسخ‌دهی</th></tr></thead><tbody><tr><td>آزادی سمنان</td><td>۱۲</td><td><span class="bdg g">۲ ساعت</span></td></tr><tr><td>پایدار صنعت</td><td>۱۶</td><td><span class="bdg o">۳ ساعت</span></td></tr></tbody></table></div></section>
-</main></div>
-<script src="../js/site.js"></script>
-<script src="../js/responsive.js"></script>
-<script src="../js/auth.js" data-guard data-login="../login.html" data-panel="dashboard.html"></script>
+<body>
+
+  <aside class="sidebar">
+    <div>
+      <div class="sidebar-brand">
+        <div class="brand-title">سوخت<span>‌یار</span></div>
+      </div>
+
+      <div class="station-status-box">
+        <strong>پنل مدیریت جایگاه</strong>
+        <span class="online-badge"><span class="online-dot"></span> جایگاه آزادی - آنلاین</span>
+      </div>
+
+      <ul class="nav-menu">
+        <li class="nav-item"><a href="dashboard.html">داشبورد و مانیتورینگ</a></li>
+        <li class="nav-item"><a href="stations.html">وضعیت نازل‌ها و تجهیزات</a></li>
+        <li class="nav-item"><a href="faults.html">مدیریت و تایید خرابی‌ها</a></li>
+        <li class="nav-item"><a href="calendar.html">تکنسین‌ها و ماموریت‌ها</a></li>
+        <li class="nav-item"><a href="maint-history.html">تاریخچه تعمیرات و سرویس</a></li>
+        <li class="nav-item active"><a href="reports.html">گزارش‌های عملکرد</a></li>
+        <li class="nav-item"><a href="settings.html">تنظیمات جایگاه</a></li>
+      </ul>
+    </div>
+
+    <div class="sidebar-profile">
+      <div class="profile-info">
+        <img src="../img/role-manager.webp" alt="مدیر جایگاه" class="profile-avatar">
+        <div class="profile-text">
+          <h4>مهندس علی رضایی</h4>
+          <span>مدیر جایگاه</span>
+        </div>
+      </div>
+      <button type="button" class="notif-icon-btn" onclick="logoutUser()" title="خروج">↪</button>
+    </div>
+  </aside>
+
+  <main class="main-wrapper">
+    <header class="topbar">
+      <div class="search-box">
+        <input type="text" placeholder="جستجو در گزارش‌ها...">
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="btn-new-fault" onclick="alert('گزارش عملکرد جایگاه آماده خروجی گرفتن است.')">خروجی گزارش</button>
+      </div>
+    </header>
+
+    <div class="page-header">
+      <div class="breadcrumb">پنل مدیریت / <span>گزارش‌های عملکرد</span></div>
+      <div class="system-health-pill"><span class="online-dot"></span> نرخ رفع خرابی: ۹۸.۲٪</div>
+    </div>
+
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-top"><span class="kpi-title">کل خرابی‌های ماه</span><span class="kpi-tag tag-gold">دوره جاری</span></div>
+        <div class="kpi-value">۱۸ مورد</div>
+        <div class="kpi-sub">۱۵ مورد کاملاً رفع شده</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-top"><span class="kpi-title">میانگین زمان پاسخ</span><span class="kpi-tag tag-green">مطلوب</span></div>
+        <div class="kpi-value">۱۴ دقیقه</div>
+        <div class="kpi-sub">اعزام سریع‌تر از استاندارد</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-top"><span class="kpi-title">آماده‌به‌کاری نازل‌ها</span><span class="kpi-tag tag-green">پایدار</span></div>
+        <div class="kpi-value">۹۶.۲٪</div>
+        <div class="kpi-sub">عملکرد پایدار در ۳۰ روز اخیر</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-top"><span class="kpi-title">سرویس‌های پیشگیرانه</span><span class="kpi-tag tag-gold">منظم</span></div>
+        <div class="kpi-value">۶ مورد</div>
+        <div class="kpi-sub">انجام‌شده طبق تقویم</div>
+      </div>
+    </section>
+  </main>
+
+  <script src="panel.js"></script>
 </body>
 </html>

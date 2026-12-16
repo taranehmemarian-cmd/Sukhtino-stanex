@@ -2,25 +2,451 @@
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ورود | سوخت‌یار</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/tokens.css">
-  <link rel="stylesheet" href="css/site.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ورود و ثبت‌نام | سوخت‌یار - مدیریت هوشمند جایگاه‌ها</title>
+  <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
+  <link rel="stylesheet" href="css/auth.css">
 </head>
 <body>
-<header class="site-header"><div class="container nav"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M5 21h10M15 9h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3M8 8h4"/></svg></span><span>سوخت‌یار</span></a>
-<button class="nav-toggle" aria-label="منو" aria-expanded="false" aria-controls="nav-menu"><span></span><span></span><span></span></button>
-<nav id="nav-menu" class="nav-menu"><ul class="nav-links"><li><a href="about.html">درباره ما</a></li><li><a href="features.html">امکانات</a></li><li><a href="how-it-works.html">نحوهٔ کار</a></li><li><a href="pricing.html">تعرفه‌ها</a></li><li><a href="contact.html">تماس</a></li></ul>
-<div class="nav-actions"><a class="btn btn-paper btn-sm" href="login.html">ورود</a><a class="btn btn-yellow btn-sm" href="register.html">ثبت‌نام</a></div></nav></div></header>
-<main>
-<div class="container auth"><div class="form-card"><h1>ورود به سوخت‌یار</h1><p class="sub">از حساب سازمانی خود وارد شوید.</p><form id="loginForm"><label class="field">نام کاربری<input name="user" type="text" placeholder="نام کاربری خود را وارد کنید" required></label><label class="field">رمز عبور<input name="pass" type="password" placeholder="••••••••" required></label><p id="loginMsg" class="form-msg" role="alert"></p><div class="row"><button class="btn btn-yellow" type="submit">ورود به سامانه</button><a class="btn btn-soft" href="register.html">ایجاد حساب</a></div></form></div><aside class="auth-side"><div class="brand"><span class="brand-mark"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M5 21h10M15 9h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3M8 8h4"/></svg></span><span>سوخت‌یار</span></div><h2>یک مسیر مشترک برای نگهداری مطمئن</h2><p>ثبت گزارش، پیگیری مأموریت و یک سابقهٔ روشن برای هر تعمیر.</p></aside></div>
-</main>
-<footer class="site-footer"><div class="container"><div><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M5 21h10M15 9h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3M8 8h4"/></svg></span><span>سوخت‌یار</span></a><p>سامانهٔ مدیریت سرویس جایگاه‌های سوخت · سمنان، ایران</p></div>
-<ul><li><a href="for-stations.html">ویژهٔ جایگاه‌ها</a></li><li><a href="for-companies.html">ویژهٔ شرکت‌ها</a></li><li><a href="contact.html">تماس با ما</a></li></ul></div></footer>
-<script src="js/site.js"></script>
-<script src="js/auth.js" data-login="login.html"></script>
+
+  <!-- هدر صفحه -->
+  <header class="auth-header">
+    <a href="index.html" class="brand-logo">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#f5b81d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 22V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v17"/>
+        <path d="M15 10h2a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2a2 2 0 0 0 2-2V9.83a2 2 0 0 0-.59-1.42L18 4"/>
+        <path d="M3 22h12"/>
+        <path d="M7 8h4"/>
+      </svg>
+      سوخت<span>‌یار</span>
+    </a>
+    <a href="index.html" class="back-home">بازگشت به صفحه اصلی ←</a>
+  </header>
+
+  <!-- بدنه اصلی -->
+  <main class="auth-container">
+    
+    <!-- ستون سمت راست: کارت معرفی برند هماهنگ با صفحه اصلی -->
+    <aside class="brand-showcase">
+      <div>
+        <div class="showcase-tag">⚡ سامانه هوشمند نگهداری و تعمیرات</div>
+        <h1 class="showcase-title">مدیریت هوشمند خرابی‌ها و نگهداری <span>جایگاه‌های سوخت</span></h1>
+        <p class="showcase-desc">
+          از لحظه ثبت خرابی توسط اپراتور تا تایید مدیر جایگاه و اعزام فوری تکنسین‌های شرکت خدماتی، تمام فرآیندها را شفاف و در لحظه کنترل کنید.
+        </p>
+
+        <div class="showcase-visual">
+          <img src="img/home-hero.webp" alt="داشبورد مدیریت جایگاه سوخت‌یار">
+        </div>
+      </div>
+
+      <div class="showcase-stats">
+        <div class="stat-box">
+          <strong>+۱۸۰</strong>
+          <span>جایگاه تحت پوشش</span>
+        </div>
+        <div class="stat-box">
+          <strong>+۲۴۰</strong>
+          <span>خرابی رسیدگی شده</span>
+        </div>
+        <div class="stat-box">
+          <strong>۹۹.۵٪</strong>
+          <span>دقت گزارش‌ها</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ستون سمت چپ: باکس احراز هویت -->
+    <section class="auth-card">
+      <!-- تب‌های اصلی -->
+      <div class="auth-tabs" id="mainTabs">
+        <button type="button" class="tab-btn active" onclick="switchView('login')">ورود به حساب</button>
+        <button type="button" class="tab-btn" onclick="switchView('register')">ثبت‌نام کاربر جدید</button>
+      </div>
+
+      <!-- ================= ۱. بخش ورود به حساب ================= -->
+      <div id="loginView">
+        <div class="method-switch">
+          <button type="button" class="method-btn active" id="btnMethodPass" onclick="switchLoginType('pass')">ورود با رمز عبور</button>
+          <button type="button" class="method-btn" id="btnMethodSms" onclick="switchLoginType('sms')">ورود با کد پیامکی (OTP)</button>
+        </div>
+
+        <!-- فرم ورود با نام کاربری / شماره موبایل و رمز عبور -->
+        <form id="formLoginPass" onsubmit="submitFormDemo(event, 'ورود با رمز عبور')">
+          <div class="form-group">
+            <label for="loginUser">نام کاربری یا شماره تلفن همراه</label>
+            <div class="input-box">
+              <span class="input-icon">
+                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              </span>
+              <input type="text" id="loginUser" placeholder="مثلاً: rezaei_station یا 09123456789" required>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="loginPass">رمز عبور</label>
+            <div class="input-box">
+              <span class="input-icon">
+                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              </span>
+              <input type="password" id="loginPass" class="pass-input" placeholder="رمز عبور خود را وارد کنید" required>
+              <button type="button" class="eye-toggle" onclick="togglePass('loginPass', this)" aria-label="نمایش رمز عبور">
+                <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="form-links">
+            <label style="display: flex; align-items: center; gap: 6px; color: var(--text-muted); cursor: pointer;">
+              <input type="checkbox" style="accent-color: var(--gold);"> مرا به خاطر بسپار
+            </label>
+            <button type="button" class="text-link" onclick="switchView('forgot')">رمز خود را فراموش کردید؟</button>
+          </div>
+
+          <button type="submit" class="btn-gold">ورود به پنل کاربری</button>
+        </form>
+
+        <!-- فرم ورود با کد پیامکی -->
+        <form id="formLoginSms" class="hidden" onsubmit="submitFormDemo(event, 'ورود با کد پیامکی')">
+          <div class="form-group">
+            <label for="smsPhone">شماره تلفن ثبت‌شده در سامانه</label>
+            <div class="input-box">
+              <span class="input-icon">
+                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+              </span>
+              <input type="tel" id="smsPhone" placeholder="09123456789" maxlength="11" style="padding-left: 105px;" required>
+              <button type="button" class="otp-btn" onclick="startOtpTimer('smsPhone', this)">ارسال کد</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="smsCode">کد تایید ۵ رقمی پیامک شده</label>
+            <div class="input-box">
+              <span class="input-icon">
+                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              </span>
+              <input type="text" id="smsCode" placeholder="— — — — —" maxlength="5" style="text-align: center; letter-spacing: 8px; font-weight: 800; font-size: 1.1rem;" required>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-gold">تایید کد و ورود سریع</button>
+        </form>
+      </div>
+
+      <!-- ================= ۲. بخش ثبت‌نام کاربر جدید ================= -->
+      <div id="registerView" class="hidden">
+        <form id="formRegister" onsubmit="submitFormDemo(event, 'ثبت‌نام کاربر جدید')">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="regName">نام و نام خانوادگی</label>
+              <div class="input-box">
+                <span class="input-icon">
+                  <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                </span>
+                <input type="text" id="regName" placeholder="مهندس علی رضایی" required>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="regUsername">نام کاربری (انگلیسی)</label>
+              <div class="input-box">
+                <span class="input-icon">
+                  <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"/></svg>
+                </span>
+                <input type="text" id="regUsername" placeholder="ali_rezaei" dir="ltr" style="padding-right: 40px;" required>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="regPhone">شماره تلفن همراه</label>
+              <div class="input-box">
+                <span class="input-icon">
+                  <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                </span>
+                <input type="tel" id="regPhone" placeholder="09120000000" maxlength="11" required>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="regOrg">نام سازمان / جایگاه</label>
+              <div class="input-box">
+                <span class="input-icon">
+                  <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg>
+                </span>
+                <input type="text" id="regOrg" placeholder="جایگاه آزادی سمنان" required>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="regRole">نقش در سامانه</label>
+            <div class="input-box">
+              <span class="input-icon">
+                <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+              </span>
+              <select id="regRole" required>
+                <option value="" disabled selected>نقش سازمانی خود را انتخاب کنید...</option>
+                <option value="manager">مدیر جایگاه</option>
+                <option value="technician">تعمیرکار / تکنسین فنی</option>
+                <option value="operator">اپراتور جایگاه</option>
+                <option value="company">مدیر شرکت خدماتی</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="regPass">رمز عبور</label>
+            <div class="input-box">
+              <span class="input-icon">
+                <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              </span>
+              <input type="password" id="regPass" class="pass-input" placeholder="رمز عبور ایمن انتخاب کنید" oninput="checkPasswordRules(this.value, 'reg')" required>
+              <button type="button" class="eye-toggle" onclick="togglePass('regPass', this)" aria-label="نمایش رمز عبور">
+                <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+
+            <!-- چک‌لیست ۴ شرط امنیت رمز -->
+            <div class="security-checklist">
+              <div class="check-item" id="reg-len">
+                <span class="check-circle">✓</span>
+                <span>حداقل ۶ کاراکتر</span>
+              </div>
+              <div class="check-item" id="reg-upper">
+                <span class="check-circle">✓</span>
+                <span>حداقل یک حرف بزرگ (A-Z)</span>
+              </div>
+              <div class="check-item" id="reg-num">
+                <span class="check-circle">✓</span>
+                <span>حداقل یک عدد (0-9)</span>
+              </div>
+              <div class="check-item" id="reg-spec">
+                <span class="check-circle">✓</span>
+                <span>حداقل یک کاراکتر خاص (@#$!%)</span>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" id="regSubmit" class="btn-gold" disabled>ثبت‌نام و ایجاد حساب</button>
+        </form>
+      </div>
+
+      <!-- ================= ۳. بخش بازیابی رمز عبور ================= -->
+      <div id="forgotView" class="hidden">
+        <div style="margin-bottom: 20px;">
+          <h2 style="font-size: 1.25rem; color: var(--gold); margin-bottom: 6px;">بازیابی رمز عبور</h2>
+          <p style="font-size: 0.85rem; color: var(--text-muted);">شماره تلفن همراه ثبت‌شده در سامانه را وارد کنید تا کد تایید ارسال شود.</p>
+        </div>
+
+        <form id="formForgot" onsubmit="submitFormDemo(event, 'بازیابی رمز عبور')">
+          <div class="form-group">
+            <label for="forgotPhone">شماره تلفن همراه</label>
+            <div class="input-box">
+              <span class="input-icon">
+                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+              </span>
+              <input type="tel" id="forgotPhone" placeholder="09123456789" maxlength="11" style="padding-left: 115px;" required>
+              <button type="button" class="otp-btn" onclick="startOtpTimer('forgotPhone', this)">ارسال کد پیامکی</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="forgotCode">کد تایید ۵ رقمی</label>
+            <div class="input-box">
+              <span class="input-icon">
+                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              </span>
+              <input type="text" id="forgotCode" placeholder="— — — — —" maxlength="5" style="text-align: center; letter-spacing: 8px; font-weight: 800;" required>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="forgotPass">رمز عبور جدید</label>
+            <div class="input-box">
+              <span class="input-icon">
+                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              </span>
+              <input type="password" id="forgotPass" class="pass-input" placeholder="رمز عبور جدید را وارد کنید" oninput="checkPasswordRules(this.value, 'forgot')" required>
+              <button type="button" class="eye-toggle" onclick="togglePass('forgotPass', this)" aria-label="نمایش رمز عبور">
+                <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+
+            <!-- چک‌لیست ۴ شرط امنیت رمز جدید -->
+            <div class="security-checklist">
+              <div class="check-item" id="forgot-len">
+                <span class="check-circle">✓</span>
+                <span>حداقل ۶ کاراکتر</span>
+              </div>
+              <div class="check-item" id="forgot-upper">
+                <span class="check-circle">✓</span>
+                <span>حداقل یک حرف بزرگ (A-Z)</span>
+              </div>
+              <div class="check-item" id="forgot-num">
+                <span class="check-circle">✓</span>
+                <span>حداقل یک عدد (0-9)</span>
+              </div>
+              <div class="check-item" id="forgot-spec">
+                <span class="check-circle">✓</span>
+                <span>حداقل یک کاراکتر خاص (@#$!%)</span>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" id="forgotSubmit" class="btn-gold" disabled>ثبت رمز عبور جدید</button>
+
+          <div style="text-align: center; margin-top: 16px;">
+            <button type="button" class="text-link" onclick="switchView('login')">← بازگشت به صفحه ورود</button>
+          </div>
+        </form>
+      </div>
+
+    </section>
+  </main>
+
+  <script>
+    // جابجایی بین تب‌های ورود، ثبت‌نام و فراموشی رمز
+    function switchView(view) {
+      const loginView = document.getElementById('loginView');
+      const registerView = document.getElementById('registerView');
+      const forgotView = document.getElementById('forgotView');
+      const tabs = document.getElementById('mainTabs');
+      const tabBtns = tabs.querySelectorAll('.tab-btn');
+
+      loginView.classList.add('hidden');
+      registerView.classList.add('hidden');
+      forgotView.classList.add('hidden');
+
+      if (view === 'forgot') {
+        tabs.classList.add('hidden');
+        forgotView.classList.remove('hidden');
+      } else {
+        tabs.classList.remove('hidden');
+        tabBtns[0].classList.toggle('active', view === 'login');
+        tabBtns[1].classList.toggle('active', view === 'register');
+        if (view === 'login') loginView.classList.remove('hidden');
+        if (view === 'register') registerView.classList.remove('hidden');
+      }
+    }
+
+    // تغییر روش ورود بین رمز عبور و پیامک
+    function switchLoginType(type) {
+      const formPass = document.getElementById('formLoginPass');
+      const formSms = document.getElementById('formLoginSms');
+      const btnPass = document.getElementById('btnMethodPass');
+      const btnSms = document.getElementById('btnMethodSms');
+
+      if (type === 'pass') {
+        formPass.classList.remove('hidden');
+        formSms.classList.add('hidden');
+        btnPass.classList.add('active');
+        btnSms.classList.remove('active');
+      } else {
+        formPass.classList.add('hidden');
+        formSms.classList.remove('hidden');
+        btnPass.classList.remove('active');
+        btnSms.classList.add('active');
+      }
+    }
+
+    // نمایش و مخفی‌سازی رمز عبور با آیکون چشم
+    function togglePass(inputId, btn) {
+      const input = document.getElementById(inputId);
+      const isPass = input.type === 'password';
+      input.type = isPass ? 'text' : 'password';
+
+      btn.innerHTML = isPass
+        ? `<svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`
+        : `<svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+    }
+
+    // اعتبارسنجی ۴ شرط امنیت رمز عبور
+    function checkPasswordRules(value, prefix) {
+      const checks = {
+        len: value.length >= 6,
+        upper: /[A-Z]/.test(value),
+        num: /[0-9]/.test(value),
+        spec: /[!@#$%^&*(),.?":{}|<>_\-+=]/.test(value)
+      };
+
+      let allPassed = true;
+      for (const [key, passed] of Object.entries(checks)) {
+        const el = document.getElementById(`${prefix}-${key}`);
+        el.classList.toggle('passed', passed);
+        if (!passed) allPassed = false;
+      }
+
+      document.getElementById(`${prefix}Submit`).disabled = !allPassed;
+    }
+
+    // تایمر ارسال کد پیامکی
+    function startOtpTimer(inputId, btn) {
+      const phone = document.getElementById(inputId).value.trim();
+      if (!/^09\d{9}$/.test(phone)) {
+        alert('لطفاً شماره موبایل معتبر ۱۱ رقمی (شروع با 09) وارد کنید.');
+        return;
+      }
+
+      let sec = 60;
+      btn.disabled = true;
+      btn.textContent = `00:${sec}`;
+
+      const interval = setInterval(() => {
+        sec--;
+        btn.textContent = sec < 10 ? `00:0${sec}` : `00:${sec}`;
+        if (sec <= 0) {
+          clearInterval(interval);
+          btn.disabled = false;
+          btn.textContent = 'ارسال مجدد';
+        }
+      }, 1000);
+    }
+
+    // اتصال مستقیم فرم‌ها به پنل مدیر جایگاه و سایر پنل‌ها
+    function submitFormDemo(e, formTitle) {
+      e.preventDefault();
+
+      if (formTitle === 'بازیابی رمز عبور') {
+        alert('رمز عبور جدید با موفقیت ثبت شد. اکنون با رمز جدید وارد شوید.');
+        switchView('login');
+        return;
+      }
+
+      // تعیین مسیر مقصد بر اساس نقش انتخابی در ثبت‌نام یا ورود پیش‌فرض به پنل مدیر جایگاه
+      let targetUrl = 'panel/dashboard.html';
+      let userName = 'مهندس علی رضایی';
+      let roleTitle = 'مدیر جایگاه';
+
+      if (formTitle === 'ثبت‌نام کاربر جدید') {
+        userName = document.getElementById('regName').value || 'کاربر جدید';
+        const role = document.getElementById('regRole').value;
+        const org = document.getElementById('regOrg').value || 'جایگاه سوخت';
+
+        const roleRoutes = {
+          manager: { url: 'panel/dashboard.html', title: 'مدیر جایگاه' },
+          technician: { url: 'technician/dashboard.html', title: 'تعمیرکار / تکنسین فنی' },
+          operator: { url: 'operator/dashboard.html', title: 'اپراتور جایگاه' },
+          company: { url: 'company/dashboard.html', title: 'مدیر شرکت خدماتی' }
+        };
+
+        if (roleRoutes[role]) {
+          targetUrl = roleRoutes[role].url;
+          roleTitle = roleRoutes[role].title;
+        }
+
+        localStorage.setItem('sookhtyar_user', JSON.stringify({ name: userName, role: roleTitle, org: org }));
+      } else {
+        const loginInput = document.getElementById('loginUser').value.trim();
+        if (loginInput) {
+          localStorage.setItem('sookhtyar_user', JSON.stringify({ name: loginInput, role: 'مدیر جایگاه', org: 'جایگاه آزادی' }));
+        }
+      }
+
+      // هدایت به صفحه پنل
+      window.location.href = targetUrl;
+    }
+  </script>
 </body>
 </html>

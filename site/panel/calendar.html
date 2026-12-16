@@ -2,23 +2,106 @@
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>تقویم نگهداری | سوخت‌یار</title>
-  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/tokens.css">
-  <link rel="stylesheet" href="../css/site.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>تکنسین‌ها و ماموریت‌ها | سوخت‌یار</title>
+  <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
   <link rel="stylesheet" href="panel.css">
-  <link rel="stylesheet" href="../css/responsive.css">
 </head>
-<body class="panel" hidden>
-<aside class="side"><a class="brand" href="dashboard.html"><span class="brand-mark"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M5 21h10M15 9h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3M8 8h4"/></svg></span><span>سوخت‌یار</span></a><small>مدیر جایگاه</small><a class="nl" href="dashboard.html">داشبورد عملیاتی</a><a class="nl" href="faults.html">گزارش‌های خرابی</a><a class="nl" href="stations.html">مدیریت جایگاه‌ها</a><a class="nl" href="maintenance.html">نگهداری و سرویس</a><a class="nl on" href="calendar.html">تقویم نگهداری</a><a class="nl" href="maint-history.html">تاریخچهٔ نگهداری</a><a class="nl" href="notifications.html">مرکز اعلان‌ها</a><a class="nl" href="reports.html">گزارش‌ها و تحلیل</a><a class="nl" href="settings.html">پروفایل و تنظیمات</a>
-<div class="me"><b id="meName">مدیر جایگاه</b>مدیر جایگاه · <a href="#" data-logout>خروج</a></div></aside>
-<div class="mainp"><div class="top"><span>خانه / نگهداری / <b>تقویم</b></span><span>چهارشنبه ۲۵ آذر ۱۴۰۵</span></div>
-<main class="content">
-<div class="ph"><div><h1>تقویم نگهداری</h1><p>آذر ۱۴۰۵</p></div><div class="row"></div></div><section class="pc "><div class="cal"><div class="h">ش</div><div class="h">ی</div><div class="h">د</div><div class="h">س</div><div class="h">چ</div><div class="h">پ</div><div class="h">ج</div><div class="">1</div><div class="">2</div><div class="">3</div><div class="">4</div><div class="">5</div><div class="ev">6<i>سرویس</i></div><div class="">7</div><div class="">8</div><div class="">9</div><div class="">10</div><div class="">11</div><div class="">12</div><div class="">13</div><div class="ev">14<i>سرویس</i></div><div class="">15</div><div class="">16</div><div class="">17</div><div class="">18</div><div class="">19</div><div class="">20</div><div class="">21</div><div class="">22</div><div class="">23</div><div class="">24</div><div class="ev">25<i>سرویس</i></div><div class="">26</div><div class="">27</div><div class="">28</div><div class="">29</div><div class="">30</div></div></section>
-</main></div>
-<script src="../js/site.js"></script>
-<script src="../js/responsive.js"></script>
-<script src="../js/auth.js" data-guard data-login="../login.html" data-panel="dashboard.html"></script>
+<body>
+
+  <aside class="sidebar">
+    <div>
+      <div class="sidebar-brand">
+        <div class="brand-title">سوخت<span>‌یار</span></div>
+      </div>
+
+      <div class="station-status-box">
+        <strong>پنل مدیریت جایگاه</strong>
+        <span class="online-badge"><span class="online-dot"></span> جایگاه آزادی - آنلاین</span>
+      </div>
+
+      <ul class="nav-menu">
+        <li class="nav-item"><a href="dashboard.html">داشبورد و مانیتورینگ</a></li>
+        <li class="nav-item"><a href="stations.html">وضعیت نازل‌ها و تجهیزات</a></li>
+        <li class="nav-item"><a href="faults.html">مدیریت و تایید خرابی‌ها</a></li>
+        <li class="nav-item active"><a href="calendar.html">تکنسین‌ها و ماموریت‌ها</a></li>
+        <li class="nav-item"><a href="maint-history.html">تاریخچه تعمیرات و سرویس</a></li>
+        <li class="nav-item"><a href="reports.html">گزارش‌های عملکرد</a></li>
+        <li class="nav-item"><a href="settings.html">تنظیمات جایگاه</a></li>
+      </ul>
+    </div>
+
+    <div class="sidebar-profile">
+      <div class="profile-info">
+        <img src="../img/role-manager.webp" alt="مدیر جایگاه" class="profile-avatar">
+        <div class="profile-text">
+          <h4>مهندس علی رضایی</h4>
+          <span>مدیر جایگاه</span>
+        </div>
+      </div>
+      <button type="button" class="notif-icon-btn" onclick="logoutUser()" title="خروج">↪</button>
+    </div>
+  </aside>
+
+  <main class="main-wrapper">
+    <header class="topbar">
+      <div class="search-box">
+        <input type="text" placeholder="جستجوی تکنسین یا ماموریت...">
+      </div>
+      <div class="topbar-actions">
+        <a href="faults.html" class="btn-new-fault">مشاهده خرابی‌ها</a>
+      </div>
+    </header>
+
+    <div class="page-header">
+      <div class="breadcrumb">پنل مدیریت / <span>تکنسین‌ها و ماموریت‌ها</span></div>
+      <div class="system-health-pill"><span class="online-dot"></span> ۴ تکنسین در دسترس</div>
+    </div>
+
+    <section class="panel-box">
+      <div class="box-header">
+        <h3>برنامه اعزام و وضعیت تکنسین‌ها</h3>
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>نام تکنسین</th>
+              <th>تخصص</th>
+              <th>ماموریت فعلی</th>
+              <th>زمان اعزام</th>
+              <th>وضعیت</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>مهندس آرش طاهری</td>
+              <td>برق و کنترل نازل</td>
+              <td>تعمیر قطع‌کن نازل ۴ (#1042)</td>
+              <td>امروز - ۱۰:۳۰</td>
+              <td><span class="badge-repair">در حال انجام</span></td>
+            </tr>
+            <tr>
+              <td>تیم فنی شرکت راشا</td>
+              <td>هیدرولیک و تلمبه</td>
+              <td>بررسی افت فشار تلمبه ۶ (#1041)</td>
+              <td>امروز - ۰۹:۴۵</td>
+              <td><span class="badge-dispatch">در مسیر جایگاه</span></td>
+            </tr>
+            <tr>
+              <td>مهندس خسروی</td>
+              <td>سنسور و مخازن</td>
+              <td>کالیبراسیون سنسور مخزن (#1039)</td>
+              <td>دیروز</td>
+              <td><span class="badge-done">تکمیل شده</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="panel.js"></script>
 </body>
 </html>
