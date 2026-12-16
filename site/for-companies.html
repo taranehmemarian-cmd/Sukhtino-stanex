@@ -3,24 +3,277 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ویژهٔ شرکت‌ها | سوخت‌یار</title>
+  <title>ویژهٔ شرکت‌های خدماتی | سوخت‌یار</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/tokens.css">
-  <link rel="stylesheet" href="css/site.css">
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/home-v2-tokens.css">
+  <link rel="stylesheet" href="css/home-v2.css">
+  <style>
+    :root{--co-bg:#090c12;--co-panel:#0e121a;--co-yellow:#ffc400;--co-muted:#aab2bf;--co-line:rgba(255,255,255,.09)}
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body.companies-v2-page{margin:0;background:var(--co-bg);color:#f7f8fb;font-family:"Vazirmatn",Tahoma,sans-serif}
+    .companies-v2-page a{color:inherit;text-decoration:none}
+   
+    /* Hero: right-aligned copy, generous breathing room, controlled two-line headline. */
+    .companies-v2-page .co-hero{min-height:520px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 9% 62%,rgba(255,196,0,.14),transparent 30%),linear-gradient(110deg,#0d131b 0%,#090c12 54%,#090c12 100%)}
+    .companies-v2-page .co-hero:before{content:"";position:absolute;width:420px;height:420px;border-radius:50%;left:-180px;top:18px;border:1px solid rgba(255,196,0,.24);box-shadow:0 0 0 42px rgba(255,196,0,.025),0 0 0 84px rgba(255,196,0,.018),inset 0 0 90px rgba(255,196,0,.045);background:radial-gradient(circle at 70% 70%,rgba(255,196,0,.13),rgba(14,22,30,.08) 60%,transparent 72%)}
+    .companies-v2-page .co-hero:after{content:"";position:absolute;inset:auto 0 0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.08),transparent)}
+.companies-v2-page .co-hero-inner {
+    max-width: 1260px;
+    min-height: 520px;
+    margin: auto;
+    padding: 76px 28px 68px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    direction: rtl;
+    position: relative;
+    z-index: 1;
+}
+
+.companies-v2-page .co-hero-copy {
+    width: 60%;
+    margin: 0;
+    text-align: right;
+    flex: 0 0 60%;
+}
+
+
+.companies-v2-page .co-eyebrow{display:inline-flex;align-items:center;gap:10px;color:var(--co-yellow);font-size:12px;font-weight:800;margin-bottom:24px}
+    .companies-v2-page .co-eyebrow:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--co-yellow);box-shadow:0 0 13px var(--co-yellow)}
+
+
+    .companies-v2-page .co-hero h1 {
+    font-size: 46px;
+    line-height: 1.65;
+    margin: 0 0 18px;
+    font-weight: 900;
+    letter-spacing: -1px;
+}
+
+.companies-v2-page .co-hero h1 span {
+    display: block;
+    color: var(--co-yellow);
+    white-space: nowrap;
+}
+
+    .companies-v2-page .co-hero p{color:#b7bfcc;font-size:14px;line-height:2.35;max-width:640px;margin:0 0 27px}
+    .companies-v2-page .co-actions{display:flex;gap:12px;flex-wrap:wrap}
+    .companies-v2-page .co-btn{min-height:47px;padding:0 24px;border-radius:30px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;border:1px solid rgba(255,255,255,.62);transition:transform .2s,background .2s}
+    .companies-v2-page .co-btn:hover{transform:translateY(-2px)}
+    .companies-v2-page .co-btn.primary{background:var(--co-yellow);color:#171717;border-color:var(--co-yellow);box-shadow:0 8px 25px rgba(255,196,0,.12)}
+    .companies-v2-page .co-proof{display:flex;align-items:center;gap:10px;margin-top:24px;color:#8993a2;font-size:11px}
+    .companies-v2-page .co-proof i{width:8px;height:8px;background:#48d69a;border-radius:50%;box-shadow:0 0 12px #48d69a}
+    .companies-v2-page .co-section{padding:76px 28px;background:#0d1018}
+    .companies-v2-page .co-section.alt{background:#090c12}
+    .companies-v2-page .co-container{max-width:1120px;margin:auto}
+    .companies-v2-page .co-section-kicker{font-size:12px;color:var(--co-yellow);font-weight:800;margin-bottom:15px}
+    .companies-v2-page .co-section h2{font-size:28px;line-height:1.7;margin:0 0 14px;font-weight:900}
+    .companies-v2-page .co-lead{font-size:14px;line-height:2.2;color:var(--co-muted);max-width:760px;margin:0}
+    .companies-v2-page .co-feature-list{margin-top:42px;border-top:1px solid var(--co-line)}
+    .companies-v2-page .co-feature{display:grid;grid-template-columns:56px 1fr;gap:18px;padding:25px 0;border-bottom:1px solid var(--co-line);align-items:start}
+    .companies-v2-page .co-feature-num{width:42px;height:42px;border:1px solid rgba(255,196,0,.38);border-radius:50%;display:grid;place-items:center;color:var(--co-yellow);font-size:13px;font-weight:800}
+    .companies-v2-page .co-feature h3{margin:0 0 7px;font-size:17px;font-weight:800}
+    .companies-v2-page .co-feature p{margin:0;color:var(--co-muted);font-size:13px;line-height:2.1}
+    .companies-v2-page .co-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:30px;margin-top:38px}
+    .companies-v2-page .co-step{border-top:2px solid rgba(255,196,0,.65);padding:22px 0 0}
+    .companies-v2-page .co-step small{color:var(--co-yellow);font-weight:900;font-size:12px}
+    .companies-v2-page .co-step h3{font-size:17px;margin:13px 0 8px}
+    .companies-v2-page .co-step p{font-size:13px;color:var(--co-muted);line-height:2.1;margin:0}
+    .companies-v2-page .co-cta{padding:65px 28px;background:linear-gradient(105deg,rgba(255,196,0,.12),rgba(255,196,0,.025)),#10151e;border-top:1px solid rgba(255,196,0,.14)}
+    .companies-v2-page .co-cta-inner{max-width:1120px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:25px}
+    .companies-v2-page .co-cta h2{font-size:25px;margin:0 0 8px}
+    .companies-v2-page .co-cta p{margin:0;color:var(--co-muted);font-size:13px;line-height:2}
+    .companies-v2-page .home-footer{background:#070a10;border-top:1px solid var(--co-line);padding:38px 28px}
+    .companies-v2-page .home-footer-content{max-width:1120px;margin:auto;display:flex;justify-content:space-between;gap:30px;align-items:center}
+    .companies-v2-page .home-footer-links{display:flex;gap:22px;flex-wrap:wrap;color:#aab2bf;font-size:12px}
+    .companies-v2-page .footer-note{color:#788291;font-size:11px}
+    @media(max-width:1100px){
+  .companies-v2-page .co-hero h1{
+    font-size:40px;
+  }
+}
+
+@media(max-width:820px){
+  .companies-v2-page .co-hero-inner{
+    min-height:490px;
+    padding:65px 24px;
+  }
+
+  .companies-v2-page .co-hero-copy{
+    width:min(660px,82%);
+    margin-right:auto;
+  }
+
+  .companies-v2-page .co-hero:before{
+    left:-255px;
+    opacity:.7;
+  }
+
+  .companies-v2-page .co-steps{
+    grid-template-columns:1fr;
+    gap:25px;
+  }
+
+  .companies-v2-page .co-cta-inner{
+    align-items:flex-start;
+    flex-direction:column;
+  }
+}
+
+@media(max-width:560px){
+  .companies-v2-page .co-hero h1{
+    font-size:34px;
+    line-height:1.65;
+  }
+
+  .companies-v2-page .co-hero h1 span{
+    white-space:normal;
+  }
+
+  .companies-v2-page .co-hero-copy{
+    width:100%;
+  }
+
+  .companies-v2-page .co-section{
+    padding:58px 22px;
+  }
+
+  .companies-v2-page .co-feature{
+    grid-template-columns:42px 1fr;
+    gap:12px;
+  }
+
+  .companies-v2-page .co-feature h3{
+    font-size:15px;
+  }
+
+  .companies-v2-page .co-cta h2{
+    font-size:21px;
+  }
+
+  .companies-v2-page .home-footer-content{
+    align-items:flex-start;
+    flex-direction:column;
+  }
+}
+
+ </style>
 </head>
-<body>
-<header class="site-header"><div class="container nav"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M5 21h10M15 9h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3M8 8h4"/></svg></span><span>سوخت‌یار</span></a>
-<button class="nav-toggle" aria-label="منو" aria-expanded="false" aria-controls="nav-menu"><span></span><span></span><span></span></button>
-<nav id="nav-menu" class="nav-menu"><ul class="nav-links"><li><a href="about.html">درباره ما</a></li><li><a href="features.html">امکانات</a></li><li><a href="how-it-works.html">نحوهٔ کار</a></li><li><a href="pricing.html">تعرفه‌ها</a></li><li><a href="contact.html">تماس</a></li></ul>
-<div class="nav-actions"><a class="btn btn-paper btn-sm" href="login.html">ورود</a><a class="btn btn-yellow btn-sm" href="register.html">ثبت‌نام</a></div></nav></div></header>
-<main>
-<section class="band"><div class="container"><span class="eyebrow">برای شرکت خدماتی</span><h1>ظرفیت تیم و کیفیت سرویس، در یک نما</h1><p>درخواست‌های تأییدشده را پیگیری و مسیر اعزام و مدیریت کنید.</p><a class="btn btn-yellow btn-sm" href="register.html">شروع با سوخت‌یار</a></div></section><section class="section"><div class="container"><header class="section-head"><span class="eyebrow">در عمل</span><h2>آنچه در سوخت‌یار می‌بینید</h2></header><div class="grid g3"><article class="card"><span class="num">۰۱</span><h3>اعزام بر پایهٔ ظرفیت</h3><p>آمادگی و مأموریت‌های فعال هر تعمیرکار را پیش از تخصیص ببینید.</p></article><article class="card"><span class="num">۰۲</span><h3>تخصیص مجدد</h3><p>مأموریت را به فرد دیگری بسپارید، بدون از دست رفتن سابقه.</p></article><article class="card"><span class="num">۰۳</span><h3>تحلیل پاسخ‌دهی</h3><p>میانگین زمان پاسخ و تعمیر هر تیم را بررسی کنید.</p></article></div></div></section><section class="section nextstep"><div class="container"><header class="section-head"><span class="eyebrow">مسیر بعدی</span><h2>برای شروع آماده‌اید؟</h2></header><div class="row"><a class="btn btn-yellow" href="pricing.html">مشاهدهٔ طرح‌ها</a><a class="btn btn-soft" href="contact.html">تماس با ما</a></div></div></section>
-</main>
-<footer class="site-footer"><div class="container"><div><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M5 21h10M15 9h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3M8 8h4"/></svg></span><span>سوخت‌یار</span></a><p>سامانهٔ مدیریت سرویس جایگاه‌های سوخت · سمنان، ایران</p></div>
-<ul><li><a href="for-stations.html">ویژهٔ جایگاه‌ها</a></li><li><a href="for-companies.html">ویژهٔ شرکت‌ها</a></li><li><a href="contact.html">تماس با ما</a></li></ul></div></footer>
-<script src="js/site.js"></script>
-<script src="js/auth.js" data-login="login.html"></script>
+<body class="home-page companies-v2-page">
+    <header class="site-header home-header">
+  <div class="container nav">
+
+    <a class="brand" href="index.html">
+      <span class="brand-mark">
+        <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <path d="M5 28V5.8C5 4.25 6.25 3 7.8 3h10.4C19.75 3 21 4.25 21 5.8V28M3 28h20M8.5 8h8.8v7.2H8.5zM21 9h3.1l3.4 3.8V24c0 1.2-.8 2-2 2s-2-.8-2-2v-6"
+            stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M11 28v-5h5v5"
+            stroke="currentColor" stroke-width="2"
+            stroke-linejoin="round"/>
+        </svg>
+      </span>
+      <span class="brand-word">سوخت‌یار</span>
+    </a>
+
+    <button class="nav-toggle"
+            type="button"
+            aria-label="باز کردن منو"
+            aria-expanded="false"
+            aria-controls="nav-menu">
+      <span></span>
+      <span></span>
+      <span></span>
+    </button>
+
+    <nav id="nav-menu" class="nav-menu">
+      <ul class="nav-links">
+        <li><a href="index.html">صفحه اصلی</a></li>
+        <li><a href="features.html">قابلیت‌ها</a></li>
+        <li><a href="how-it-works.html">نحوه کار</a></li>
+        <li><a href="for-stations.html">جایگاه‌ها</a></li>
+        <li><a class="active" href="for-companies.html">شرکت‌های خدماتی</a></li>
+        <li><a href="about.html">درباره ما</a></li>
+        <li><a href="contact.html">تماس با ما</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        <a class="btn btn-outline-light btn-sm" href="../login">ورود</a>
+        <a class="btn btn-yellow btn-sm" href="../register">ثبت‌نام</a>
+      </div>
+    </nav>
+
+  </div>
+</header>
+
+  <main>
+    <section class="co-hero">
+      <div class="co-hero-inner">
+        <div class="co-hero-copy">
+          <div class="co-eyebrow">راهکار سوخت‌یار برای شرکت‌های خدماتی</div>
+          <h1>مدیریت هوشمند تیم‌های خدماتی <span>و مأموریت‌های تعمیراتی</span></h1>
+          <p>از مدیریت تعمیرکاران و تخصیص مأموریت‌ها تا پیگیری عملیات و ثبت سوابق؛ تمام فعالیت‌های شرکت خدماتی را در یک بستر یکپارچه و شفاف مدیریت کنید.</p>
+          <div class="co-actions">
+            <a class="co-btn primary" href="../register">شروع استفاده از سوخت‌یار</a>
+            <a class="co-btn" href="#company-benefits">مشاهده امکانات</a>
+          </div>
+          <div class="co-proof"><i></i><span>مدیریت متمرکز، پیگیری شفاف و کنترل بهتر خدمات</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="co-section" id="company-benefits">
+      <div class="co-container">
+        <div class="co-section-kicker">امکانات ویژه شرکت‌ها</div>
+        <h2>تمام ابزارهای مدیریت خدمات، در یک سامانه</h2>
+        <p class="co-lead">سوخت‌یار به شرکت‌های خدماتی کمک می‌کند فعالیت نیروها، مأموریت‌ها و سوابق تعمیراتی را بدون پراکندگی و با دیدی دقیق‌تر مدیریت کنند.</p>
+        <div class="co-feature-list">
+          <article class="co-feature"><div class="co-feature-num">۰۱</div><div><h3>مدیریت تعمیرکاران</h3><p>اطلاعات نیروهای فنی، وضعیت فعالیت و ظرفیت تیم را در یک محل ثبت و مدیریت کنید.</p></div></article>
+          <article class="co-feature"><div class="co-feature-num">۰۲</div><div><h3>تخصیص و اعزام مأموریت</h3><p>درخواست‌های تأییدشده جایگاه‌ها را بررسی کنید و مأموریت را متناسب با شرایط به تعمیرکار بسپارید.</p></div></article>
+          <article class="co-feature"><div class="co-feature-num">۰۳</div><div><h3>تخصیص مجدد با حفظ سوابق</h3><p>در صورت نیاز، مأموریت را به همان تعمیرکار بازگردانید یا نیروی دیگری را جایگزین کنید؛ سوابق مأموریت نیز حفظ می‌شود.</p></div></article>
+          <article class="co-feature"><div class="co-feature-num">۰۴</div><div><h3>پیگیری وضعیت مأموریت‌ها</h3><p>وضعیت هر مأموریت و روند انجام آن را مرحله‌به‌مرحله مشاهده و کنترل کنید.</p></div></article>
+          <article class="co-feature"><div class="co-feature-num">۰۵</div><div><h3>ثبت سوابق خدمات و تعمیرات</h3><p>اقدامات انجام‌شده، نتیجه تعمیر و توضیحات فنی را برای مراجعات بعدی ثبت کنید.</p></div></article>
+          <article class="co-feature"><div class="co-feature-num">۰۶</div><div><h3>مدیریت سرویس‌های دوره‌ای</h3><p>برنامه‌های نگهداری پیشگیرانه را تعریف کنید و سرویس‌های انجام‌شده و موعدهای آینده را زیر نظر بگیرید.</p></div></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="co-section alt">
+      <div class="co-container">
+        <div class="co-section-kicker">روند همکاری</div>
+        <h2>از دریافت درخواست تا ثبت نتیجه نهایی</h2>
+        <p class="co-lead">فرآیند رسیدگی به خرابی‌ها در یک مسیر مشخص و قابل پیگیری انجام می‌شود.</p>
+        <div class="co-steps">
+          <article class="co-step"><small>مرحله ۰۱</small><h3>بررسی درخواست</h3><p>درخواست خرابی پس از بررسی و تأیید مسئول جایگاه برای شرکت خدماتی قابل رسیدگی می‌شود.</p></article>
+          <article class="co-step"><small>مرحله ۰۲</small><h3>تخصیص تعمیرکار</h3><p>مدیر شرکت نیروی مناسب را انتخاب می‌کند و مأموریت برای انجام عملیات ارجاع می‌شود.</p></article>
+          <article class="co-step"><small>مرحله ۰۳</small><h3>ثبت نتیجه و پیگیری</h3><p>تعمیرکار نتیجه اقدامات را ثبت می‌کند و درخواست برای تأیید نهایی به جایگاه بازمی‌گردد.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="co-cta">
+      <div class="co-cta-inner">
+        <div><h2>مدیریت خدمات شرکتتان را یکپارچه کنید</h2><p>با سوخت‌یار، از وضعیت نیروها و مأموریت‌ها تصویر روشن‌تری داشته باشید.</p></div>
+        <a class="co-btn primary" href="../register">شروع استفاده از سوخت‌یار</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="home-footer">
+    <div class="home-footer-content">
+      <a class="home-brand" href="index.html"><span class="home-brand-mark"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M5 28V5.8C5 4.25 6.25 3 7.8 3h10.4C19.75 3 21 4.25 21 5.8V28M3 28h20M8.5 8h8.8v7.2H8.5zM21 9h3.1l3.4 3.8V24c0 1.2-.8 2-2 2s-2-.8-2-2v-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 28v-5h5v5" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><span>سوخت‌یار</span></a>
+      <div class="home-footer-links">
+        <a href="features.html">قابلیت‌ها</a><a href="for-stations.html">ویژه جایگاه‌ها</a><a href="for-companies.html">ویژه شرکت‌ها</a><a href="contact.html">تماس با ما</a>
+      </div>
+      <span class="footer-note">© سوخت‌یار</span>
+    </div>
+  </footer>
+  
+  <script src="js/home-v2.js"></script>
+
 </body>
 </html>
