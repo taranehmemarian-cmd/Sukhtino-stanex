@@ -7,14 +7,18 @@
   const token = () => sessionStorage.getItem(TOKEN_KEY);
   const clear = () => { sessionStorage.removeItem(TOKEN_KEY); sessionStorage.removeItem(USER_KEY); };
 
-  // نوع پنل هر کاربر؛ بقیهٔ نقش‌ها (تعمیرکار، مدیر شرکت خدماتی) به برنامهٔ اصلی (/) می‌روند
+  // نوع پنل هر کاربر؛ مدیر پلتفرم از service_manager با is_platform_admin جداست
   const kind = (u) => (u.role === 'station_manager' ? 'station_manager'
     : u.role === 'station_operator' ? 'station_operator'
-    : (u.role === 'service_manager' && u.is_platform_admin) ? 'platform_admin' : null);
+    : u.role === 'technician' ? 'technician'
+    : (u.role === 'service_manager' && u.is_platform_admin) ? 'platform_admin'
+    : u.role === 'service_manager' ? 'service_manager' : null);
   const PANEL = {
     station_manager: BASE + 'panel/dashboard.html',
     station_operator: BASE + 'operator/dashboard.html',
     platform_admin: BASE + 'admin/dashboard.html',
+    technician: BASE + 'technician/dashboard.html',
+    service_manager: BASE + 'company/dashboard.html',
   };
   const home = (u) => PANEL[kind(u)] || '/';
 

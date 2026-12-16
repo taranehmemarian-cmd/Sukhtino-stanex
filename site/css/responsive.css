@@ -1,0 +1,48 @@
+/* لایهٔ واکنش‌گرا پنل‌ها: هدر تیره + نوار تب پایین + جدول‌ها به‌شکل کارت (طراحی «واکنش‌گرا») */
+.mhead,.tabbar,.mmenu-bg{display:none}
+@media (max-width:900px){
+  body.panel{display:block;padding-bottom:76px}
+  .side,.top{display:none}
+  .mhead{display:flex;align-items:center;justify-content:space-between;gap:12px;height:56px;padding:0 16px;position:sticky;top:0;z-index:30;background:var(--sookhtyar-semantic-color-ink);color:#fff}
+  .mhead .brand{font-size:20px}
+  .mmeta{font-size:11px;line-height:1.5;color:var(--sookhtyar-semantic-color-quiet)}
+  .mmeta b{display:block;font-weight:600;color:#fff}
+  .content{padding:16px 16px 24px}
+  .ph h1{font-size:24px}
+  .two,.two.eq,.fg,.kv{grid-template-columns:1fr}
+  .stats{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+  .pc{padding:16px}
+  .btn-sm{min-height:40px}
+
+  .tabbar{display:flex;position:fixed;inset-inline:0;bottom:0;z-index:30;background:#fff;border-top:1px solid var(--sookhtyar-semantic-color-line);padding-bottom:env(safe-area-inset-bottom)}
+  .tabbar a,.tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px 6px;border:0;background:none;font:inherit;font-size:11px;font-weight:600;color:var(--sookhtyar-semantic-color-muted);cursor:pointer;border-top:3px solid transparent;min-width:0}
+  .tabbar span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tabbar svg{width:20px;height:20px;stroke:var(--sookhtyar-semantic-color-blue);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .tabbar .on{color:var(--sookhtyar-semantic-color-ink);border-top-color:var(--sookhtyar-semantic-color-yellow)}
+
+  /* منوی «بیشتر» برای پنل‌هایی که بخش‌های زیادی دارند */
+  body.menu-open .side{display:flex;position:fixed;inset:56px 0 64px 0;height:auto;z-index:40;padding:16px;gap:6px;overflow:auto}
+  body.menu-open .side .brand,body.menu-open .side small{display:none}
+  body.menu-open .side .me{display:block}
+  body.menu-open{overflow:hidden}
+}
+@media (max-width:640px){
+  .stats{grid-template-columns:1fr 1fr}
+  .stat b{font-size:24px}
+  .content .row{flex-direction:column;align-items:stretch}
+  .content .row .btn{width:100%;min-height:44px}
+  .pc.dark{flex-direction:column;align-items:stretch}
+  .pc.dark .btn{width:100%}
+  .cal{gap:3px;font-size:11px}.cal div{min-height:44px;padding:3px}
+  /* جدول → کارت */
+  .tw{overflow:visible}
+  .tw table,.tw tbody,.tw tr,.tw td{display:block}
+  .tw thead{display:none}
+  .tw tr{background:#fff;border:1px solid var(--sookhtyar-semantic-color-line);border-radius:12px;padding:10px 14px;margin-bottom:10px}
+  .pc .tw tr{background:var(--sookhtyar-semantic-color-paper);border-color:transparent}
+  .tw td{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:5px 0;border:0}
+  .tw td::before{content:attr(data-label);flex:none;font-size:11px;color:var(--sookhtyar-semantic-color-muted)}
+  .tw td:first-child{font-weight:700;font-size:14px}
+  .tw td:first-child::before{content:none}
+}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
