@@ -1,10 +1,10 @@
-
+﻿
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 from datetime import datetime, timedelta
 import calendar
 from pathlib import Path
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from typing import Literal
 from .database import get_connection
 from zoneinfo import ZoneInfo
@@ -1583,6 +1583,14 @@ def change_own_password(
 
 @app.get("/")
 def home():
+    return RedirectResponse(
+        url="/site/index.html",
+        status_code=302
+    )
+
+
+@app.get("/app")
+def application_home():
     html_path = Path(__file__).resolve().parent.parent / "index.html"
     return FileResponse(html_path)
 
@@ -3965,6 +3973,14 @@ app.mount(
     "/static",
     StaticFiles(directory=STATIC_DIR),
     name="static"
+)
+
+SITE_DIR = BASE_DIR / "site"
+
+app.mount(
+    "/site",
+    StaticFiles(directory=SITE_DIR),
+    name="public-site"
 )
 
 @app.get("/reports/fault-trend", dependencies=[Depends(require_roles("service_manager"))])
