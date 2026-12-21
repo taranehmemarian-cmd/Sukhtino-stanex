@@ -1038,6 +1038,9 @@ def initialize_database():
                 FOREIGN KEY(invoice_id) REFERENCES invoices(id) ON DELETE RESTRICT
             )
         """)
+        if "cancelled_at" not in {r[1] for r in connection.execute("PRAGMA table_info(payment_attempts)")}:
+            connection.execute("ALTER TABLE payment_attempts ADD COLUMN cancelled_at TEXT")
+
         connection.execute("""
             CREATE INDEX IF NOT EXISTS idx_payment_attempts_invoice
             ON payment_attempts(invoice_id, status)
@@ -3243,7 +3246,7 @@ def start_zarinpal_invoice_payment(invoice_id: int, request: Request,
         connection.execute("BEGIN IMMEDIATE")
         existing = connection.execute("""
             SELECT authority FROM payment_attempts
-            WHERE invoice_id=? AND status='PENDING'
+            WHERE invoice_id=? AND status='PENDING' AND created_at >= datetime('now','-15 minutes')
             ORDER BY id DESC LIMIT 1
         """, (invoice_id,)).fetchone()
         if existing:
@@ -3253,6 +3256,8 @@ def start_zarinpal_invoice_payment(invoice_id: int, request: Request,
         amount = invoice_amount_for_zarinpal(row)
         public_base = os.getenv("SOOKHTYAR_PUBLIC_BASE_URL", "").strip().rstrip("/")
         if not public_base:
+            if not sandbox:
+                raise HTTPException(status_code=503, detail="آدرس عمومی سامانه برای پرداخت تنظیم نشده است.")
             public_base = str(request.base_url).rstrip("/")
         callback_url = f"{public_base}/payments/zarinpal/callback"
         payload = {
@@ -3314,9 +3319,16 @@ def zarinpal_payment_callback(request: Request):
         if attempt["status"] == "PAID" and attempt["invoice_status"] == "PAID":
             return RedirectResponse(f"{result_page}?payment=success", status_code=303)
         if gateway_status != "OK":
-            connection.execute("UPDATE payment_attempts SET status='FAILED' WHERE authority=? AND status='PENDING'", (authority,))
+            connection.execute("UPDATE payment_attempts SET status='FAILED', cancelled_at=CURRENT_TIMESTAMP WHERE authority=? AND status='PENDING'", (authority,))
             connection.commit()
             return RedirectResponse(f"{result_page}?payment=cancelled", status_code=303)
+
+        # پیش از Verify: اگر صورتحساب دیگر قابل پرداخت نیست، وجه نباید برداشت شود.
+        if attempt["invoice_status"] != "UNPAID":
+            return RedirectResponse(f"{result_page}?payment=failed&reason=invoice_changed", status_code=303)
+        if connection.execute("SELECT 1 FROM subscriptions WHERE account_type=? AND account_id=? AND status='ACTIVE' AND id<>?",
+                              (attempt["account_type"], attempt["account_id"], attempt["subscription_id"])).fetchone():
+            return RedirectResponse(f"{result_page}?payment=failed&reason=active_subscription_conflict", status_code=303)
 
         merchant_id, base_url, _, sandbox = zarinpal_settings()
         verified = zarinpal_post(f"{base_url}/pg/v4/payment/verify.json", {
