@@ -1511,6 +1511,7 @@ class AdminSubscriptionActivation(BaseModel):
 
 
 class SubscriptionCreate(BaseModel):
+    discount_code: Optional[str] = None
     account_type: Literal["service_company", "station"]
     account_id: int | str
     plan_id: int = Field(gt=0)
@@ -2931,6 +2932,8 @@ def create_subscription(data: SubscriptionCreate, current_user: dict = Depends(g
               end_date.isoformat(), data.notes, current_user["id"]))
         subscription_id = cursor.lastrowid
         invoice_id = create_invoice_for_subscription(connection, subscription_id, plan, start_date, end_date, data.notes)
+        if data.discount_code:
+            discounts.apply(connection, data.discount_code, plan, data.account_type, account_id, invoice_id, current_user["id"])
         create_notification(
             connection, "subscription_created", "اشتراک جدید ثبت شد",
             f"برای حساب {account_id} اشتراک ثبت و صورتحساب صادر شد.",
@@ -7264,3 +7267,7 @@ def startup_maintenance_due_notifications():
         raise
     finally:
         connection.close()
+
+
+from app import discounts
+discounts.register(app, get_connection, get_current_user, ensure_subscription_account_access, require_platform_admin)
