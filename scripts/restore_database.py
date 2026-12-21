@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import os
+from contextlib import closing
 import sqlite3
 import tempfile
 from datetime import datetime
@@ -18,7 +19,7 @@ def _connect_readonly(path: Path) -> sqlite3.Connection:
 
 
 def _validate(path: Path) -> None:
-    with _connect_readonly(path) as con:
+    with closing(_connect_readonly(path)) as con, con:
         integrity = con.execute("PRAGMA integrity_check").fetchone()[0]
         if integrity != "ok":
             raise RuntimeError(f"SQLite integrity check failed for {path}: {integrity}")
@@ -30,8 +31,8 @@ def _validate(path: Path) -> None:
 
 
 def _copy_database(source: Path, destination: Path) -> None:
-    with _connect_readonly(source) as src:
-        with sqlite3.connect(destination) as dst:
+    with closing(_connect_readonly(source)) as src, src:
+        with closing(sqlite3.connect(destination)) as dst, dst:
             src.backup(dst)
             dst.commit()
 
@@ -57,8 +58,8 @@ def restore(backup_file: Path, target: Path, backup_dir: Path,
     if target.exists():
         stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
         pre_restore_backup = backup_dir / f"{target.stem}-pre-restore-{stamp}.db"
-        with _connect_readonly(target) as src:
-            with sqlite3.connect(pre_restore_backup) as dst:
+        with closing(_connect_readonly(target)) as src, src:
+            with closing(sqlite3.connect(pre_restore_backup)) as dst, dst:
                 src.backup(dst)
                 dst.commit()
         _validate(pre_restore_backup)

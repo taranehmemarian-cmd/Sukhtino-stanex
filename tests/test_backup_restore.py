@@ -1,4 +1,5 @@
 import importlib.util
+from contextlib import closing
 import sqlite3
 import tempfile
 import unittest
@@ -16,10 +17,10 @@ class BackupRestoreTests(unittest.TestCase):
             root = Path(tmp)
             source = root / "source.db"
             target = root / "target.db"
-            with sqlite3.connect(source) as con:
+            with closing(sqlite3.connect(source)) as con, con:
                 con.execute("CREATE TABLE sample(value TEXT)")
                 con.execute("INSERT INTO sample VALUES ('backup')")
-            with sqlite3.connect(target) as con:
+            with closing(sqlite3.connect(target)) as con, con:
                 con.execute("CREATE TABLE sample(value TEXT)")
                 con.execute("INSERT INTO sample VALUES ('target')")
             with self.assertRaises(RuntimeError):
@@ -30,18 +31,18 @@ class BackupRestoreTests(unittest.TestCase):
             root = Path(tmp)
             source = root / "source.db"
             target = root / "target.db"
-            with sqlite3.connect(source) as con:
+            with closing(sqlite3.connect(source)) as con, con:
                 con.execute("CREATE TABLE sample(value TEXT)")
                 con.execute("INSERT INTO sample VALUES ('backup')")
-            with sqlite3.connect(target) as con:
+            with closing(sqlite3.connect(target)) as con, con:
                 con.execute("CREATE TABLE sample(value TEXT)")
                 con.execute("INSERT INTO sample VALUES ('before')")
             previous = restore_module.restore(source, target, root / "backups", True)
-            with sqlite3.connect(target) as con:
+            with closing(sqlite3.connect(target)) as con, con:
                 self.assertEqual(con.execute("SELECT value FROM sample").fetchone()[0], "backup")
             self.assertIsNotNone(previous)
             self.assertTrue(previous.is_file())
-            with sqlite3.connect(previous) as con:
+            with closing(sqlite3.connect(previous)) as con, con:
                 self.assertEqual(con.execute("SELECT value FROM sample").fetchone()[0], "before")
 
 

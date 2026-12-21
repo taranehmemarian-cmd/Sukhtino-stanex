@@ -1511,7 +1511,7 @@ class AdminSubscriptionActivation(BaseModel):
 
 
 class SubscriptionCreate(BaseModel):
-    discount_code: Optional[str] = None
+    discount_code: str | None = None
     account_type: Literal["service_company", "station"]
     account_id: int | str
     plan_id: int = Field(gt=0)
