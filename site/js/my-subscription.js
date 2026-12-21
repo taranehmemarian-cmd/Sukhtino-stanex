@@ -24,6 +24,15 @@
  document.getElementById('subRequest')?.addEventListener('submit',async e=>{e.preventDefault();try{const [account_type,account_id]=document.getElementById('subAccount').value.split('|');const plan_id=Number(document.getElementById('subPlan').value);if(!plan_id)throw new Error('ابتدا باید طرح فعال توسط مدیر سامانه منتشر شده باشد.');const d=await api('/subscriptions',{method:'POST',body:JSON.stringify({account_type,account_id,plan_id,discount_code:document.getElementById('discountCode')?.value.trim()||null})});note(`درخواست اشتراک و صورتحساب شماره ${d.invoice_id} ثبت شد. وضعیت: ${state(d.status)}. برای تکمیل اشتراک، از دکمه پرداخت آنلاین کنار صورتحساب استفاده کنید.`);load();}catch(err){note(err.message,true);}});
  document.addEventListener('click',async e=>{const b=e.target.closest('[data-renew-sub]');if(!b)return;try{const d=await api(`/subscriptions/${b.dataset.renewSub}/renew`,{method:'POST',body:JSON.stringify({})});note(`صورتحساب تمدید شماره ${d.invoice_id} صادر شد. برای تکمیل اشتراک، از دکمه پرداخت آنلاین کنار صورتحساب استفاده کنید.`);load();}catch(err){note(err.message,true);}});
  document.addEventListener('click',async e=>{const b=e.target.closest('[data-pay-invoice]');if(!b)return;b.disabled=true;try{const d=await api(`/invoices/${b.dataset.payInvoice}/pay`,{method:'POST',body:JSON.stringify({})});if(!d.payment_url)throw new Error('آدرس پرداخت از درگاه دریافت نشد.');window.location.assign(d.payment_url);}catch(err){b.disabled=false;note(err.message,true);}});
+ async function showResult(){const q=new URLSearchParams(window.location.search),id=Number(q.get('invoice'));if(!id)return;try{const r=await api(`/invoices/${id}/result`);const paid=r.status==='PAID';const box=document.createElement('section');box.className='pc';
+  const line=(t,v)=>{const p=document.createElement('p');p.textContent=`${t}: ${v??'—'}`;box.append(p);};
+  const day=v=>v?new Date(v).toLocaleDateString('fa-IR'):null;
+  const h=document.createElement('h2');h.textContent=paid?'پرداخت موفق':q.get('payment')==='cancelled'?'پرداخت لغو شد':'پرداخت ناموفق';box.append(h);
+  line('شماره صورتحساب',r.invoice_number);line('طرح',r.plan_name);line('مبلغ',Number(r.amount).toLocaleString('fa-IR')+(r.currency==='IRT'?' تومان':' ریال'));
+  if(paid){line('کد پیگیری',r.payment_reference);line('تاریخ پرداخت',day(r.paid_at));line('شروع اشتراک',day(r.start_date));line('پایان اشتراک',day(r.end_date));}
+  else{line('وضعیت صورتحساب',r.status==='UNPAID'?'پرداخت‌نشده':'غیرقابل پرداخت');if(r.status==='UNPAID'){const b=document.createElement('button');b.className='btn btn-yellow';b.dataset.payInvoice=r.id;b.textContent='تلاش مجدد';box.append(b);}}
+  document.querySelector('.content')?.prepend(box);}catch(err){note(err.message,true);}}
+ showResult();
  const paymentResult=new URLSearchParams(window.location.search).get('payment');
  if(paymentResult==='success')note('پرداخت با موفقیت تأیید شد و اشتراک فعال گردید.');
  else if(paymentResult==='cancelled')note('پرداخت توسط کاربر لغو شد.',true);

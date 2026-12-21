@@ -3320,18 +3320,18 @@ def zarinpal_payment_callback(request: Request):
                        if attempt["account_type"] == "service_company"
                        else "/site/panel/subscription.html")
         if attempt["status"] == "PAID" and attempt["invoice_status"] == "PAID":
-            return RedirectResponse(f"{result_page}?payment=success", status_code=303)
+            return RedirectResponse(f"{result_page}?invoice={attempt['invoice_id']}&payment=success", status_code=303)
         if gateway_status != "OK":
             connection.execute("UPDATE payment_attempts SET status='FAILED', cancelled_at=CURRENT_TIMESTAMP WHERE authority=? AND status='PENDING'", (authority,))
             connection.commit()
-            return RedirectResponse(f"{result_page}?payment=cancelled", status_code=303)
+            return RedirectResponse(f"{result_page}?invoice={attempt['invoice_id']}&payment=cancelled", status_code=303)
 
         # پیش از Verify: اگر صورتحساب دیگر قابل پرداخت نیست، وجه نباید برداشت شود.
         if attempt["invoice_status"] != "UNPAID":
-            return RedirectResponse(f"{result_page}?payment=failed&reason=invoice_changed", status_code=303)
+            return RedirectResponse(f"{result_page}?invoice={attempt['invoice_id']}&payment=failed&reason=invoice_changed", status_code=303)
         if connection.execute("SELECT 1 FROM subscriptions WHERE account_type=? AND account_id=? AND status='ACTIVE' AND id<>?",
                               (attempt["account_type"], attempt["account_id"], attempt["subscription_id"])).fetchone():
-            return RedirectResponse(f"{result_page}?payment=failed&reason=active_subscription_conflict", status_code=303)
+            return RedirectResponse(f"{result_page}?invoice={attempt['invoice_id']}&payment=failed&reason=active_subscription_conflict", status_code=303)
 
         merchant_id, base_url, _, sandbox = zarinpal_settings()
         verified = zarinpal_post(f"{base_url}/pg/v4/payment/verify.json", {
@@ -3346,7 +3346,7 @@ def zarinpal_payment_callback(request: Request):
                 UPDATE payment_attempts SET status='FAILED', raw_response=? WHERE authority=? AND status='PENDING'
             """, (json.dumps(verified, ensure_ascii=False)[:4000], authority))
             connection.commit()
-            return RedirectResponse(f"{result_page}?payment=failed&reason=verification_failed", status_code=303)
+            return RedirectResponse(f"{result_page}?invoice={attempt['invoice_id']}&payment=failed&reason=verification_failed", status_code=303)
 
         connection.execute("BEGIN IMMEDIATE")
         fresh = connection.execute("""
@@ -3359,11 +3359,11 @@ def zarinpal_payment_callback(request: Request):
         """, (authority,)).fetchone()
         if fresh["status"] == "PAID" and fresh["invoice_status"] == "PAID":
             connection.commit()
-            return RedirectResponse(f"{result_page}?payment=success", status_code=303)
+            return RedirectResponse(f"{result_page}?invoice={attempt['invoice_id']}&payment=success", status_code=303)
         if fresh["invoice_status"] != "UNPAID":
             connection.execute("UPDATE payment_attempts SET status='FAILED' WHERE authority=?", (authority,))
             connection.commit()
-            return RedirectResponse(f"{result_page}?payment=failed&reason=invoice_changed", status_code=303)
+            return RedirectResponse(f"{result_page}?invoice={attempt['invoice_id']}&payment=failed&reason=invoice_changed", status_code=303)
         conflict = connection.execute("""
             SELECT id FROM subscriptions WHERE account_type=? AND account_id=?
               AND status='ACTIVE' AND id<>?
@@ -3371,7 +3371,7 @@ def zarinpal_payment_callback(request: Request):
         if conflict:
             connection.execute("UPDATE payment_attempts SET status='FAILED' WHERE authority=?", (authority,))
             connection.commit()
-            return RedirectResponse(f"{result_page}?payment=failed&reason=active_subscription_conflict", status_code=303)
+            return RedirectResponse(f"{result_page}?invoice={attempt['invoice_id']}&payment=failed&reason=active_subscription_conflict", status_code=303)
 
         ref_id = str(data.get("ref_id") or "")
         connection.execute("""
@@ -3398,13 +3398,13 @@ def zarinpal_payment_callback(request: Request):
             event_key=f"subscription_activated:zarinpal:{fresh['subscription_id']}:{fresh['invoice_id']}"
         )
         connection.commit()
-        return RedirectResponse(f"{result_page}?payment=success", status_code=303)
+        return RedirectResponse(f"{result_page}?invoice={attempt['invoice_id']}&payment=success", status_code=303)
     except HTTPException:
         connection.rollback()
-        return RedirectResponse(f"{result_page}?payment=failed&reason=gateway_error", status_code=303)
+        return RedirectResponse(f"{result_page}?invoice={attempt['invoice_id']}&payment=failed&reason=gateway_error", status_code=303)
     except Exception:
         connection.rollback()
-        return RedirectResponse(f"{result_page}?payment=failed&reason=internal_error", status_code=303)
+        return RedirectResponse(f"{result_page}?invoice={attempt['invoice_id']}&payment=failed&reason=internal_error", status_code=303)
     finally:
         connection.close()
 
@@ -7271,3 +7271,5 @@ def startup_maintenance_due_notifications():
 
 from app import discounts
 discounts.register(app, get_connection, get_current_user, ensure_subscription_account_access, require_platform_admin)
+from app import payment_result
+payment_result.register(app, get_connection, get_current_user, ensure_subscription_account_access)
