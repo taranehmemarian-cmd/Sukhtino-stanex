@@ -1,2 +1,31 @@
-<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>مدیریت اشتراک شرکت | سوخت‌یار</title><link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="../css/tokens.css"><link rel="stylesheet" href="../css/site.css"><link rel="stylesheet" href="../panel/panel.css"><link rel="stylesheet" href="../css/responsive.css"><link rel="stylesheet" href="../css/my-subscription.css"></head><body class="panel" hidden><main class="content" style="max-width:1100px;margin:32px auto;padding:20px"><div class="ph"><div><h1>مدیریت اشتراک شرکت</h1><p>اشتراک و صورتحساب‌های شرکت خدماتی</p></div><a class="btn btn-paper btn-sm" href="dashboard.html">بازگشت به پنل</a></div><div id="mySubMsg" class="al s" hidden></div><section class="pc"><h2>فعال‌سازی با کد اشتراک</h2><p>کدی را که از مدیر سامانه دریافت کرده‌اید وارد کنید. هر کد فقط یک‌بار قابل استفاده است.</p><form id="redeemCodeForm"><div class="fg"><label class="pf">کد فعال‌سازی<input id="subscriptionActivationCode" name="code" minlength="8" maxlength="100" autocomplete="off" required placeholder="SY-..."></label></div><button class="btn btn-yellow btn-sm" type="submit">فعال‌سازی اشتراک</button></form></section>
-<section class="pc"><h2>درخواست یا تمدید اشتراک</h2><form id="subRequest"><div class="fg"><label class="pf">حساب<select id="subAccount" required></select></label><label class="pf">طرح فعال<select id="subPlan" required></select></label></div><p><button class="btn btn-yellow btn-sm" type="submit">ثبت درخواست و صدور فاکتور</button></p></form><p>پس از صدور فاکتور، وضعیت پرداخت در همین صفحه نمایش داده می‌شود. برای پرداخت فاکتورهای غیررایگان، از دکمه «پرداخت آنلاین» در جدول صورتحساب‌ها استفاده کنید.</p></section><section class="pc"><h2>اشتراک‌های من</h2><div id="mySubs">در حال دریافت…</div></section><section class="pc"><h2>صورتحساب‌ها</h2><div id="myInvoices">در حال دریافت…</div></section></main><script src="../js/auth.js" data-guard="service_manager" data-login="../login.html" data-panel="dashboard.html"></script><script src="../js/my-subscription.js"></script></body></html>
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0e14"><title>مدیریت اشتراک شرکت خدماتی | سوخت‌یار</title>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/tokens.css"><link rel="stylesheet" href="../css/site.css">
+  <link rel="stylesheet" href="../panel/panel.css"><link rel="stylesheet" href="../css/responsive.css">
+  <link rel="stylesheet" href="../css/my-subscription.css">
+</head>
+<body class="panel subscription-body" hidden>
+<main class="content subscription-page">
+  <header class="subscription-header"><div class="subscription-heading"><span class="subscription-eyebrow">سوخت‌یار / امور مالی</span><h1>مدیریت اشتراک شرکت خدماتی</h1><p>مدیریت طرح، کد فعال‌سازی و صورتحساب‌های شرکت و پیگیری وضعیت پرداخت‌ها</p></div><a class="btn btn-paper btn-sm subscription-back" href="dashboard.html"><span aria-hidden="true">←</span> بازگشت به پنل</a></header>
+  <div id="mySubMsg" class="subscription-alert" role="status" aria-live="polite" hidden></div>
+  <section class="pc subscription-section activation-section" aria-labelledby="activationTitle">
+    <div class="section-title-row"><div class="section-icon" aria-hidden="true">✦</div><div><h2 id="activationTitle">فعال‌سازی با کد اشتراک</h2><p>اگر کد را از مدیر سامانه دریافت کرده‌اید، آن را در کادر زیر وارد کنید.</p></div></div>
+    <form id="redeemCodeForm" class="activation-form"><label class="pf" for="subscriptionActivationCode">کد فعال‌سازی</label><div class="activation-controls"><input id="subscriptionActivationCode" name="code" minlength="8" maxlength="100" autocomplete="off" autocapitalize="characters" spellcheck="false" required placeholder="مانند SY-XXXXXXXX"><button class="btn btn-yellow" type="submit">فعال‌سازی اشتراک</button></div><small>هر کد فعال‌سازی فقط یک‌بار قابل استفاده است.</small></form>
+  </section>
+  <section class="pc subscription-section request-section" aria-labelledby="requestTitle">
+    <div class="section-title-row"><div class="section-icon" aria-hidden="true">＋</div><div><h2 id="requestTitle">درخواست یا تمدید اشتراک</h2><p>حساب و طرح موردنظر را انتخاب کنید تا فاکتور برای شما صادر شود.</p></div></div>
+    <form id="subRequest" class="request-form"><div class="fg request-fields"><label class="pf" for="subAccount">حساب موردنظر<select id="subAccount" required></select></label><label class="pf" for="subPlan">طرح اشتراک<select id="subPlan" required></select></label></div>
+      <div class="discount-row"><label class="pf" for="discountCode">کد تخفیف <span>(اختیاری)</span><input id="discountCode" autocomplete="off" placeholder="در صورت داشتن کد تخفیف"></label><button type="button" class="btn btn-outline" id="checkCode">بررسی کد تخفیف</button></div>
+      <p id="orderSummary" class="order-summary" aria-live="polite">پس از انتخاب طرح، در صورت داشتن کد تخفیف آن را بررسی کنید.</p>
+      <div class="request-submit-row"><p>پس از صدور فاکتور، می‌توانید از بخش صورتحساب‌ها پرداخت آنلاین را انجام دهید.</p><button class="btn btn-yellow" type="submit">ثبت درخواست و صدور فاکتور</button></div>
+    </form>
+  </section>
+  <section class="pc subscription-section" aria-labelledby="subsTitle"><div class="section-title-row"><div class="section-icon" aria-hidden="true">◷</div><div><h2 id="subsTitle">اشتراک‌های من</h2><p>وضعیت و بازه اعتبار اشتراک‌های ثبت‌شده</p></div></div><div id="mySubs" class="subscription-list" aria-live="polite"><div class="subscription-loading"><span class="loading-dot"></span> در حال دریافت اطلاعات اشتراک…</div></div></section>
+  <section class="pc subscription-section" aria-labelledby="invoicesTitle"><div class="section-title-row"><div class="section-icon" aria-hidden="true">▤</div><div><h2 id="invoicesTitle">صورتحساب‌ها</h2><p>فاکتورها، مبالغ و وضعیت پرداخت</p></div></div><div id="myInvoices" class="tw invoice-table" aria-live="polite"><div class="subscription-loading"><span class="loading-dot"></span> در حال دریافت صورتحساب‌ها…</div></div></section>
+</main>
+<script src="../js/auth.js" data-guard="service_manager" data-login="../login.html" data-panel="dashboard.html"></script><script src="../js/my-subscription.js"></script>
+</body></html>

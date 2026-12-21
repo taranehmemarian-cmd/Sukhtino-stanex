@@ -1,20 +1,71 @@
-.content{width:100%;align-content:start;display:grid;gap:16px;max-width:1100px;margin-inline:auto;padding:16px;min-width:0}
-.content>*{min-width:0}
-.pc,.content .card{background:var(--bg-card);color:var(--text-primary);border:1px solid var(--border-subtle);border-radius:14px;padding:18px}
-.pc h2{margin:0 0 12px;font-size:1.05rem}
-.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:12px}
-.pf{display:grid;gap:6px;font-weight:600}
-.pf :is(input,select,textarea),.content input:not([type=checkbox]){width:100%;box-sizing:border-box;min-height:42px;padding:8px 12px;border:1px solid var(--border-subtle);border-radius:10px;font:inherit;background:var(--bg-input);color:var(--text-primary)}
-.tw{overflow-x:auto}
-.tw table{width:100%;border-collapse:collapse}
-.tw :is(th,td){padding:10px;text-align:right;border-bottom:1px solid var(--border-subtle);white-space:nowrap}
-@media(max-width:600px){.content{padding:10px}.content .btn{width:100%}}
-.pc :is(h2,h3,p,label,small,li,td){color:var(--text-primary)}
-.pc th{color:var(--text-secondary)}
-.fg>.btn{align-self:end;justify-self:start;min-height:42px}
-/* هماهنگی با قالب تیره پنل */
-.content .pc,.content .card{background:var(--bg-card,#151a24);border-color:var(--border-subtle,rgba(255,255,255,.08));color:var(--text-primary,#f8fafc)}
-.content .pc :is(h2,h3,h4,p,li,label,span,strong,small,th,td),.content .card :is(h2,h3,h4,p,li,label,span,strong,small,th,td){color:var(--text-primary,#f8fafc)}
-.content .pc :is(input,select,textarea){background:var(--bg-input,#0e121a);color:var(--text-primary,#f8fafc);border:1px solid var(--border-subtle,rgba(255,255,255,.15))}
-.content .pc select option{background:#0e121a;color:#f8fafc}
-.content .fg>.btn{align-self:end;justify-self:start;min-height:42px}
+/* Subscription pages — isolated styling, aligned with the dark SookhtYar panels. */
+.subscription-body{background:#0b0e14!important;color:#f8fafc!important;display:block!important;min-height:100vh;}
+.subscription-page{width:min(1120px,100% - 48px);max-width:1120px;margin:0 auto;padding:34px 0 56px;display:grid;gap:18px;align-content:start;}
+.subscription-header{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:4px 2px 8px;}
+.subscription-heading{min-width:0}.subscription-eyebrow{display:inline-flex;color:#f5b81d;font-size:12px;font-weight:700;margin-bottom:5px;}
+.subscription-heading h1{margin:0;color:#f8fafc;font-size:clamp(22px,3vw,30px);font-weight:800;line-height:1.5;}
+.subscription-heading p{margin:4px 0 0;color:#94a3b8;font-size:13px;}
+.subscription-back{flex:none;background:#1a202c!important;color:#e2e8f0!important;border:1px solid rgba(255,255,255,.1);}
+.subscription-page .pc,.subscription-page .card{display:block;background:#151a24!important;color:#f8fafc!important;border:1px solid rgba(255,255,255,.09)!important;border-radius:16px;padding:22px;box-shadow:0 10px 28px rgba(0,0,0,.12);min-width:0;}
+.subscription-page .pc :is(h2,h3,h4,p,label,small,li,span,strong,b,th,td){color:inherit;}
+.subscription-section{min-width:0;}
+.section-title-row{display:flex;align-items:center;gap:12px;margin-bottom:20px;}
+.section-title-row>div:last-child{min-width:0;}
+.section-title-row h2{font-size:17px;font-weight:800;line-height:1.5;margin:0 0 3px;color:#f8fafc!important;}
+.section-title-row p{font-size:12px;color:#94a3b8!important;margin:0;}
+.section-icon{width:42px;height:42px;display:grid;place-items:center;flex:none;border-radius:12px;background:rgba(245,184,29,.12);border:1px solid rgba(245,184,29,.22);color:#f5b81d!important;font-size:21px;font-weight:700;}
+.subscription-page .pf{display:grid;gap:8px;font-size:13px;font-weight:700;color:#e2e8f0!important;min-width:0;}
+.subscription-page .pf span{font-size:11px;color:#94a3b8!important;font-weight:400;}
+.subscription-page :is(input,select,textarea){width:100%;min-width:0;min-height:46px;padding:10px 13px;border:1px solid rgba(255,255,255,.13);border-radius:10px;background:#0e121a!important;color:#f8fafc!important;font:inherit;font-size:13px;outline:none;transition:border-color .18s,box-shadow .18s;}
+.subscription-page :is(input,select,textarea)::placeholder{color:#64748b;opacity:1;}
+.subscription-page :is(input,select,textarea):focus{border-color:#f5b81d;box-shadow:0 0 0 3px rgba(245,184,29,.12);}
+.subscription-page select option{background:#151a24;color:#f8fafc;}
+.activation-form{max-width:760px;}.activation-controls{display:flex;align-items:center;gap:12px;margin-top:8px;}
+.activation-controls input{flex:1;direction:ltr;text-align:left;letter-spacing:.5px;}
+.activation-form>small{display:block;color:#94a3b8;font-size:11px;margin-top:9px;}
+.subscription-page .btn{min-height:42px;padding:9px 17px;border-radius:10px;font-family:inherit;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer;}
+.subscription-page .btn-yellow{background:#f5c842!important;color:#171717!important;border:1px solid #f5c842;}
+.subscription-page .btn-yellow:hover{background:#ffda65!important;}
+.subscription-page .btn:disabled{opacity:.55;cursor:not-allowed;}
+.request-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:0 0 16px;}
+.discount-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:12px;max-width:760px;}
+.subscription-page .btn-outline{background:#202735;color:#e2e8f0;border:1px solid rgba(255,255,255,.13);}
+.subscription-page .btn-outline:hover{border-color:rgba(245,184,29,.55);color:#f5c842;}
+.order-summary{margin:14px 0 0;padding:11px 14px;border-radius:10px;background:rgba(56,189,248,.07);border:1px solid rgba(56,189,248,.16);color:#cbd5e1!important;font-size:12px;min-height:42px;}
+.request-submit-row{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:18px;padding-top:16px;border-top:1px solid rgba(255,255,255,.08);}
+.request-submit-row p{font-size:11px;color:#94a3b8!important;margin:0;}
+.subscription-alert{padding:13px 16px;border-radius:12px;background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.25);color:#86efac;font-size:13px;}
+.subscription-alert.is-error{background:rgba(239,68,68,.1);border-color:rgba(239,68,68,.25);color:#fca5a5;}
+.subscription-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;}
+.subscription-page .subscription-item{display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:16px;background:#101620!important;border:1px solid rgba(255,255,255,.08)!important;border-radius:13px;min-width:0;}
+.subscription-item h3{font-size:15px;margin:0;color:#f8fafc!important;}
+.subscription-item p{font-size:12px;color:#cbd5e1!important;margin:0;}
+.subscription-item .sub-meta{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;}
+.status-pill{display:inline-flex;align-items:center;padding:4px 10px;border-radius:99px;font-size:11px;font-weight:700;background:rgba(148,163,184,.12);color:#cbd5e1!important;}
+.status-pill.is-active,.status-pill.is-paid{background:rgba(34,197,94,.13);color:#86efac!important;}
+.status-pill.is-pending,.status-pill.is-unpaid{background:rgba(245,184,29,.13);color:#fcd34d!important;}
+.status-pill.is-expired,.status-pill.is-cancelled,.status-pill.is-void{background:rgba(239,68,68,.12);color:#fca5a5!important;}
+.subscription-page .tw{width:100%;overflow-x:auto;border:1px solid rgba(255,255,255,.08);border-radius:12px;}
+.subscription-page .tw table{width:100%;border-collapse:collapse;min-width:680px;}
+.subscription-page .tw th,.subscription-page .tw td{padding:13px 14px;text-align:right;white-space:nowrap;border-bottom:1px solid rgba(255,255,255,.07);font-size:12px;color:#e2e8f0!important;}
+.subscription-page .tw th{background:#101620;color:#94a3b8!important;font-weight:700;}
+.subscription-page .tw tbody tr:last-child td{border-bottom:0;}
+.subscription-page .tw tbody tr:hover{background:rgba(255,255,255,.025);}
+.subscription-loading,.subscription-empty{display:flex;align-items:center;gap:10px;padding:16px;color:#94a3b8;font-size:12px;}
+.loading-dot{width:8px;height:8px;border-radius:50%;background:#f5b81d;box-shadow:0 0 0 5px rgba(245,184,29,.1);}
+.subscription-page .tw .btn{min-height:34px;padding:6px 12px;font-size:11px;}
+@media(max-width:700px){
+ .subscription-page{width:calc(100% - 28px);padding:20px 0 34px;gap:13px;}
+ .subscription-header{align-items:flex-start;flex-direction:column;gap:12px;}
+ .subscription-back{align-self:flex-start;}
+ .subscription-page .pc{padding:17px;border-radius:14px;}
+ .section-title-row{align-items:flex-start;margin-bottom:16px;}
+ .section-icon{width:37px;height:37px;border-radius:10px;}
+ .activation-controls,.request-submit-row{align-items:stretch;flex-direction:column;}
+ .activation-controls .btn,.request-submit-row .btn{width:100%;}
+ .request-fields{grid-template-columns:1fr;}
+ .discount-row{grid-template-columns:1fr;}
+ .discount-row .btn{width:100%;}
+ .request-submit-row{gap:12px;}
+}
+@media(max-width:480px){.subscription-heading h1{font-size:22px}.subscription-list{grid-template-columns:1fr}.subscription-page .tw{overflow:visible;border:0}.subscription-page .tw table,.subscription-page .tw tbody,.subscription-page .tw tr,.subscription-page .tw td{display:block;min-width:0;width:100%}.subscription-page .tw thead{display:none}.subscription-page .tw tr{padding:10px 13px;margin-bottom:10px;border:1px solid rgba(255,255,255,.09);border-radius:12px;background:#101620}.subscription-page .tw td{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:7px 0;border:0;white-space:normal}.subscription-page .tw td::before{content:attr(data-label);color:#94a3b8;font-size:11px;flex:none}.subscription-page .tw td:first-child{font-weight:700}.subscription-page .tw td:first-child::before{content:'فاکتور';}.subscription-page .tw td:last-child{justify-content:flex-start}.subscription-page .tw td:last-child::before{margin-inline-end:auto}}
