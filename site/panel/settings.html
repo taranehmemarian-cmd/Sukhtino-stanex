@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>تنظیمات جایگاه | سوخت‌یار</title>
+  <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
+  <link rel="stylesheet" href="panel.css">
+  <style>
+    .settings-form { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 12px; }
+    .s-group { display: flex; flex-direction: column; gap: 6px; }
+    .s-group label { font-size: 0.85rem; color: var(--text-secondary); }
+    .s-group input { background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 11px 14px; color: var(--text-primary); }
+    .s-group input:focus { outline: none; border-color: var(--gold); }
+    @media (max-width: 768px) { .settings-form { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body hidden>
+
+  <aside class="sidebar">
+    <div>
+      <div class="sidebar-brand">
+        <div class="brand-title">سوخت<span>‌یار</span></div>
+      </div>
+
+      <div class="station-status-box">
+        <strong>پنل مدیریت جایگاه</strong>
+        <span class="online-badge"><span class="online-dot"></span> جایگاه آزادی - آنلاین</span>
+      </div>
+
+      <ul class="nav-menu">
+        <li class="nav-item"><a href="dashboard.html">داشبورد و مانیتورینگ</a></li>
+        <li class="nav-item"><a href="stations.html">وضعیت نازل‌ها و تجهیزات</a></li>
+        <li class="nav-item"><a href="faults.html">مدیریت و تایید خرابی‌ها</a></li>
+        <li class="nav-item"><a href="calendar.html">تکنسین‌ها و ماموریت‌ها</a></li>
+        <li class="nav-item"><a href="maint-history.html">تاریخچه تعمیرات و سرویس</a></li>
+        <li class="nav-item"><a href="reports.html">گزارش‌های عملکرد</a></li>
+        <li class="nav-item active"><a href="settings.html">تنظیمات جایگاه</a></li>
+      </ul>
+    </div>
+
+    <div class="sidebar-profile">
+      <div class="profile-info">
+        <img src="../img/role-manager.webp" alt="مدیر جایگاه" class="profile-avatar">
+        <div class="profile-text">
+          <h4>مهندس علی رضایی</h4>
+          <span>مدیر جایگاه</span>
+        </div>
+      </div>
+      <button type="button" class="notif-icon-btn" onclick="logoutUser()" title="خروج">↪</button>
+    </div>
+  </aside>
+
+  <main class="main-wrapper">
+    <header class="topbar">
+      <div class="search-box">
+        <input type="text" placeholder="جستجو در تنظیمات...">
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="btn-new-fault" onclick="logoutUser()">خروج از حساب</button>
+      </div>
+    </header>
+
+    <div class="page-header">
+      <div class="breadcrumb">پنل مدیریت / <span>تنظیمات جایگاه</span></div>
+      <div class="system-health-pill"><span class="online-dot"></span> پیکربندی فعال</div>
+    </div>
+
+    <section class="panel-box">
+      <div class="box-header"><h3>اطلاعات حساب مدیر جایگاه</h3></div>
+      <form data-account-profile>
+        <div class="settings-form">
+          <div class="s-group"><label>نام و نام خانوادگی</label><input name="full_name" required minlength="2"></div>
+          <div class="s-group"><label>نام کاربری</label><input name="username" required minlength="3"></div>
+        </div>
+        <button type="submit" class="btn-new-fault" style="margin-top:20px;">ذخیره اطلاعات حساب</button>
+      </form>
+    </section>
+
+    <section class="panel-box">
+      <div class="box-header"><h3>مشخصات جایگاه</h3></div>
+      <p>برای ویرایش اطلاعات هر جایگاه، از بخش «جایگاه‌ها» استفاده کنید. اطلاعات این صفحه دیگر به‌صورت نمونه و غیرقابل‌ذخیره نمایش داده نمی‌شود.</p>
+      <a class="btn-new-fault" href="stations.html">مدیریت اطلاعات جایگاه‌ها</a>
+    </section>
+  </main>
+
+  <script src="panel.js"></script>
+  <script src="../js/account-settings.js" defer></script>
+
+<script src="../js/auth.js" data-guard="station_manager" data-login="../login.html" data-home="/site/index.html"></script>
+</body>
+</html>

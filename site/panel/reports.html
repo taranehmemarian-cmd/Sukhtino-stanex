@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>گزارش‌های عملکرد | سوخت‌یار</title>
+  <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
+  <link rel="stylesheet" href="panel.css">
+</head>
+<body hidden>
+
+  <aside class="sidebar">
+    <div>
+      <div class="sidebar-brand">
+        <div class="brand-title">سوخت<span>‌یار</span></div>
+      </div>
+
+      <div class="station-status-box">
+        <strong>پنل مدیریت جایگاه</strong>
+        <span class="online-badge"><span class="online-dot"></span> جایگاه آزادی - آنلاین</span>
+      </div>
+
+      <ul class="nav-menu">
+        <li class="nav-item"><a href="dashboard.html">داشبورد و مانیتورینگ</a></li>
+        <li class="nav-item"><a href="stations.html">وضعیت نازل‌ها و تجهیزات</a></li>
+        <li class="nav-item"><a href="faults.html">مدیریت و تایید خرابی‌ها</a></li>
+        <li class="nav-item"><a href="calendar.html">تکنسین‌ها و ماموریت‌ها</a></li>
+        <li class="nav-item"><a href="maint-history.html">تاریخچه تعمیرات و سرویس</a></li>
+        <li class="nav-item active"><a href="reports.html">گزارش‌های عملکرد</a></li>
+        <li class="nav-item"><a href="assets-operators.html">امکانات، قطعات و اپراتورها</a></li>
+        <li class="nav-item"><a href="settings.html">تنظیمات جایگاه</a></li>
+      </ul>
+    </div>
+
+    <div class="sidebar-profile">
+      <div class="profile-info">
+        <img src="../img/role-manager.webp" alt="مدیر جایگاه" class="profile-avatar">
+        <div class="profile-text">
+          <h4>مهندس علی رضایی</h4>
+          <span>مدیر جایگاه</span>
+        </div>
+      </div>
+      <button type="button" class="notif-icon-btn" onclick="logoutUser()" title="خروج">↪</button>
+    </div>
+  </aside>
+
+  <main class="main-wrapper">
+    <header class="topbar">
+      <div class="search-box">
+        <input type="text" placeholder="جستجو در گزارش‌ها...">
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="btn-new-fault" onclick="alert('گزارش عملکرد جایگاه آماده خروجی گرفتن است.')">خروجی گزارش</button>
+      </div>
+    </header>
+
+    <div class="page-header">
+      <div class="breadcrumb">پنل مدیریت / <span>گزارش‌های عملکرد</span></div>
+      <div class="system-health-pill"><span class="online-dot"></span> نرخ رفع خرابی: ۹۸.۲٪</div>
+    </div>
+
+    <div id="reportsLoading" class="kpi-grid"><div class="kpi-card">در حال دریافت گزارش‌ها…</div></div>
+  </main>
+
+  <script src="panel.js"></script>
+
+<script src="../js/auth.js" data-guard="station_manager" data-login="../login.html" data-home="/site/index.html"></script>
+<script src="../js/reports-center.js"></script>
+</body>
+</html>

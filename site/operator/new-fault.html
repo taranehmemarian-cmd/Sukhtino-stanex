@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ثبت خرابی جدید | سوخت‌یار</title>
+  <link rel="stylesheet" href="../panel/panel.css" />
+  <style>
+    .fault-grid {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr;
+      gap: 20px;
+      margin-top: 20px;
+    }
+    .panel-card {
+      background: rgba(24, 26, 33, 0.78);
+      border: 1px solid rgba(212, 175, 55, 0.22);
+      border-radius: 16px;
+      padding: 22px;
+      backdrop-filter: blur(12px);
+    }
+    .panel-card h3 {
+      margin: 0 0 16px;
+      color: #f3d27a;
+      font-size: 1.05rem;
+    }
+    .form-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .form-group label {
+      font-size: 0.88rem;
+      color: #d6d9e0;
+    }
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      width: 100%;
+      box-sizing: border-box;
+      background: rgba(14, 16, 22, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.92rem;
+    }
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+      outline: none;
+      border-color: #d4af37;
+    }
+    .form-group textarea {
+      min-height: 110px;
+      resize: vertical;
+    }
+    .form-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: flex-end;
+      margin-top: 18px;
+    }
+    .btn-gold {
+      background: linear-gradient(135deg, #d4af37, #b38b22);
+      color: #111318;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 20px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .btn-ghost {
+      background: transparent;
+      color: #d6d9e0;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 10px;
+      padding: 10px 18px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.9rem;
+    }
+    .status-banner {
+      display: none;
+      margin-bottom: 16px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      background: rgba(212, 175, 55, 0.14);
+      border: 1px solid rgba(212, 175, 55, 0.45);
+      color: #f8e3a1;
+      font-size: 0.9rem;
+    }
+    .tip-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      color: #c5cad3;
+      font-size: 0.9rem;
+      line-height: 1.7;
+    }
+    @media (max-width: 900px) {
+      .fault-grid,
+      .form-row {
+        grid-template-columns: 1fr;
+      }
+    }
+    /* ===== اصلاح نوار کناری و چیدمان صفحه ثبت خرابی ===== */
+
+.layout {
+  display: block;
+  width: 100%;
+  min-height: 100vh;
+  direction: rtl;
+}
+
+/* نوار کناری ثابت سمت راست */
+.sidebar {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 232px;
+  height: 100vh;
+  z-index: 1000;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 26px 16px;
+  background: #11141c;
+  border-left: 1px solid rgba(255,255,255,.09);
+  box-sizing: border-box;
+}
+
+.sidebar .brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 8px 28px;
+  margin-bottom: 20px;
+  color: #ffd33d;
+  font-size: 23px;
+  font-weight: 800;
+  border-bottom: 1px solid rgba(255,255,255,.08);
+}
+
+.sidebar .nav-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.sidebar .nav-link {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 13px;
+  box-sizing: border-box;
+  color: #aeb5c2;
+  background: transparent;
+  border-radius: 10px;
+  text-decoration: none;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  transition: .2s ease;
+}
+
+.sidebar .nav-link:hover {
+  color: #ffd33d;
+  background: rgba(255,211,61,.09);
+}
+
+.sidebar .nav-link.active {
+  color: #ffd33d;
+  background: rgba(255,211,61,.13);
+  border-right: 3px solid #ffd33d;
+  font-weight: 700;
+}
+
+/* محتوای اصلی */
+.main-content {
+  width: calc(100% - 232px);
+  min-width: 0;
+  margin-right: 232px;
+  padding: 28px;
+  box-sizing: border-box;
+  overflow-x: hidden;
+}
+
+/* سربرگ */
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.topbar h1 {
+  color: #f5f6f8;
+  font-size: 23px;
+  margin: 0 0 6px;
+}
+
+.topbar .subtitle {
+  color: #aeb5c2;
+  font-size: 13px;
+  margin: 0;
+}
+
+/* کارت‌های ثبت خرابی */
+.fault-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr);
+  gap: 20px;
+  width: 100%;
+  margin-top: 20px;
+}
+
+.panel-card {
+  min-width: 0;
+}
+
+/* جلوگیری از بیرون‌زدگی فرم */
+.form-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.form-group {
+  min-width: 0;
+}
+
+/* نمایش مناسب در تبلت و موبایل */
+@media (max-width: 850px) {
+  .sidebar {
+    position: relative;
+    width: 100%;
+    height: auto;
+    padding: 12px;
+  }
+
+  .sidebar .brand {
+    justify-content: flex-start;
+    padding: 8px 12px;
+    margin-bottom: 10px;
+  }
+
+  .sidebar .nav-menu {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .sidebar .nav-link {
+    width: auto;
+  }
+
+  .main-content {
+    width: 100%;
+    margin-right: 0;
+    padding: 18px;
+  }
+
+  .fault-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .form-row {
+    grid-template-columns: 1fr;
+  }
+
+  .main-content {
+    padding: 12px;
+  }
+
+  .topbar {
+    align-items: flex-start;
+  }
+}
+  </style>
+  <link rel="stylesheet" href="../css/role-redesign.css">
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./sidebar.css"><script src="./sidebar.js" defer data-role="operator"></script></head>
+<body class="panel" hidden>
+  <div class="layout">
+    
+<main class="main-content">
+      <header class="topbar">
+        <div>
+          <h1>ثبت خرابی جدید</h1>
+          <p class="subtitle">گزارش سریع نقص نازل، پمپ یا تجهیزات جایگاه</p>
+        </div>
+        <div class="topbar-actions">
+          <a href="faults.html" class="btn-ghost">مشاهده لیست خرابی‌ها</a>
+        </div>
+      </header>
+
+      <div id="statusBanner" class="status-banner"></div>
+
+      <section class="fault-grid">
+        <div class="panel-card">
+          <h3>اطلاعات خرابی</h3>
+          <form id="newFaultForm">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="stationName">جایگاه / سکو</label>
+                <select id="stationName" required>
+                  <option value="">انتخاب کنید...</option>
+                  <option value="جایگاه مرکزی - سکو ۱">جایگاه مرکزی - سکو ۱</option>
+                  <option value="جایگاه مرکزی - سکو ۲">جایگاه مرکزی - سکو ۲</option>
+                  <option value="جایگاه شمالی - سکو ۱">جایگاه شمالی - سکو ۱</option>
+                  <option value="جایگاه غربی - سکو ۳">جایگاه غربی - سکو ۳</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="equipmentCode">شماره نازل یا تجهیز</label>
+                <input id="equipmentCode" type="text" placeholder="مثلاً: نازل ۴ یا پمپ بنزین ۲" required />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="faultType">نوع خرابی</label>
+                <select id="faultType" required>
+                  <option value="نشتی یا قطعی جریان">نشتی یا قطعی جریان</option>
+                  <option value="خطای نمایشگر / کارت‌خوان">خطای نمایشگر / کارت‌خوان</option>
+                  <option value="افت فشار پمپ">افت فشار پمپ</option>
+                  <option value="خرابی شیلنگ یا نازل">خرابی شیلنگ یا نازل</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="priority">اولویت پیشنهادی (اولویت نهایی را سامانه محاسبه می‌کند)</label>
+                <select id="priority" required>
+                  <option value="فوری">فوری</option>
+                  <option value="متوسط" selected>متوسط</option>
+                  <option value="عادی">عادی</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label><input id="isSafetyRisk" type="checkbox" style="width:auto; margin-left:8px"> این خرابی خطر ایمنی دارد (نشتی گاز/سوخت، بوی گاز، حریق و موارد مشابه)</label>
+            </div>
+            <div class="form-group">
+              <label for="reporterName">نام گزارش‌دهنده</label>
+              <input id="reporterName" type="text" placeholder="نام اپراتور یا مسئول شیفت" required />
+            </div>
+
+            <div class="form-group">
+              <label for="description">شرح دقیق مشکل</label>
+              <textarea id="description" placeholder="علائم خرابی، زمان بروز و وضعیت فعلی نازل را بنویسید..." required></textarea>
+            </div>
+
+            <div class="form-actions">
+              <button type="reset" class="btn-ghost">پاک کردن فرم</button>
+              <button type="submit" class="btn-gold">ثبت گزارش خرابی</button>
+            </div>
+          </form>
+        </div>
+
+        <aside class="panel-card">
+          <h3>راهنمای ثبت سریع</h3>
+          <ul class="tip-list">
+            <li>شماره دقیق نازل یا تجهیز را وارد کنید تا تیم تعمیرات سریع‌تر قطعه مربوطه را پیدا کند.</li>
+            <li>خرابی‌های دارای نشتی سوخت یا اختلال ایمنی را با اولویت «فوری» ثبت کنید.</li>
+            <li>گزارش پس از ثبت در پایگاه داده مرکزی ذخیره می‌شود و مدیر جایگاه آن را بررسی می‌کند.</li>
+          </ul>
+        </aside>
+      </section>
+    </main>
+  </div>
+
+  <script src="../panel/panel.js"></script>
+
+<script src="../js/auth.js" data-guard="station_operator" data-login="../login.html" data-panel="dashboard.html"></script>
+<script src="./operator-api.js"></script>
+</body>
+</html>

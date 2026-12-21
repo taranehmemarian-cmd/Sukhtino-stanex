@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>سوخت‌یار | سامانه مدیریت خدمات جایگاه‌های سوخت</title>
+  <meta name="theme-color" content="#14171a">
+  <meta name="description" content="سامانه هوشمند مدیریت خدمات، خرابی و تعمیرات جایگاه‌های سوخت">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+
+  <section id="loginScreen" class="login-screen">
+    <div class="login-shell">
+      <aside class="login-aside">
+        <div class="login-brand">
+          <div class="login-logo">S</div>
+          <div>
+            <h1>سوخت‌یار</h1>
+            <p>سامانه مدیریت خدمات جایگاه‌های سوخت</p>
+          </div>
+        </div>
+
+        <div class="login-aside-body">
+          <span class="login-kicker">زیرساخت عملیاتی و تعمیراتی</span>
+          <h3>کنترل یکپارچه خرابی‌ها، اعزام نیرو و سرویس دوره‌ای جایگاه‌ها</h3>
+          <p>
+            مدیریت شفاف گزارش‌های ثبت‌شده توسط اپراتورها، تأیید و پیگیری مدیر جایگاه، تخصیص مأموریت توسط مدیر خدمات و ثبت اقدامات تعمیراتی تعمیرکاران در یک بستر منسجم.
+          </p>
+        </div>
+
+        <div class="login-highlights">
+          <div class="login-highlight-item">
+            <strong>اولویت‌بندی و ایمنی</strong>
+            <span>تفکیک سریع خرابی‌های فوری و موارد دارای ریسک ایمنی</span>
+          </div>
+          <div class="login-highlight-item">
+            <strong>ردیابی کامل گردش کار</strong>
+            <span>ثبت تاریخچه تأیید، تخصیص، رد مأموریت و تأیید نهایی</span>
+          </div>
+        </div>
+      </aside>
+
+      <div class="login-card">
+        <div class="login-card-header">
+          <span class="login-badge">ورود به پنل مدیریت</span>
+          <h2>ورود به حساب کاربری</h2>
+          <p class="login-description">برای ورود به سامانه سوخت‌یار، نام کاربری و رمز عبور خود را وارد کنید.</p>
+        </div>
+
+        <form id="loginForm">
+          <label for="loginUsername">نام کاربری</label>
+          <input id="loginUsername" name="username" type="text" autocomplete="username" required placeholder="نام کاربری خود را وارد کنید" />
+
+          <label for="loginPassword">رمز عبور</label>
+          <div class="password-input-wrap">
+            <input id="loginPassword" name="password" type="password" autocomplete="current-password" required placeholder="رمز عبور خود را وارد کنید" />
+            <button id="togglePassword" class="toggle-password" type="button" aria-label="نمایش رمز عبور" aria-pressed="false" title="نمایش رمز عبور">
+              <svg class="eye-off-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 3l18 18" />
+                <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8" />
+                <path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a15.7 15.7 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.2 0 2.3-.2 3.3-.6" />
+              </svg>
+            </button>
+          </div>
+
+          <p id="loginMessage" class="login-message" role="alert"></p>
+          <button id="loginButton" type="submit">ورود به سامانه</button>
+        </form>
+
+        <div class="login-footer">دسترسی امن و یکپارچه سوخت‌یار</div>
+      </div>
+    </div>
+  </section>
+
+
+  <div class="layout" id="appLayout" style="display:none">
+
+    <aside class="sidebar">
+
+      <div class="brand">
+        <div class="logo">S</div>
+        <div>
+          <h2>سوخت‌یار</h2>
+          <small>مدیریت هوشمند خدمات</small>
+        </div>
+      </div>
+
+      <div class="menu-title">منوی اصلی</div>
+
+      <div class="nav-item active" data-page="dashboard" onclick="showPage('dashboard')">
+        <span class="nav-icon">▦</span>
+        <span class="nav-label">پیشخوان</span>
+      </div>
+      <div class="nav-item" data-page="faults" onclick="showPage('faults')">
+        <span class="nav-icon">⚠</span>
+        <span class="nav-label">درخواست‌های خرابی</span>
+      </div>
+      <div class="nav-item" data-page="stations" onclick="showPage('stations')">
+        <span class="nav-icon">⛽</span>
+        <span class="nav-label">جایگاه‌های سوخت</span>
+      </div>
+      <div class="nav-item" data-page="technicians" onclick="showPage('technicians')">
+        <span class="nav-icon">🛠</span>
+        <span class="nav-label">تعمیرکاران</span>
+      </div>
+      <div class="nav-item" data-page="users" onclick="showPage('users')" id="usersNavItem">
+        <span class="nav-icon">👥</span>
+        <span class="nav-label">مدیریت کاربران</span>
+      </div>
+      <div class="nav-item" data-page="companies" onclick="showPage('companies')" id="companiesNavItem">
+        <span class="nav-icon">🏢</span>
+        <span class="nav-label">مدیریت شرکت‌ها</span>
+      </div>
+      <div class="nav-item" data-page="subscriptions" onclick="showPage('subscriptions')" id="subscriptionsNavItem">
+        <span class="nav-icon">💳</span>
+        <span class="nav-label">اشتراک و صورتحساب</span>
+      </div>
+      <div class="nav-item" data-page="reports" onclick="showPage('reports')">
+        <span class="nav-icon">▤</span>
+        <span class="nav-label">گزارش عملکرد</span>
+      </div>
+      <div class="nav-item" data-page="maintenance" onclick="showPage('maintenance')">
+        <span class="nav-icon">🔧</span>
+        <span class="nav-label">سرویس‌های دوره‌ای</span>
+      </div>
+      <div class="nav-item" data-page="notifications" onclick="showPage('notifications')">
+        <span class="nav-icon">🔔</span>
+        <span class="nav-label">اعلان‌ها</span>
+        <span id="notification-badge" class="notification-badge" style="display: none;">0</span>
+      </div>
+
+      <div class="sidebar-bottom">
+        <div class="sidebar-status-dot"><span></span> وضعیت سامانه: فعال</div>
+        <strong>سوخت‌یار</strong>
+        <p>نسخه عملیاتی 1.1</p>
+        <span>سامانه مدیریت خدمات جایگاه‌ها</span>
+      </div>
+
+    </aside>
+
+    <main class="main">
+
+      <!-- مدیریت حساب‌های کاربری؛ فقط مدیر شرکت خدماتی -->
+      <section id="usersPage" class="page-hidden">
+        <header class="topbar">
+          <div>
+            <h1>مدیریت کاربران</h1>
+            <p>ایجاد حساب و تعیین نقش و جایگاه‌های مجاز</p>
+          </div>
+        </header>
+
+        <div class="section users-card">
+          <div class="section-header">
+            <div>
+              <h3>ایجاد حساب کاربری</h3>
+              <p>تعریف حساب جدید برای مدیر جایگاه، اپراتور جایگاه یا تعمیرکار</p>
+            </div>
+          </div>
+          <form id="userCreateForm" class="station-form-grid">
+            <div class="form-group"><label for="newUserFullName">نام و نام خانوادگی</label><input id="newUserFullName" required minlength="2"></div>
+            <div class="form-group"><label for="newUsername">نام کاربری</label><input id="newUsername" required minlength="3" autocomplete="off"></div>
+            <div class="form-group"><label for="newUserPassword">رمز عبور</label><input id="newUserPassword" type="password" required minlength="8" autocomplete="new-password"></div>
+            <div class="form-group">
+              <label for="newUserRole">نقش</label>
+              <select id="newUserRole" required>
+                <option value="station_manager">مدیر جایگاه</option>
+                <option value="station_operator">اپراتور جایگاه</option>
+                <option value="technician">تعمیرکار</option>
+              </select>
+            </div>
+            <div class="form-group" id="newUserStationsGroup"><label for="newUserStations">شناسه جایگاه‌ها (برای مدیر چند شناسه، با ویرگول جدا شود؛ اپراتور فقط یک شناسه)</label><input id="newUserStations" placeholder="SEM-001, GAR-002"></div>
+            <div class="form-group" id="newUserTechnicianGroup" style="display:none"><label for="newUserTechnicianId">شناسه تعمیرکار</label><input id="newUserTechnicianId" type="number" min="1"></div>
+            <div class="form-group" style="align-self:end"><button class="btn btn-primary" type="submit" id="createUserButton">ایجاد حساب</button></div>
+          </form>
+          <div id="userCreateMessage" class="message"></div>
+        </div>
+
+        <div class="section users-card">
+          <div class="section-header">
+            <div>
+              <h3>فهرست کاربران</h3>
+              <p>مدیریت وضعیت فعال یا غیرفعال بودن حساب‌ها و دسترسی‌ها</p>
+            </div>
+          </div>
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>نام</th>
+                  <th>نام کاربری</th>
+                  <th>نقش</th>
+                  <th>جایگاه‌ها / تخصص</th>
+                  <th>وضعیت</th>
+                  <th>عملیات</th>
+                </tr>
+              </thead>
+              <tbody id="usersTableBody">
+                <tr><td colspan="6">در حال دریافت...</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div id="usersListMessage" class="message"></div>
+        </div>
+      </section>
+
+      <!-- مدیریت شرکت‌های خدماتی و قراردادهای جایگاه؛ فقط مدیر کل -->
+      <section id="companiesPage" class="page-hidden">
+        <header class="topbar">
+          <div>
+            <h1>مدیریت شرکت‌های خدماتی</h1>
+            <p>ثبت شرکت‌ها، ایجاد مدیر شرکت و مدیریت قرارداد خدماتی جایگاه‌ها</p>
+          </div>
+        </header>
+
+        <div class="section users-card">
+          <div class="section-header">
+            <div><h3>ثبت شرکت خدماتی جدید</h3><p>اطلاعات پایه شرکت را وارد کنید.</p></div>
+          </div>
+          <form id="serviceCompanyForm" class="station-form-grid">
+            <div class="form-group"><label for="companyName">نام شرکت</label><input id="companyName" required minlength="2"></div>
+            <div class="form-group"><label for="companyNationalId">شناسه ملی</label><input id="companyNationalId"></div>
+            <div class="form-group"><label for="companyPhone">تلفن</label><input id="companyPhone"></div>
+            <div class="form-group"><label for="companyEmail">ایمیل</label><input id="companyEmail" type="email"></div>
+            <div class="form-group"><label for="companyAddress">نشانی</label><input id="companyAddress"></div>
+            <div class="form-group" style="align-self:end"><button class="btn btn-primary" type="submit">ثبت شرکت</button></div>
+          </form>
+          <div id="companyFormMessage" class="message"></div>
+        </div>
+
+        <div class="section users-card">
+          <div class="section-header"><div><h3>شرکت‌های ثبت‌شده</h3><p>مدیریت وضعیت و مشاهده تعداد جایگاه‌ها و تعمیرکاران</p></div></div>
+          <div class="table-wrapper">
+            <table><thead><tr><th>شناسه</th><th>نام شرکت</th><th>تلفن</th><th>جایگاه فعال</th><th>تعمیرکار</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+              <tbody id="companiesTableBody"><tr><td colspan="7">در حال دریافت...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="section users-card">
+          <div class="section-header"><div><h3>ایجاد حساب مدیر شرکت</h3><p>برای هر شرکت، حساب مستقل مدیر خدمات تعریف کنید.</p></div></div>
+          <form id="companyManagerForm" class="station-form-grid">
+            <div class="form-group"><label for="managerCompanyId">شرکت</label><select id="managerCompanyId" required><option value="">ابتدا شرکت را انتخاب کنید</option></select></div>
+            <div class="form-group"><label for="companyManagerName">نام مدیر</label><input id="companyManagerName" required minlength="2"></div>
+            <div class="form-group"><label for="companyManagerUsername">نام کاربری</label><input id="companyManagerUsername" required minlength="3"></div>
+            <div class="form-group"><label for="companyManagerPassword">رمز عبور اولیه</label><input id="companyManagerPassword" type="password" required minlength="8"></div>
+            <div class="form-group" style="align-self:end"><button class="btn btn-primary" type="submit">ایجاد مدیر شرکت</button></div>
+          </form>
+          <div id="companyManagerMessage" class="message"></div>
+        </div>
+
+        <div class="section users-card">
+          <div class="section-header"><div><h3>ثبت یا تغییر قرارداد جایگاه</h3><p>با ثبت قرارداد جدید، قرارداد فعال قبلی پایان می‌یابد و تاریخچه حفظ می‌شود.</p></div></div>
+          <form id="stationContractForm" class="station-form-grid">
+            <div class="form-group"><label for="contractStationId">جایگاه</label><select id="contractStationId" required><option value="">انتخاب جایگاه</option></select></div>
+            <div class="form-group"><label for="contractCompanyId">شرکت خدماتی جدید</label><select id="contractCompanyId" required><option value="">انتخاب شرکت</option></select></div>
+            <div class="form-group"><label for="contractStartDate">تاریخ شروع</label><input id="contractStartDate" type="date"></div>
+            <div class="form-group"><label for="contractNotes">توضیحات</label><input id="contractNotes"></div>
+            <div class="form-group" style="align-self:end"><button class="btn btn-primary" type="submit">ثبت قرارداد فعال</button></div>
+          </form>
+          <div id="contractFormMessage" class="message"></div>
+        </div>
+
+        <div class="section users-card">
+          <div class="section-header"><div><h3>تاریخچه قراردادها</h3><p>تمام قراردادهای فعال و پایان‌یافته جایگاه‌ها</p></div></div>
+          <div class="table-wrapper"><table><thead><tr><th>جایگاه</th><th>شرکت خدماتی</th><th>شروع</th><th>پایان</th><th>وضعیت</th><th>توضیحات</th></tr></thead>
+            <tbody id="contractsTableBody"><tr><td colspan="6">در حال دریافت...</td></tr></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- صفحه پیشخوان و درخواست‌های خرابی -->
+      <div id="dashboardPage">
+
+        <header class="topbar">
+          <div>
+            <h1>پیشخوان مدیریت خدمات</h1>
+            <p>نمای کلی وضعیت خرابی‌ها و عملیات تعمیرات</p>
+          </div>
+
+          <div class="profile">
+            <div class="avatar">م</div>
+            <div class="profile-meta">
+              <strong id="currentUserName">کاربر سامانه</strong>
+              <span id="currentUserRole">حساب کاربری</span>
+              <div class="profile-actions">
+                <button type="button" class="logout-button" onclick="changeOwnPassword()">تغییر رمز عبور</button>
+                <button type="button" class="logout-button danger" onclick="logout()">خروج از حساب</button>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <div class="stats">
+
+          <div class="stat-card">
+            <div class="stat-top">
+              <p>کل درخواست‌ها</p>
+              <div class="stat-icon">▤</div>
+            </div>
+            <h2 id="total">۰</h2>
+            <p>تمام درخواست‌های ثبت‌شده</p>
+          </div>
+
+          <div class="stat-card stat-card-urgent">
+            <div class="stat-top">
+              <p>خرابی‌های فوری</p>
+              <div class="stat-icon">⚠</div>
+            </div>
+            <h2 id="urgent">۰</h2>
+            <p>نیازمند بررسی سریع</p>
+          </div>
+
+          <div class="stat-card stat-card-progress">
+            <div class="stat-top">
+              <p>در حال تعمیر</p>
+              <div class="stat-icon">🔧</div>
+            </div>
+            <h2 id="working">۰</h2>
+            <p>درخواست‌های در دست اقدام</p>
+          </div>
+
+          <div class="stat-card stat-card-success">
+            <div class="stat-top">
+              <p>تعمیرات تکمیل‌شده</p>
+              <div class="stat-icon">✓</div>
+            </div>
+            <h2 id="completed">۰</h2>
+            <p>درخواست‌های پایان‌یافته</p>
+          </div>
+
+        </div>
+
+        <section class="section" id="sectionFaults">
+
+          <div class="section-header">
+            <div>
+              <h3>درخواست‌های خرابی</h3>
+              <p>مدیریت، بررسی و پیگیری درخواست‌های جایگاه‌ها در طول گردش کار</p>
+            </div>
+
+            <button class="btn" id="registerFaultButton" onclick="openModal()">
+              + ثبت خرابی جدید
+            </button>
+          </div>
+
+          <div class="fault-filter-panel">
+
+            <div class="fault-filter-header">
+              <div>
+                <h3>جست‌وجو و فیلتر درخواست‌ها</h3>
+                <p>درخواست‌های موردنظر را بر اساس مشخصات، اولویت، وضعیت، تعمیرکار یا تاریخ پیدا کنید.</p>
+              </div>
+
+              <button class="action" type="button" onclick="clearFaultFilters()">
+                پاک‌کردن فیلترها
+              </button>
+            </div>
+
+            <div class="fault-filter-grid">
+
+              <div class="fault-filter-item search-filter">
+                <label for="search">جست‌وجو</label>
+                <input id="search" type="search" placeholder="شماره درخواست، جایگاه، تجهیز یا تعمیرکار...">
+              </div>
+
+              <div class="fault-filter-item">
+                <label for="filter">اولویت درخواست</label>
+                <select id="filter">
+                  <option value="all">همه اولویت‌ها</option>
+                  <option value="فوری">فوری</option>
+                  <option value="متوسط">متوسط</option>
+                  <option value="عادی">عادی</option>
+                </select>
+              </div>
+
+              <div class="fault-filter-item">
+                <label for="statusFilter">وضعیت درخواست</label>
+                <select id="statusFilter">
+                  <option value="all">همه وضعیت‌ها</option>
+                  <option value="NEW">در انتظار</option>
+                  <option value="IN_PROGRESS">در حال تعمیر</option>
+                  <option value="COMPLETED">تکمیل‌شده</option>
+                </select>
+              </div>
+
+              <div class="fault-filter-item">
+                <label for="technicianFilterFault">تعمیرکار مسئول</label>
+                <select id="technicianFilterFault">
+                  <option value="all">همه تعمیرکاران</option>
+                  <option value="unassigned">بدون تعمیرکار</option>
+                </select>
+              </div>
+
+              <div class="fault-filter-item">
+                <label for="dateFrom">از تاریخ ثبت</label>
+                <input id="dateFrom" type="date">
+              </div>
+
+              <div class="fault-filter-item">
+                <label for="dateTo">تا تاریخ ثبت</label>
+                <input id="dateTo" type="date">
+              </div>
+
+            </div>
+          </div>
+
+          <div class="table-wrap" style="margin-top:18px">
+            <table>
+              <thead>
+                <tr>
+                  <th>شناسه</th>
+                  <th>نام جایگاه</th>
+                  <th>تجهیز</th>
+                  <th>اولویت</th>
+                  <th>وضعیت</th>
+                  <th>تعمیرکار</th>
+                  <th>عملیات</th>
+                </tr>
+              </thead>
+              <tbody id="requestList"></tbody>
+            </table>
+          </div>
+
+        </section>
+
+        <div class="bottom-grid">
+          <section class="section">
+            <div class="section-header">
+              <div>
+                <h3>وضعیت تعمیرکاران</h3>
+                <p>وضعیت آمادگی و مأموریت‌های فعال نیروهای فنی</p>
+              </div>
+              <div class="section-header-actions">
+                <button class="action" type="button" onclick="loadDashboardTechnicians()">↻ به‌روزرسانی</button>
+              </div>
+            </div>
+
+            <div id="dashboardTechnicians">
+              <div class="empty-state">در حال دریافت وضعیت تعمیرکاران...</div>
+            </div>
+
+            <div id="dashboardTechniciansMessage" class="message"></div>
+          </section>
+
+          <section class="section">
+            <div class="section-header">
+              <div>
+                <h3>اولویت رسیدگی و ایمنی</h3>
+                <p>راهنمای تشخیص سطح فوریت درخواست‌ها</p>
+              </div>
+            </div>
+
+            <div class="priority-guide-list">
+              <div class="priority-guide-item urgent">
+                <div class="priority-guide-head">
+                  <strong>فوری</strong>
+                  <span class="priority high">اولویت بالا</span>
+                </div>
+                <p>خرابی با اختلال جدی در بهره‌برداری یا ریسک ایمنی جایگاه</p>
+              </div>
+
+              <div class="priority-guide-item medium">
+                <div class="priority-guide-head">
+                  <strong>متوسط</strong>
+                  <span class="priority medium">اولویت متوسط</span>
+                </div>
+                <p>نیازمند رسیدگی در اولویت بعدی بدون توقف کامل جایگاه</p>
+              </div>
+
+              <div class="priority-guide-item low">
+                <div class="priority-guide-head">
+                  <strong>عادی</strong>
+                  <span class="priority low">اولویت عادی</span>
+                </div>
+                <p>قابل برنامه‌ریزی برای بررسی و تعمیر در بازه استاندارد</p>
+              </div>
+            </div>
+          </section>
+        </div>
+
+      </div>
+
+      <!-- صفحه مدیریت جایگاه‌ها -->
+      <section id="stationsPage" class="page-hidden">
+        <header class="topbar">
+          <div>
+            <h1>مدیریت جایگاه‌های سوخت</h1>
+            <p>ثبت، مشاهده، ویرایش و مدیریت اطلاعات جایگاه‌ها</p>
+          </div>
+          <button class="btn" id="addStationButton" type="button" onclick="openStationModal()">+ ثبت جایگاه جدید</button>
+        </header>
+
+        <div class="station-summary">
+          <div class="stat-card">
+            <div class="stat-top">
+              <p>تعداد کل جایگاه‌ها</p>
+              <div class="stat-icon">⛽</div>
+            </div>
+            <h2 id="stationTotal">۰</h2>
+            <p>جایگاه‌های ثبت‌شده در سامانه</p>
+          </div>
+          <div class="stat-card">
+            <div class="stat-top">
+              <p>نتایج نمایش‌داده‌شده</p>
+              <div class="stat-icon">▤</div>
+            </div>
+            <h2 id="stationVisible">۰</h2>
+            <p>مطابق جست‌وجوی فعلی</p>
+          </div>
+        </div>
+
+        <section class="section">
+          <div class="section-header">
+            <div>
+              <h3>فهرست جایگاه‌ها</h3>
+              <p>اطلاعات مستقیماً از پایگاه داده دریافت می‌شود.</p>
+            </div>
+            <button class="action" type="button" onclick="loadStationsForManagement()">↻ به‌روزرسانی</button>
+          </div>
+          <div class="station-toolbar">
+            <input id="stationSearch" type="search" placeholder="جست‌وجو بر اساس شناسه، نام، شهر یا شهرستان...">
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>شناسه</th>
+                  <th>نام جایگاه</th>
+                  <th>شهر / منطقه</th>
+                  <th>شهرستان</th>
+                  <th>نوع سوخت</th>
+                  <th>شرکت خدماتی</th>
+                  <th>وضعیت بررسی</th>
+                  <th>عملیات</th>
+                </tr>
+              </thead>
+              <tbody id="stationList">
+                <tr>
+                  <td colspan="8" class="empty-state">در حال دریافت اطلاعات...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div id="stationPageMessage" class="message"></div>
+        </section>
+      </section>
+
+
+      <!-- صفحه مدیریت تعمیرکاران -->
+      <section id="techniciansPage" class="page-hidden">
+        <header class="topbar">
+          <div>
+            <h1>مدیریت تعمیرکاران</h1>
+            <p>ثبت، مشاهده، ویرایش و مدیریت وضعیت نیروهای تعمیراتی</p>
+          </div>
+          <button class="btn" type="button" onclick="openTechnicianModal()">+ ثبت تعمیرکار جدید</button>
+        </header>
+        <div class="technician-summary">
+          <div class="stat-card">
+            <div class="stat-top">
+              <p>کل تعمیرکاران</p>
+              <div class="stat-icon">🛠</div>
+            </div>
+            <h2 id="technicianTotal">۰</h2>
+            <p>تمام نیروهای ثبت‌شده</p>
+          </div>
+          <div class="stat-card stat-card-success">
+            <div class="stat-top">
+              <p>تعمیرکاران فعال</p>
+              <div class="stat-icon">✓</div>
+            </div>
+            <h2 id="technicianActive">۰</h2>
+            <p>قابل انتخاب برای عملیات</p>
+          </div>
+          <div class="stat-card stat-card-urgent">
+            <div class="stat-top">
+              <p>تعمیرکاران غیرفعال</p>
+              <div class="stat-icon">—</div>
+            </div>
+            <h2 id="technicianInactive">۰</h2>
+            <p>سوابق آن‌ها حفظ شده است</p>
+          </div>
+        </div>
+        <section class="section">
+          <div class="section-header">
+            <div>
+              <h3>فهرست تعمیرکاران</h3>
+              <p>اطلاعات از پایگاه داده دریافت می‌شود.</p>
+            </div>
+            <button class="action" type="button" onclick="loadTechnicians()">↻ به‌روزرسانی</button>
+          </div>
+          <div class="technician-toolbar">
+            <input id="technicianSearch" type="search" placeholder="جست‌وجو بر اساس نام، تلفن یا تخصص...">
+            <select id="technicianFilter">
+              <option value="all">همه تعمیرکاران</option>
+              <option value="active">فقط فعال</option>
+              <option value="inactive">فقط غیرفعال</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>شناسه</th>
+                  <th>نام و نام خانوادگی</th>
+                  <th>شماره تماس</th>
+                  <th>تخصص</th>
+                  <th>وضعیت</th>
+                  <th>عملیات</th>
+                </tr>
+              </thead>
+              <tbody id="technicianList">
+                <tr>
+                  <td colspan="6" class="empty-state">در حال دریافت اطلاعات...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div id="technicianPageMessage" class="message"></div>
+        </section>
+      </section>
+
+
+      <!-- صفحه مدیریت سرویس‌های دوره‌ای -->
+      <section id="maintenancePage" class="page-hidden">
+
+        <header class="topbar">
+          <div>
+            <h1>مدیریت سرویس‌های دوره‌ای</h1>
+            <p>برنامه‌ریزی، پیگیری و ثبت سوابق سرویس تجهیزات جایگاه‌ها</p>
+          </div>
+          <button class="btn" type="button" onclick="openMaintenancePlanModal()">
+            + ثبت برنامه سرویس جدید
+          </button>
+        </header>
+
+        <div class="report-stats">
+          <div class="report-card">
+            <p>کل برنامه‌های سرویس</p>
+            <h2 id="maintenanceTotal">۰</h2>
+          </div>
+          <div class="report-card stat-card-urgent">
+            <p>عقب‌افتاده</p>
+            <h2 id="maintenanceOverdue">۰</h2>
+          </div>
+          <div class="report-card">
+            <p>سررسید امروز</p>
+            <h2 id="maintenanceDueToday">۰</h2>
+          </div>
+          <div class="report-card stat-card-progress">
+            <p>نزدیک به موعد</p>
+            <h2 id="maintenanceUpcoming">۰</h2>
+          </div>
+        </div>
+
+        <section class="section">
+          <div class="section-header">
+            <div>
+              <h3>فهرست برنامه‌های سرویس</h3>
+              <p>وضعیت برنامه‌ها بر اساس تاریخ سرویس بعدی محاسبه می‌شود.</p>
+            </div>
+            <button class="action" type="button" onclick="loadMaintenancePlans()">↻ به‌روزرسانی</button>
+          </div>
+
+          <div class="station-toolbar">
+            <input id="maintenanceSearch" type="search" placeholder="جست‌وجو بر اساس نام جایگاه یا نوع تجهیز...">
+
+            <select id="maintenanceStatusFilter">
+              <option value="all">همه وضعیت‌ها</option>
+              <option value="عقب‌افتاده">عقب‌افتاده</option>
+              <option value="سررسید امروز">سررسید امروز</option>
+              <option value="نزدیک به موعد">نزدیک به موعد</option>
+              <option value="برنامه‌ریزی‌شده">برنامه‌ریزی‌شده</option>
+              <option value="غیرفعال">غیرفعال</option>
+            </select>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>شناسه</th>
+                  <th>نام جایگاه</th>
+                  <th>نوع تجهیز</th>
+                  <th>فاصله سرویس (روز)</th>
+                  <th>آخرین سرویس</th>
+                  <th>موعد بعدی</th>
+                  <th>وضعیت</th>
+                  <th>عملیات</th>
+                </tr>
+              </thead>
+              <tbody id="maintenancePlanList">
+                <tr>
+                  <td colspan="8" class="empty-state">در حال دریافت اطلاعات...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div id="maintenancePageMessage" class="message"></div>
+        </section>
+
+      </section>
+
+
+      <!-- صفحه مرکز اعلان‌ها -->
+      <section id="notificationsPage" class="page-hidden">
+
+        <header class="topbar">
+          <div>
+            <h1>مرکز اعلان‌ها</h1>
+            <p>پیگیری هشدارها و رویدادهای مهم سامانه</p>
+          </div>
+
+          <button class="btn" type="button" onclick="loadNotifications()">
+            ↻ به‌روزرسانی
+          </button>
+        </header>
+
+        <div class="report-stats" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+          <div class="report-card">
+            <p>کل اعلان‌ها</p>
+            <h2 id="notificationTotal">۰</h2>
+          </div>
+
+          <div class="report-card stat-card-urgent">
+            <p>خوانده‌نشده</p>
+            <h2 id="notificationUnread">۰</h2>
+          </div>
+
+          <div class="report-card stat-card-success">
+            <p>خوانده‌شده</p>
+            <h2 id="notificationRead">۰</h2>
+          </div>
+        </div>
+
+        <section class="section">
+
+          <div class="section-header">
+            <div>
+              <h3>فهرست اعلان‌ها</h3>
+              <p>هشدارهای ثبت‌شده در سامانه سوخت‌یار</p>
+            </div>
+
+            <button class="action" type="button" onclick="markAllNotificationsAsRead()">
+              خواندن همه اعلان‌ها
+            </button>
+          </div>
+
+          <div id="notificationList">
+            <div class="empty-state">
+              در حال دریافت اعلان‌ها...
+            </div>
+          </div>
+
+          <div id="notificationPageMessage" class="message"></div>
+
+        </section>
+
+      </section>
+
+      <!-- صفحه گزارش عملکرد -->
+
+      <section id="subscriptionsPage" class="page-hidden">
+        <header class="topbar">
+          <div>
+            <h1>اشتراک و صورتحساب</h1>
+            <p>مدیریت اشتراک مستقل شرکت‌های خدماتی و جایگاه‌ها؛ پرداخت فعلاً به‌صورت دستی ثبت می‌شود.</p>
+          </div>
+        </header>
+
+        <div id="subscriptionAdminOverview" class="stats" style="display:none">
+          <div class="stat-card"><span>شرکت‌ها</span><strong id="subOverviewCompanies">۰</strong></div>
+          <div class="stat-card"><span>جایگاه‌ها</span><strong id="subOverviewStations">۰</strong></div>
+          <div class="stat-card"><span>اشتراک فعال</span><strong id="subOverviewActive">۰</strong></div>
+          <div class="stat-card"><span>در انتظار پرداخت</span><strong id="subOverviewPending">۰</strong></div>
+          <div class="stat-card"><span>صورتحساب پرداخت‌نشده</span><strong id="subOverviewUnpaid">۰</strong></div>
+        </div>
+
+        <div class="section users-card" id="subscriptionPlanAdminCard" style="display:none">
+          <div class="section-header">
+            <div><h3>تعریف پلن اشتراک</h3><p>قیمت‌ها توسط مدیر سامانه تعیین می‌شوند؛ هیچ مبلغ پیش‌فرضی در سیستم تحمیل نشده است.</p></div>
+          </div>
+          <form id="subscriptionPlanForm" class="station-form-grid">
+            <div class="form-group"><label for="subPlanName">نام پلن</label><input id="subPlanName" required minlength="2" placeholder="مثلاً اشتراک پایه"></div>
+            <div class="form-group"><label for="subPlanAccountType">نوع حساب</label><select id="subPlanAccountType"><option value="service_company">شرکت خدماتی</option><option value="station">جایگاه سوخت</option></select></div>
+            <div class="form-group"><label for="subPlanCycle">دوره پرداخت</label><select id="subPlanCycle"><option value="monthly">ماهانه</option><option value="yearly">سالانه</option></select></div>
+            <div class="form-group"><label for="subPlanDuration">مدت (روز)</label><input id="subPlanDuration" type="number" min="1" max="3660" required value="30"></div>
+            <div class="form-group"><label for="subPlanPrice">مبلغ (ریال)</label><input id="subPlanPrice" type="number" min="0" required value="0"></div>
+            <div class="form-group"><label for="subPlanCurrency">واحد پول</label><input id="subPlanCurrency" value="IRR" maxlength="8" required></div>
+            <div class="form-group"><label for="subPlanDescription">توضیحات</label><input id="subPlanDescription"></div>
+            <div class="form-group" style="align-self:end"><button class="btn btn-primary" type="submit">ثبت پلن</button></div>
+          </form>
+          <div id="subscriptionPlanMessage" class="message"></div>
+          <div class="table-wrapper" style="margin-top:18px">
+            <table><thead><tr><th>نام پلن</th><th>نوع حساب</th><th>دوره</th><th>مدت</th><th>مبلغ</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody id="subscriptionPlanTableBody"><tr><td colspan="7">در حال دریافت...</td></tr></tbody></table>
+          </div>
+        </div>
+
+        <div class="section users-card" id="subscriptionCreateAdminCard" style="display:none">
+          <div class="section-header">
+            <div><h3>ایجاد اشتراک برای حساب</h3><p>با ثبت اشتراک، صورتحساب صادر می‌شود؛ اشتراک پولی پس از ثبت پرداخت فعال خواهد شد.</p></div>
+          </div>
+          <form id="subscriptionCreateForm" class="station-form-grid">
+            <div class="form-group"><label for="subAccountType">نوع حساب</label><select id="subAccountType"><option value="service_company">شرکت خدماتی</option><option value="station">جایگاه سوخت</option></select></div>
+            <div class="form-group"><label for="subAccountId">حساب مقصد</label><select id="subAccountId" required><option value="">انتخاب حساب</option></select></div>
+            <div class="form-group"><label for="subPlanSelect">پلن</label><select id="subPlanSelect" required><option value="">ابتدا پلن را انتخاب کنید</option></select></div>
+            <div class="form-group"><label for="subStartDate">تاریخ شروع (اختیاری)</label><input id="subStartDate" type="date"></div>
+            <div class="form-group"><label for="subCreateNotes">توضیحات</label><input id="subCreateNotes"></div>
+            <div class="form-group" style="align-self:end"><button class="btn btn-primary" type="submit">ایجاد اشتراک و صدور صورتحساب</button></div>
+          </form>
+          <div id="subscriptionCreateMessage" class="message"></div>
+        </div>
+
+        <div class="section users-card">
+          <div class="section-header"><div><h3>اشتراک‌ها</h3><p>وضعیت، دوره اعتبار و عملیات تمدید یا لغو</p></div><button class="action" type="button" onclick="loadSubscriptionData()">به‌روزرسانی</button></div>
+          <div class="table-wrapper"><table><thead><tr><th>حساب</th><th>نوع</th><th>پلن</th><th>شروع</th><th>پایان</th><th>مبلغ</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody id="subscriptionTableBody"><tr><td colspan="8">در حال دریافت...</td></tr></tbody></table></div>
+        </div>
+
+        <div class="section users-card">
+          <div class="section-header"><div><h3>صورتحساب‌ها</h3><p>صورتحساب‌های صادرشده و سوابق پرداخت دستی</p></div></div>
+          <div class="table-wrapper"><table><thead><tr><th>شماره</th><th>حساب</th><th>پلن</th><th>مبلغ</th><th>تاریخ صدور</th><th>سررسید</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody id="invoiceTableBody"><tr><td colspan="8">در حال دریافت...</td></tr></tbody></table></div>
+        </div>
+      </section>
+
+      <section id="reportsPage" class="page-hidden">
+
+        <header class="topbar">
+          <div>
+            <h1>گزارش عملکرد سامانه</h1>
+            <p>تحلیل وضعیت خرابی‌ها، جایگاه‌ها و عملکرد تعمیرکاران</p>
+          </div>
+          <button class="btn" type="button" onclick="loadAllReports()">↻ به‌روزرسانی گزارش‌ها</button>
+        </header>
+
+        <div id="reportMessage" class="message">در حال دریافت اطلاعات...</div>
+
+        <h3 class="report-section-title">آمار کلی سامانه</h3>
+
+        <div class="report-stats">
+          <div class="report-card">
+            <p>کل درخواست‌های خرابی</p>
+            <h2 id="reportTotalFaults">۰</h2>
+          </div>
+          <div class="report-card stat-card-urgent">
+            <p>خرابی‌های فوری</p>
+            <h2 id="reportUrgentFaults">۰</h2>
+          </div>
+          <div class="report-card">
+            <p>تعداد جایگاه‌ها</p>
+            <h2 id="reportTotalStations">۰</h2>
+          </div>
+          <div class="report-card stat-card-success">
+            <p>تعمیرکاران فعال</p>
+            <h2 id="reportActiveTechnicians">۰</h2>
+          </div>
+        </div>
+
+        <div class="report-grid">
+          <section class="section">
+            <h3 class="report-section-title">وضعیت درخواست‌های خرابی</h3>
+            <div id="statusChart">
+              <div class="report-loading">در حال دریافت اطلاعات...</div>
+            </div>
+          </section>
+
+          <section class="section">
+            <h3 class="report-section-title">اولویت درخواست‌ها</h3>
+            <div id="priorityChart">
+              <div class="report-loading">در حال دریافت اطلاعات...</div>
+            </div>
+          </section>
+        </div>
+
+        <!-- نمودار روند ثبت خرابی‌ها -->
+        <section class="section">
+          <div class="section-header">
+            <div>
+              <h3>روند ثبت درخواست‌های خرابی</h3>
+              <p>تعداد درخواست‌های ثبت‌شده در بازه زمانی انتخاب‌شده</p>
+            </div>
+
+            <select id="faultTrendPeriod" onchange="loadFaultTrend()">
+              <option value="daily">روزانه</option>
+              <option value="weekly">هفتگی</option>
+              <option value="monthly">ماهانه</option>
+            </select>
+          </div>
+
+          <div id="trendMessage" class="report-loading">
+            در حال دریافت اطلاعات نمودار...
+          </div>
+
+          <div id="trendChart" class="report-chart"></div>
+        </section>
+
+        <!-- گزارش خرابی بر اساس نوع تجهیز -->
+        <section class="section">
+          <div class="section-header">
+            <div>
+              <h3>گزارش خرابی بر اساس نوع تجهیز</h3>
+              <p>بررسی تعداد خرابی‌ها، موارد فوری و ریسک‌های ایمنی هر تجهیز</p>
+            </div>
+          </div>
+
+          <div id="equipmentReportMessage" class="report-loading">
+            در حال دریافت اطلاعات تجهیزات...
+          </div>
+
+          <div id="equipmentChart" class="report-chart"></div>
+
+          <div class="table-container">
+            <table class="report-table">
+              <thead>
+                <tr>
+                  <th>نوع تجهیز</th>
+                  <th>کل خرابی‌ها</th>
+                  <th>موارد فوری</th>
+                  <th>تعمیرشده</th>
+                  <th>ریسک ایمنی</th>
+                </tr>
+              </thead>
+              <tbody id="equipmentReportList">
+                <tr>
+                  <td colspan="5">در حال دریافت اطلاعات...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-header">
+            <div>
+              <h3>گزارش عملکرد جایگاه‌ها</h3>
+              <p>تعداد خرابی، موارد فوری، ریسک ایمنی و تکمیل‌شده‌ها</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="report-table">
+              <thead>
+                <tr>
+                  <th>شناسه</th>
+                  <th>نام جایگاه</th>
+                  <th>شهرستان</th>
+                  <th>کل خرابی‌ها</th>
+                  <th>فوری</th>
+                  <th>ریسک ایمنی</th>
+                  <th>تکمیل‌شده</th>
+                </tr>
+              </thead>
+              <tbody id="stationReportList">
+                <tr>
+                  <td colspan="7" class="report-loading">در حال دریافت اطلاعات...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-header">
+            <div>
+              <h3>گزارش عملکرد تعمیرکاران</h3>
+              <p>تخصیص‌ها و اقدامات تعمیراتی ثبت‌شده</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="report-table">
+              <thead>
+                <tr>
+                  <th>نام تعمیرکار</th>
+                  <th>تخصص</th>
+                  <th>وضعیت</th>
+                  <th>تعداد تخصیص</th>
+                  <th>خرابی‌های تکمیل‌شده</th>
+                  <th>تخصیص فعال</th>
+                  <th>اقدامات تعمیراتی</th>
+                </tr>
+              </thead>
+              <tbody id="technicianReportList">
+                <tr>
+                  <td colspan="7" class="report-loading">در حال دریافت اطلاعات...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+      </section>
+
+    </main>
+  </div>
+
+  <!-- پنجره ثبت و ویرایش جایگاه -->
+  <div class="modal" id="stationModal">
+    <div class="modal-content" style="width:650px;max-height:90vh;overflow-y:auto">
+      <h3 id="stationModalTitle">ثبت جایگاه جدید</h3>
+      <p>اطلاعات جایگاه را وارد کنید. فیلدهای ستاره‌دار الزامی هستند.</p>
+      <form id="stationForm">
+        <div class="station-form-grid">
+          <div class="form-group"><label for="stationIdInput">شناسه جایگاه *</label><input id="stationIdInput" required minlength="1" placeholder="مثلاً SEM-010"></div>
+          <div class="form-group"><label for="stationNameInput">نام جایگاه *</label><input id="stationNameInput" required minlength="2" placeholder="نام جایگاه"></div>
+          <div class="form-group"><label for="stationCityInput">شهر / منطقه</label><input id="stationCityInput" placeholder="مثلاً سمنان"></div>
+          <div class="form-group"><label for="stationCountyInput">شهرستان</label><input id="stationCountyInput" placeholder="مثلاً سمنان"></div>
+          <div class="form-group full-width"><label for="stationAddressInput">نشانی یا کد موقعیت</label><input id="stationAddressInput" placeholder="نشانی یا کد موقعیت جایگاه"></div>
+          <div class="form-group"><label for="stationFuelInput">نوع سوخت</label><input id="stationFuelInput" placeholder="مثلاً CNG، بنزین"></div>
+          <div class="form-group"><label for="stationPhoneInput">شماره تماس</label><input id="stationPhoneInput" placeholder="شماره تماس جایگاه"></div>
+          <div class="form-group"><label for="stationVerificationInput">وضعیت بررسی</label><input id="stationVerificationInput" placeholder="مثلاً تأییدشده"></div>
+          <div class="form-group"><label for="stationSourceInput">منبع اطلاعات</label><input id="stationSourceInput" placeholder="منبع ثبت اطلاعات"></div>
+        </div>
+        <div id="stationFormMessage" class="message"></div>
+        <div class="form-actions">
+          <button class="btn" id="stationSaveButton" type="submit">ذخیره اطلاعات</button>
+          <button class="btn btn-dark" type="button" onclick="closeStationModal()">انصراف</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- پنجره جزئیات جایگاه -->
+  <div class="modal" id="stationDetailsModal">
+    <div class="modal-content" style="width:650px">
+      <h3>جزئیات جایگاه</h3>
+      <div id="stationDetailsContent"></div>
+      <div class="form-actions">
+        <button class="btn btn-dark" type="button" onclick="closeStationDetails()">بستن</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- پنجره ثبت و ویرایش تعمیرکار -->
+  <div class="modal" id="technicianModal">
+    <div class="modal-content">
+      <h3 id="technicianModalTitle">ثبت تعمیرکار جدید</h3>
+      <p>اطلاعات تعمیرکار را وارد کنید.</p>
+      <form id="technicianForm">
+        <div class="form-group"><label for="technicianNameInput">نام و نام خانوادگی *</label><input id="technicianNameInput" required minlength="2" placeholder="نام تعمیرکار"></div>
+        <div class="form-group"><label for="technicianPhoneInput">شماره تماس</label><input id="technicianPhoneInput" type="tel" placeholder="شماره تماس"></div>
+        <div class="form-group"><label for="technicianSpecialtyInput">تخصص</label><input id="technicianSpecialtyInput" placeholder="مثلاً تعمیر تجهیزات CNG"></div>
+        <div id="technicianFormMessage" class="message"></div>
+        <div class="form-actions">
+          <button class="btn" id="technicianSaveButton" type="submit">ذخیره اطلاعات</button>
+          <button class="btn btn-dark" type="button" onclick="closeTechnicianModal()">انصراف</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal" id="technicianDetailsModal">
+    <div class="modal-content">
+      <h3>جزئیات تعمیرکار</h3>
+      <div id="technicianDetailsContent">در حال دریافت اطلاعات...</div>
+      <div class="form-actions">
+        <button class="btn btn-dark" type="button" onclick="closeTechnicianDetails()">بستن</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- پنجره ثبت و ویرایش برنامه سرویس -->
+  <div class="modal" id="maintenancePlanModal">
+    <div class="modal-content" style="width:650px;max-height:90vh;overflow-y:auto">
+
+      <h3 id="maintenanceModalTitle">ثبت برنامه سرویس جدید</h3>
+      <p>اطلاعات برنامه سرویس دوره‌ای تجهیزات جایگاه را وارد کنید.</p>
+
+      <form id="maintenancePlanForm">
+
+        <div class="form-group">
+          <label for="maintenanceStationInput">نام جایگاه *</label>
+          <select id="maintenanceStationInput" required>
+            <option value="">در حال دریافت جایگاه‌ها...</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="maintenanceEquipmentInput">نوع تجهیز *</label>
+          <input id="maintenanceEquipmentInput" required minlength="2" placeholder="مثلاً نازل سوخت">
+        </div>
+
+        <div class="form-group">
+          <label for="maintenanceIntervalInput">فاصله بین سرویس‌ها (روز) *</label>
+          <input id="maintenanceIntervalInput" type="number" min="1" max="3650" required placeholder="مثلاً 30">
+        </div>
+
+        <div class="form-group">
+          <label for="maintenanceLastDateInput">تاریخ آخرین سرویس</label>
+          <input id="maintenanceLastDateInput" type="date">
+        </div>
+
+        <div class="form-group">
+          <label for="maintenanceNextDateInput">تاریخ سرویس بعدی *</label>
+          <input id="maintenanceNextDateInput" type="date" required>
+        </div>
+
+        <div class="form-group">
+          <label for="maintenanceDescriptionInput">توضیحات</label>
+          <textarea id="maintenanceDescriptionInput" rows="3" placeholder="توضیحات مربوط به برنامه سرویس"></textarea>
+        </div>
+
+        <div id="maintenancePlanFormMessage" class="message"></div>
+
+        <div class="form-actions">
+          <button class="btn" id="maintenancePlanSaveButton" type="submit">ذخیره برنامه</button>
+          <button class="btn btn-dark" type="button" onclick="closeMaintenancePlanModal()">انصراف</button>
+        </div>
+
+      </form>
+    </div>
+  </div>
+
+  <!-- مودال جزئیات برنامه سرویس -->
+  <div class="modal" id="maintenanceDetailsModal">
+    <div class="modal-content" style="width:650px;max-height:90vh;overflow-y:auto">
+
+      <h3>جزئیات برنامه سرویس</h3>
+      <p>اطلاعات کامل برنامه و وضعیت فعلی سرویس</p>
+
+      <div id="maintenanceDetailsContent">
+        <p class="empty-state">در حال دریافت اطلاعات...</p>
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="btn btn-dark" onclick="closeMaintenanceDetailsModal()">بستن</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- مودال سوابق سرویس‌های دوره‌ای -->
+  <div class="modal" id="maintenanceRecordsModal">
+    <div class="modal-content" style="width:750px;max-height:90vh;overflow-y:auto">
+
+      <h3 id="maintenanceRecordsTitle">سوابق سرویس</h3>
+      <p id="maintenanceRecordsSubtitle">سوابق سرویس‌های انجام‌شده برای این برنامه</p>
+
+      <div class="section-header" style="margin:20px 0">
+        <h4>فهرست سوابق</h4>
+        <button class="btn" type="button" onclick="openMaintenanceRecordForm()">+ ثبت سرویس جدید</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>تاریخ سرویس</th>
+              <th>تعمیرکار</th>
+              <th>نتیجه سرویس</th>
+              <th>توضیحات</th>
+            </tr>
+          </thead>
+
+          <tbody id="maintenanceRecordsList">
+            <tr>
+              <td colspan="4" class="empty-state">در حال دریافت سوابق...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div id="maintenanceRecordsMessage" class="message"></div>
+
+      <!-- فرم ثبت سرویس جدید -->
+      <div id="maintenanceRecordFormContainer" style="display:none; margin-top:20px;">
+
+        <h4>ثبت سرویس جدید</h4>
+
+        <form id="maintenanceRecordForm">
+
+          <div class="form-group">
+            <label for="maintenanceRecordDate">تاریخ انجام سرویس *</label>
+            <input type="date" id="maintenanceRecordDate" required>
+          </div>
+
+          <div class="form-group">
+            <label for="maintenanceRecordTechnician">تعمیرکار</label>
+            <select id="maintenanceRecordTechnician">
+              <option value="">بدون انتخاب تعمیرکار</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="maintenanceRecordResult">نتیجه سرویس *</label>
+            <input type="text" id="maintenanceRecordResult" required minlength="2" placeholder="مثلاً سرویس با موفقیت انجام شد">
+          </div>
+
+          <div class="form-group">
+            <label for="maintenanceRecordNotes">توضیحات</label>
+            <textarea id="maintenanceRecordNotes" rows="3" placeholder="توضیحات مربوط به سرویس انجام‌شده"></textarea>
+          </div>
+
+          <div id="maintenanceRecordFormMessage" class="message"></div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn" id="maintenanceRecordSaveButton">ثبت سرویس</button>
+            <button type="button" class="btn btn-dark" onclick="closeMaintenanceRecordForm()">انصراف</button>
+          </div>
+
+        </form>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn btn-dark" type="button" onclick="closeMaintenanceRecordsModal()">بستن</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- پنجره ثبت خرابی -->
+  <div class="modal" id="modal">
+    <div class="modal-content">
+
+      <h3>ثبت درخواست خرابی جدید</h3>
+      <p>اطلاعات خرابی جایگاه را وارد کنید.</p>
+
+      <form id="requestForm">
+
+        <div class="form-group">
+          <label for="station">نام جایگاه</label>
+          <select id="station" required>
+            <option value="">در حال دریافت جایگاه‌ها...</option>
+          </select>
+          <div id="stationMessage" class="message"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="equipment">نوع تجهیز</label>
+          <input id="equipment" required placeholder="مثلاً نازل سوخت">
+        </div>
+
+        <div class="form-group">
+          <label for="affectedArea">محل دقیق خرابی</label>
+          <input id="affectedArea" placeholder="مثلاً نازل شماره ۲ یا اتاقک کمپرسور">
+        </div>
+
+        <div class="form-group">
+          <label>اولویت‌بندی خرابی</label>
+          <p class="form-hint">اولویت به‌صورت خودکار و بر اساس شرح خرابی و ریسک ایمنی توسط سامانه تعیین می‌شود.</p>
+        </div>
+
+        <div class="form-group safety-checkbox-box">
+          <label class="safety-checkbox-label">
+            <input type="checkbox" id="isSafetyRisk">
+            <span>آیا خرابی دارای ریسک ایمنی است؟</span>
+          </label>
+        </div>
+
+        <div class="form-group">
+          <label for="description">شرح خرابی</label>
+          <input id="description" minlength="5" required placeholder="توضیح کوتاه خرابی">
+        </div>
+
+        <div class="form-actions">
+          <button class="btn" id="submitButton" type="submit">ثبت درخواست</button>
+          <button class="btn btn-dark" type="button" onclick="closeModal()">انصراف</button>
+        </div>
+
+      </form>
+    </div>
+  </div>
+
+  <!-- پنجره تاریخچه -->
+  <div class="modal" id="historyModal">
+    <div class="modal-content">
+      <h3>تاریخچه تغییر وضعیت</h3>
+      <div id="historyContent">در حال دریافت تاریخچه...</div>
+      <div class="form-actions">
+        <button class="btn btn-dark" type="button" onclick="closeHistoryModal()">بستن</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- مودال جزئیات درخواست خرابی -->
+  <div class="modal" id="faultDetailsModal">
+    <div class="modal-content fault-details-modal">
+
+      <div class="section-header" style="margin-bottom:8px;">
+        <h3 id="faultDetailsTitle">جزئیات درخواست خرابی</h3>
+
+        <button class="action" type="button" onclick="closeFaultDetailsModal()">
+          ×
+        </button>
+      </div>
+
+      <div id="faultDetailsContent">
+        در حال دریافت اطلاعات...
+      </div>
+
+      <div class="form-actions">
+        <button class="btn btn-dark" type="button" onclick="closeFaultDetailsModal()">
+          بستن
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="/static/script.js"></script>
+</body>
+
+</html>

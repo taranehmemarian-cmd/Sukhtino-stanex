@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111317">
+  <title>داشبورد اپراتور | سوخت‌یار</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./sidebar.css">
+  <script src="./sidebar.js" defer data-role="operator"></script>
+  <style>
+    :root{
+      --yellow:#ffc21a; --yellow-soft:#fff4d3; --ink:#1b2230; --muted:#8a93a1; --line:#eef0f4;
+      --card-shadow:0 4px 18px rgba(30,40,60,.05);
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:#f7f8fb;color:var(--ink);font-family:Vazirmatn,Tahoma,sans-serif;font-size:14px}
+    a{color:inherit;text-decoration:none}
+    button{font:inherit;cursor:pointer;border:0}
+    svg{display:block}
+
+    /* ===== هدر ===== */
+    .topbar{height:97px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:20px;padding:0 36px}
+    .page-title{display:flex;align-items:center;gap:12px}
+    .tile-sm{width:34px;height:34px;border-radius:10px;background:var(--yellow-soft);color:#f0b100;display:grid;place-items:center;flex:0 0 34px}
+    .tile-sm svg{width:19px;height:19px}
+    .page-title h1{margin:0;font-size:20px;font-weight:800}
+    .page-title p{margin:4px 0 0;font-size:12.5px;color:var(--muted)}
+    .user-area{display:flex;align-items:center;gap:14px}
+    .user-text{text-align:right}
+    .user-text b{display:block;font-size:14px;font-weight:700}
+    .user-text small{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--muted);margin-top:2px}
+    .user-text small svg{width:11px;height:11px}
+    .avatar{width:52px;height:52px;border-radius:50%;background:#e6e8ec;color:#6b7280;display:grid;place-items:center;overflow:hidden}
+    .avatar svg{width:30px;height:30px;margin-top:6px}
+    .sep{width:1px;height:46px;background:#e6e8ee}
+    .bell{position:relative;width:46px;height:46px;border-radius:50%;background:#f5f6f8;color:#3a4352;display:grid;place-items:center}
+    .bell svg{width:22px;height:22px}
+    .bell .badge{position:absolute;top:-3px;right:-3px;min-width:19px;height:19px;padding:0 4px;border-radius:50%;background:#ef4444;color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;border:2px solid #fff}
+
+    /* ===== محتوا ===== */
+    .content{padding:32px 32px 40px;max-width:1700px;margin:0 auto}
+    .grid-main{display:grid;grid-template-columns:1fr 1.5fr;gap:18px;margin-bottom:22px}
+
+    .card{background:#fff;border-radius:20px;box-shadow:var(--card-shadow);padding:24px 26px;min-width:0}
+    .card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+    .card-title{display:flex;align-items:center;gap:12px}
+    .card-title h2{margin:0;font-size:16.5px;font-weight:800}
+
+    /* کارت‌های آمار */
+    .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-bottom:26px}
+    .stat{background:#fff;border-radius:20px;box-shadow:var(--card-shadow);overflow:hidden;display:flex;flex-direction:column}
+    .stat-main{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 26px 14px;flex:1}
+    .stat-text strong{display:block;font-size:38px;font-weight:800;line-height:1.1}
+    .stat-text span{display:flex;align-items:center;gap:7px;margin-top:8px;font-size:15px;font-weight:600}
+    .dot{width:11px;height:11px;border-radius:50%;flex:0 0 11px}
+    .stat-ico{width:74px;height:74px;border-radius:20px;display:grid;place-items:center;flex:0 0 74px}
+    .stat-ico svg{width:40px;height:40px}
+    .stat-ico.y{background:#fff1cf;color:#e8a400}.stat-ico.r{background:#fde4e4;color:#e5333a}
+    .stat-ico.g{background:#dff3e8;color:#2eaa6a}.stat-ico.b{background:#e0edff;color:#3b82f6}
+    .stat-foot{display:block;padding:12px 26px;font-size:12.5px;color:#7d8696;background:#fafbfc;border-top:1px solid var(--line)}
+    .stat-foot:hover{color:#1b2230}
+
+    /* نمودار اولویت */
+    .priority-body{display:flex;align-items:center;gap:26px;padding-top:6px}
+    .donut{position:relative;width:215px;height:215px;flex:0 0 215px}
+    .donut svg{width:100%;height:100%;transform:rotate(-90deg)}
+    .donut-center{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+    .donut-center b{font-size:36px;font-weight:800;line-height:1.1}
+    .donut-center small{font-size:14px;font-weight:600;color:#3a4352;margin-top:4px}
+    .legend{flex:1;display:flex;flex-direction:column;gap:22px;min-width:0}
+    .legend-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px;font-weight:600}
+    .legend-row .lbl{display:flex;align-items:center;gap:10px}
+    .legend-row .lbl .dot{width:18px;height:18px;flex-basis:18px}
+    .legend-row .cnt{font-weight:700;color:#3a4352}
+
+    /* نمودار روند */
+    .trend svg#trendSvg{width:100%;height:auto;overflow:visible}
+    .trend text{font-family:inherit}
+    .trend-point{cursor:pointer}
+
+    /* جدول */
+    .btn-yellow{display:inline-flex;align-items:center;gap:6px;background:var(--yellow);color:#1b2230;font-weight:800;font-size:13px;padding:10px 18px;border-radius:11px;box-shadow:0 4px 10px rgba(255,194,26,.3);white-space:nowrap}
+    .btn-yellow:hover{filter:brightness(.97)}
+    .tw{overflow-x:auto}
+    table{width:100%;border-collapse:collapse;min-width:560px}
+    thead th{background:#f5f6f8;color:#5b6472;font-size:12.5px;font-weight:600;padding:11px 14px;text-align:center;white-space:nowrap}
+    thead th:first-child{border-radius:0 10px 10px 0;text-align:right}
+    thead th:last-child{border-radius:10px 0 0 10px}
+    tbody td{padding:13px 14px;text-align:center;font-size:14px;border-bottom:1px solid var(--line);white-space:nowrap}
+    tbody td:first-child{text-align:right;font-weight:700}
+    tbody tr:last-child td{border-bottom:0}
+    .pill{display:inline-block;min-width:68px;padding:4px 14px;border-radius:20px;font-size:12.5px;font-weight:600}
+    .pill.red{background:#fde7e7;color:#d63c3c}.pill.amber{background:#fdf0cf;color:#a87400}
+    .pill.green{background:#dcf3e5;color:#2a8a57}.pill.blue{background:#e1ecfc;color:#2f6fd6}
+
+    /* نگهداری پیش‌رو */
+    .maint{background:#eef3fd;border-radius:16px;padding:20px 22px;display:flex;align-items:stretch;justify-content:space-between;gap:16px;min-height:170px}
+    .maint-text{display:flex;flex-direction:column;justify-content:space-between;gap:12px;min-width:0}
+    .maint-text h3{margin:0;font-size:16.5px;font-weight:800}
+    .maint-text p{margin:8px 0 0;font-size:13.5px;color:#4b5565}
+    .maint-date{display:flex;align-items:center;gap:8px;color:#3a4352;font-size:14px;font-weight:600}
+    .maint-date svg{width:22px;height:22px;color:#4a78d8}
+    .maint-side{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:14px}
+    .maint-side .wrench{width:68px;height:68px;color:#4a7fe0}
+
+    .empty{padding:22px;text-align:center;color:var(--muted);font-size:13px}
+
+    /* ===== واکنش‌گرا ===== */
+    @media(max-width:1250px){
+      .grid-main{grid-template-columns:1fr}
+      .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+    }
+    @media(max-width:700px){
+      .topbar{height:auto;padding:14px 16px;flex-wrap:wrap}
+      .content{padding:18px 14px 30px}
+      .stats{grid-template-columns:1fr;gap:12px}
+      .priority-body{flex-direction:column}
+      .legend{width:100%}
+      .card{padding:18px}
+      .maint{flex-direction:column}
+      .maint-side{flex-direction:row;justify-content:space-between}
+    }
+  </style>
+</head>
+<body hidden>
+  <!-- محافظ واقعی نقش؛ این فایل را حذف یا جابه‌جا نکنید -->
+  <script src="../js/auth.js" data-guard="station_operator" data-login="../login.html" data-panel="dashboard.html"></script>
+
+  <main class="main">
+    <!-- ===== هدر ===== -->
+    <header class="topbar">
+      <div class="page-title">
+        <div class="tile-sm"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="12" width="3.5" height="8" rx="1"/><rect x="10.25" y="6" width="3.5" height="14" rx="1"/><rect x="16.5" y="9" width="3.5" height="11" rx="1"/></svg></div>
+        <div>
+          <h1>داشبورد اپراتور</h1>
+          <p>خوش آمدید، <span id="welcomeName">علی محمدی</span> عزیز!</p>
+        </div>
+      </div>
+      <div class="user-area">
+        <div class="user-text">
+          <b id="userName">علی محمدی</b>
+          <small><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>اپراتور جایگاه</small>
+        </div>
+        <div class="avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 22c0-5 3.8-7.5 8.5-7.5s8.5 2.5 8.5 7.5z"/></svg></div>
+        <span class="sep"></span>
+        <a class="bell" href="notifications.html" title="اعلان‌ها">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>
+          <span class="badge" id="unreadCount">۳</span>
+        </a>
+      </div>
+    </header>
+
+    <section class="content">
+      <!-- ===== کارت‌های آمار ===== -->
+      <div class="stats" id="stats"></div>
+
+      <!-- ===== ردیف میانی ===== -->
+      <div class="grid-main">
+        <article class="card">
+          <div class="card-head"><div class="card-title">
+            <div class="tile-sm" style="background:#ffeeb9;border-radius:50%;color:#e8a400"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 6v8"/><circle cx="12" cy="18" r=".6" fill="currentColor"/></svg></div>
+            <h2>وضعیت اولویت‌ها</h2></div></div>
+          <div class="priority-body">
+            <div class="donut">
+              <svg viewBox="0 0 220 220" id="donutSvg" aria-hidden="true"></svg>
+              <div class="donut-center"><b id="donutTotal">۹</b><small>کل خرابی‌ها</small></div>
+            </div>
+            <div class="legend" id="legend"></div>
+          </div>
+        </article>
+
+        <article class="card trend">
+          <div class="card-head"><div class="card-title">
+            <div class="tile-sm"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="12" width="3.5" height="8" rx="1"/><rect x="10.25" y="6" width="3.5" height="14" rx="1"/><rect x="16.5" y="9" width="3.5" height="11" rx="1"/></svg></div>
+            <h2>وضعیت خرابی‌ها در ۷ روز گذشته</h2></div></div>
+          <svg viewBox="0 0 800 300" id="trendSvg" role="img" aria-label="نمودار خرابی‌های ۷ روز گذشته"></svg>
+        </article>
+      </div>
+
+      <!-- ===== ردیف پایین ===== -->
+      <div class="grid-main">
+        <article class="card">
+          <div class="card-head"><div class="card-title">
+            <div class="tile-sm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></div>
+            <h2>جایگاه تحت پوشش شما</h2></div></div>
+          <div class="maint">
+            <div class="maint-text">
+              <div>
+                <h3 id="maintTitle">۱ مورد نگهداری در هفته آینده</h3>
+                <p id="maintSub">جایگاه پیوندی - نازل سوخت</p>
+              </div>
+              <div class="maint-date">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h2M14 14h2"/></svg>
+                <span id="maintDate">۱۴۰۴/۰۹/۲۳</span>
+              </div>
+            </div>
+            <div class="maint-side">
+              <svg class="wrench" viewBox="0 0 24 24" fill="currentColor"><path d="M21.7 6.3a1 1 0 0 0-1.6-.3l-2.7 2.7-2.1-.5-.5-2.1L17.5 3.4a1 1 0 0 0-.3-1.6 6 6 0 0 0-7.9 7.2L2.6 15.7a2.6 2.6 0 0 0 3.7 3.7l6.7-6.7a6 6 0 0 0 7.2-7.9z"/></svg>
+              <a class="btn-yellow" href="faults.html">مشاهده گزارش‌ها <span>←</span></a>
+            </div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <div class="card-title">
+              <div class="tile-sm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg></div>
+              <h2>آخرین خرابی‌های ثبت شده</h2>
+            </div>
+            <a class="btn-yellow" href="faults.html">مشاهده همه <span>←</span></a>
+          </div>
+          <div class="tw">
+            <table>
+              <thead><tr><th>شماره</th><th>جایگاه</th><th>تجهیزات</th><th>اولویت</th><th>وضعیت</th><th>تاریخ ثبت</th></tr></thead>
+              <tbody id="faultRows"></tbody>
+            </table>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+
+<script src="./operator-api.js"></script>
+</body>
+</html>

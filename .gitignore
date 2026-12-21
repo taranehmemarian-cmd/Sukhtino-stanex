@@ -1,0 +1,11 @@
+﻿__pycache__/
+*.py[cod]
+*.db
+.env
+venv/
+.venv/
+.idea/
+.vscode/
+
+.secret_key
+__pycache__/

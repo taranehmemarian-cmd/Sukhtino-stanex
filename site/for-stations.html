@@ -1,0 +1,777 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ویژه جایگاه‌ها | سوخت‌یار</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/home-v2-tokens.css">
+  <link rel="stylesheet" href="css/home-v2.css">
+  <style>
+
+/* اصلاح دکمه بازگشت در ابتدای صفحه ویژه جایگاه‌ها */
+.stations-v2-hero-copy .stations-back-wrap {
+  display: flex;
+  justify-content: flex-start;
+  margin: 0 0 28px;
+}
+
+.stations-v2-hero-copy .stations-back-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 40px;
+  padding: 8px 15px;
+  border: 1px solid rgba(255,255,255,.22);
+  border-radius: 999px;
+  background: rgba(255,255,255,.035);
+  color: #d7dadd;
+  font: inherit;
+  font-size: .82rem;
+  cursor: pointer;
+  transition: border-color .2s ease, color .2s ease, background .2s ease, transform .2s ease;
+}
+
+.stations-v2-hero-copy .stations-back-button span {
+  color: #e8ba45;
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.stations-v2-hero-copy .stations-back-button:hover {
+  border-color: #e8ba45;
+  color: #e8ba45;
+  background: rgba(232,186,69,.08);
+  transform: translateX(3px);
+}
+
+.stations-v2-hero-copy .stations-back-button:focus-visible {
+  outline: 2px solid #e8ba45;
+  outline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+  .stations-v2-hero-copy .stations-back-wrap {
+    margin-bottom: 20px;
+  }
+}
+  </style>
+
+  <style id="stations-v2-palette-match">
+    /* هماهنگ‌سازی رنگ صفحه ویژه جایگاه‌ها با صفحه امکانات */
+    .stations-v2-page {
+      background: #0d1118 !important;
+      color: #fff !important;
+    }
+
+    .stations-v2-hero {
+      background:
+        radial-gradient(circle at 78% 42%, rgba(255,196,0,.09), transparent 30%),
+        linear-gradient(110deg, #111720 0%, #090c11 75%) !important;
+      color: #fff !important;
+    }
+
+    .stations-v2-hero h1,
+    .stations-v2-hero h2,
+    .stations-v2-hero h3,
+    .stations-v2-hero p,
+    .stations-v2-hero .stations-v2-visual-name,
+    .stations-v2-hero .stations-v2-visual-description {
+      color: #fff !important;
+    }
+
+    .stations-v2-hero p,
+    .stations-v2-hero .stations-v2-visual-description {
+      color: #aeb5bf !important;
+    }
+
+    .stations-v2-page .home-eyebrow,
+    .stations-v2-page .stations-v2-text-link span,
+    .stations-v2-page .stations-v2-benefit-number,
+    .stations-v2-page .stations-v2-benefit-arrow {
+      color: #ffc400 !important;
+    }
+
+    .stations-v2-intro {
+      background: #0d1118 !important;
+      color: #fff !important;
+    }
+
+    .stations-v2-intro h2,
+    .stations-v2-intro h3,
+    .stations-v2-intro p,
+    .stations-v2-intro small {
+      color: #fff !important;
+    }
+
+    .stations-v2-intro p {
+      color: #aeb5bf !important;
+    }
+
+    .stations-v2-section-index {
+      color: #aeb5bf !important;
+    }
+
+    .stations-v2-benefits {
+      background:
+        radial-gradient(circle at 12% 18%, rgba(255,196,0,.055), transparent 28%),
+        linear-gradient(180deg, #111720 0%, #0d1118 100%) !important;
+      color: #fff !important;
+    }
+
+    .stations-v2-benefits-heading h2,
+    .stations-v2-benefit-content h3 {
+      color: #fff !important;
+    }
+
+    .stations-v2-benefits-heading p,
+    .stations-v2-benefit-content p {
+      color: #aeb5bf !important;
+    }
+
+    .stations-v2-benefit {
+      background: linear-gradient(115deg, #1b212b 0%, #121720 100%) !important;
+      border-color: rgba(255,255,255,.09) !important;
+      color: #fff !important;
+    }
+
+    .stations-v2-benefit-symbol {
+      background: rgba(255,196,0,.10) !important;
+      color: #ffc400 !important;
+      border-color: rgba(255,196,0,.22) !important;
+    }
+
+    .stations-v2-directory {
+      background: #0d1118 !important;
+      color: #fff !important;
+    }
+
+    .stations-v2-directory-heading h2,
+    .stations-v2-directory-heading strong,
+    .stations-v2-item-name h3 {
+      color: #fff !important;
+    }
+
+    .stations-v2-directory-heading p,
+    .stations-v2-item-location p,
+    .stations-v2-item-address p,
+    .stations-v2-directory-foot {
+      color: #aeb5bf !important;
+    }
+
+    .stations-v2-directory-mark {
+      background: linear-gradient(145deg, #1b212b, #121720) !important;
+      border-color: rgba(255,196,0,.22) !important;
+      color: #ffc400 !important;
+    }
+
+    .stations-v2-search {
+      background: #171d26 !important;
+      border-color: rgba(255,255,255,.12) !important;
+      color: #fff !important;
+    }
+
+    .stations-v2-search input {
+      color: #fff !important;
+    }
+
+    .stations-v2-search input::placeholder {
+      color: #8993a0 !important;
+    }
+
+    .stations-v2-count {
+      color: #ffc400 !important;
+    }
+
+    .stations-v2-directory-item {
+      background: linear-gradient(115deg, #1b212b 0%, #121720 100%) !important;
+      border-color: rgba(255,255,255,.09) !important;
+      color: #fff !important;
+    }
+
+    .stations-v2-item-number {
+      color: #ffc400 !important;
+    }
+
+    .stations-v2-item-name span,
+    .stations-v2-item-location small,
+    .stations-v2-item-address small,
+    .stations-v2-item-phone small {
+      color: #8993a0 !important;
+    }
+
+    .stations-v2-item-phone a {
+      color: #ffc400 !important;
+    }
+
+    .stations-v2-loading,
+    .stations-v2-empty,
+    .stations-v2-error {
+      color: #aeb5bf !important;
+    }
+
+    .stations-v2-cta {
+      background: linear-gradient(110deg, #ffc400 0%, #e9ae00 100%) !important;
+      color: #11151d !important;
+    }
+
+    .stations-v2-cta h2,
+    .stations-v2-cta p,
+    .stations-v2-cta .home-eyebrow {
+      color: #11151d !important;
+    }
+
+    .stations-v2-cta .btn-yellow {
+      background: #11151d !important;
+      border-color: #11151d !important;
+      color: #fff !important;
+    }
+
+    .stations-v2-cta .btn-yellow:hover {
+      background: #252c36 !important;
+      border-color: #252c36 !important;
+    }
+
+    @media (max-width: 760px) {
+      .stations-v2-directory-item {
+        background: linear-gradient(145deg, #1b212b, #121720) !important;
+      }
+    }
+  </style>
+
+</head>
+
+<body class="stations-v2-page">
+
+<header class="home-header">
+  <div class="container home-nav">
+    <a class="home-brand" href="index.html">
+      <span class="brand-symbol">SY</span>
+      <span>سوخت‌یار</span>
+    </a>
+
+    <nav class="home-nav-links">
+      <a href="index.html">صفحه اصلی</a>
+      <a href="features.html">امکانات</a>
+      <a href="how-it-works.html">راهکارها</a>
+      <a href="for-stations.html" class="active">ویژه جایگاه‌ها</a>
+      <a href="for-companies.html">ویژه شرکت‌ها</a>
+      <a href="about.html">درباره ما</a>
+      <a href="contact.html">تماس با ما</a>
+    </nav>
+
+    <div class="home-nav-actions">
+      <a href="login.html" class="btn btn-outline">ورود</a>
+      <a href="register.html" class="btn btn-yellow">ثبت‌نام</a>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- HERO -->
+
+  <section class="stations-v2-hero">
+    <div class="container stations-v2-hero-layout">
+
+      <div class="stations-v2-hero-copy">
+        <div class="stations-back-wrap">
+          <button class="stations-back-button" type="button" id="stationsBackButton">
+            <span aria-hidden="true">→</span>
+            بازگشت
+          </button>
+        </div>
+        <span class="home-eyebrow">راهکاری برای جایگاه‌های سوخت</span>
+
+        <h1>
+          مدیریت خدمات جایگاه،
+          <span>دقیق‌تر از همیشه.</span>
+        </h1>
+
+        <p>
+          از لحظه اعلام خرابی تا پایان تعمیر، همه مراحل را در یک مسیر
+          شفاف و قابل پیگیری مدیریت کنید. سوخت‌یار، ارتباط جایگاه شما
+          با تیم خدمات و تعمیرات را ساده‌تر می‌کند.
+        </p>
+
+        <div class="stations-v2-hero-actions">
+          <a href="register.html" class="btn btn-yellow btn-large">
+            شروع با سوخت‌یار
+          </a>
+          <a href="#station-directory" class="stations-v2-text-link">
+            آشنایی با جایگاه‌های سمنان
+            <span>←</span>
+          </a>
+        </div>
+
+        <div class="stations-v2-hero-note">
+          <span class="stations-v2-note-line"></span>
+          <span>یک بستر یکپارچه برای مدیریت خدمات و نگهداری تجهیزات</span>
+        </div>
+      </div>
+
+      <div class="stations-v2-hero-visual">
+        <div class="stations-v2-visual-frame">
+          <div class="stations-v2-visual-glow"></div>
+
+          <div class="stations-v2-visual-label">
+            <span class="stations-v2-live-dot"></span>
+            مدیریت متمرکز خدمات
+          </div>
+
+          <div class="stations-v2-visual-main">
+            <span class="stations-v2-visual-caption">S O O K H T Y A R</span>
+            <strong>SY</strong>
+            <span class="stations-v2-visual-name">سوخت‌یار</span>
+            <span class="stations-v2-visual-description">مدیریت هوشمند خدمات جایگاه</span>
+          </div>
+
+          <div class="stations-v2-visual-bottom">
+            <span>ثبت خرابی</span>
+            <i></i>
+            <span>پیگیری مأموریت</span>
+            <i></i>
+            <span>تأیید تعمیر</span>
+          </div>
+        </div>
+
+        <span class="stations-v2-deco stations-v2-deco-one"></span>
+        <span class="stations-v2-deco stations-v2-deco-two"></span>
+      </div>
+
+    </div>
+  </section>
+
+
+  <!-- INTRO -->
+  <section class="stations-v2-intro">
+    <div class="container stations-v2-intro-layout">
+
+      <div class="stations-v2-section-index">
+        <span>01</span>
+        <span></span>
+        <small>برای جایگاه‌ها</small>
+      </div>
+
+      <div class="stations-v2-intro-heading">
+        <span class="home-eyebrow">مدیریت، بدون پراکندگی</span>
+        <h2>
+          تمام مراحل خدمات،
+          <span>در یک نگاه.</span>
+        </h2>
+      </div>
+
+      <div class="stations-v2-intro-copy">
+        <p>
+          دیگر لازم نیست برای پیگیری خرابی‌ها، هماهنگی تعمیرکاران و
+          بررسی سوابق خدمات، اطلاعات را در چند مسیر جداگانه دنبال کنید.
+          سوخت‌یار این فرایندها را در یک فضای منظم به هم متصل می‌کند.
+        </p>
+      </div>
+
+    </div>
+  </section>
+
+
+  <!-- BENEFITS -->
+  <section class="stations-v2-benefits">
+    <div class="container">
+
+      <div class="stations-v2-benefits-heading">
+        <div>
+          <span class="home-eyebrow">امکانات برای جایگاه شما</span>
+          <h2>از اعلام مشکل تا اطمینان از رفع آن</h2>
+        </div>
+        <p>
+          هر نقش، ابزار متناسب با مسئولیت خود را در اختیار دارد.
+        </p>
+      </div>
+
+      <div class="stations-v2-benefit-list">
+
+        <article class="stations-v2-benefit">
+          <span class="stations-v2-benefit-number">01</span>
+          <div class="stations-v2-benefit-symbol">↗</div>
+          <div class="stations-v2-benefit-content">
+            <h3>ثبت و ارسال گزارش خرابی</h3>
+            <p>
+              اپراتور می‌تواند نوع خرابی، محل وقوع و توضیحات لازم را
+              ثبت کند تا درخواست برای بررسی مدیر جایگاه ارسال شود.
+            </p>
+          </div>
+          <span class="stations-v2-benefit-arrow">←</span>
+        </article>
+
+        <article class="stations-v2-benefit">
+          <span class="stations-v2-benefit-number">02</span>
+          <div class="stations-v2-benefit-symbol">◈</div>
+          <div class="stations-v2-benefit-content">
+            <h3>نظارت بر درخواست‌ها و مأموریت‌ها</h3>
+            <p>
+              مدیر جایگاه می‌تواند وضعیت درخواست‌ها، تعمیرکار مسئول
+              و روند رسیدگی به هر خرابی را مشاهده کند.
+            </p>
+          </div>
+          <span class="stations-v2-benefit-arrow">←</span>
+        </article>
+
+        <article class="stations-v2-benefit">
+          <span class="stations-v2-benefit-number">03</span>
+          <div class="stations-v2-benefit-symbol">✓</div>
+          <div class="stations-v2-benefit-content">
+            <h3>تأیید نهایی تعمیرات</h3>
+            <p>
+              پس از پایان کار تعمیرکار، مدیر جایگاه می‌تواند نتیجه
+              را بررسی و تکمیل فرایند تعمیر را تأیید کند.
+            </p>
+          </div>
+          <span class="stations-v2-benefit-arrow">←</span>
+        </article>
+
+        <article class="stations-v2-benefit">
+          <span class="stations-v2-benefit-number">04</span>
+          <div class="stations-v2-benefit-symbol">◷</div>
+          <div class="stations-v2-benefit-content">
+            <h3>برنامه‌ریزی سرویس‌های دوره‌ای</h3>
+            <p>
+              برنامه نگهداری تجهیزات و سوابق سرویس‌ها را ثبت کنید
+              تا موعد رسیدگی به تجهیزات از دست نرود.
+            </p>
+          </div>
+          <span class="stations-v2-benefit-arrow">←</span>
+        </article>
+
+        <article class="stations-v2-benefit">
+          <span class="stations-v2-benefit-number">05</span>
+          <div class="stations-v2-benefit-symbol">▦</div>
+          <div class="stations-v2-benefit-content">
+            <h3>مدیریت چند جایگاه از یک حساب</h3>
+            <p>
+              مدیر مجموعه می‌تواند جایگاه‌های تحت مسئولیت خود را
+              از یک حساب کاربری مدیریت و بررسی کند.
+            </p>
+          </div>
+          <span class="stations-v2-benefit-arrow">←</span>
+        </article>
+
+      </div>
+    </div>
+  </section>
+
+
+  <!-- DIRECTORY -->
+  <section class="stations-v2-directory" id="station-directory">
+    <div class="container">
+
+      <div class="stations-v2-directory-heading">
+        <div>
+          <span class="home-eyebrow">شبکه جایگاه‌های سوخت</span>
+          <h2>جایگاه‌های <span>استان سمنان</span></h2>
+          <p>
+            آشنایی با جایگاه‌های ثبت‌شده در شبکه سوخت‌یار؛
+            اطلاعات هر جایگاه را در این بخش مشاهده کنید.
+          </p>
+        </div>
+
+        <div class="stations-v2-directory-mark">
+          <span>SEMNAN</span>
+          <strong>سمنان</strong>
+          <small>IRAN</small>
+        </div>
+      </div>
+
+      <div class="stations-v2-directory-tools">
+        <label class="stations-v2-search">
+          <span>⌕</span>
+          <input
+            id="stationSearch"
+            type="search"
+            placeholder="نام جایگاه، شهر یا آدرس را جست‌وجو کنید..."
+          >
+        </label>
+
+        <span id="stationCount" class="stations-v2-count">
+          در حال دریافت اطلاعات...
+        </span>
+      </div>
+
+      <div id="stationDirectoryGrid" class="stations-v2-directory-list">
+        <div class="stations-v2-loading">
+          در حال دریافت فهرست جایگاه‌ها...
+        </div>
+      </div>
+
+      <div id="stationEmpty" class="stations-v2-empty" hidden>
+        <span>⌕</span>
+        <strong>جایگاهی با این مشخصات پیدا نشد.</strong>
+        <p>عبارت دیگری را جست‌وجو کنید.</p>
+      </div>
+
+      <div id="stationError" class="stations-v2-error" hidden>
+        <p>دریافت اطلاعات جایگاه‌ها با مشکل مواجه شد.</p>
+        <button id="retryStations" class="btn btn-yellow">تلاش مجدد</button>
+      </div>
+
+      <div class="stations-v2-directory-foot">
+        <span>اطلاعات نمایش‌داده‌شده بر اساس فهرست جایگاه‌های ثبت‌شده است.</span>
+        <span>سوخت‌یار / سمنان</span>
+      </div>
+
+    </div>
+  </section>
+
+
+  <!-- FINAL CTA -->
+  <section class="stations-v2-cta">
+    <div class="container stations-v2-cta-inner">
+      <div>
+        <span class="home-eyebrow">قدم بعدی شما</span>
+        <h2>مدیریت جایگاه را هوشمندتر کنید.</h2>
+        <p>
+          به سوخت‌یار بپیوندید و فرایند خدمات و تعمیرات جایگاه خود را
+          در یک مسیر شفاف و منظم دنبال کنید.
+        </p>
+      </div>
+
+      <a href="register.html" class="btn btn-yellow btn-large">
+        شروع با سوخت‌یار <span>←</span>
+      </a>
+    </div>
+  </section>
+
+</main>
+
+
+<footer class="home-footer">
+  <div class="container home-footer-content">
+    <div>
+      <a class="home-brand" href="index.html">
+        <span class="brand-symbol">SY</span>
+        <span>سوخت‌یار</span>
+      </a>
+      <p>سامانه مدیریت هوشمند خدمات و تعمیرات جایگاه‌های سوخت</p>
+    </div>
+
+    <div class="home-footer-links">
+      <a href="for-stations.html">ویژه جایگاه‌ها</a>
+      <a href="for-companies.html">ویژه شرکت‌ها</a>
+      <a href="features.html">امکانات</a>
+      <a href="about.html">درباره ما</a>
+      <a href="contact.html">تماس با ما</a>
+    </div>
+  </div>
+</footer>
+
+
+<script src="js/home-v2.js"></script>
+
+<script>
+(function () {
+  const grid = document.getElementById("stationDirectoryGrid");
+  const search = document.getElementById("stationSearch");
+  const count = document.getElementById("stationCount");
+  const empty = document.getElementById("stationEmpty");
+  const error = document.getElementById("stationError");
+  const retry = document.getElementById("retryStations");
+
+  let stations = [];
+
+  function safe(value) {
+    return String(value ?? "").replace(/[&<>"']/g, function (char) {
+      return {
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+      }[char];
+    });
+  }
+
+  function field(station, names) {
+    for (const name of names) {
+      if (station[name] !== undefined && station[name] !== null && station[name] !== "") {
+        return station[name];
+      }
+    }
+    return "";
+  }
+
+  function digits(value) {
+    return String(value ?? "")
+      .replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d))
+      .replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
+  }
+
+  function normalize(value) {
+    return String(value ?? "")
+      .toLowerCase()
+      // یکسان‌سازی حروف عربی و فارسی
+      .replace(/[يى]/g, "ی")
+      .replace(/ك/g, "ک")
+      .replace(/[ۀة]/g, "ه")
+      .replace(/ؤ/g, "و")
+      .replace(/[أإٱ]/g, "ا")
+      // یکسان‌سازی اعداد فارسی و عربی با اعداد انگلیسی
+      .replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d))
+      .replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
+      // حذف نیم‌فاصله، نویسه‌های نامرئی و اعراب
+      .replace(/[\u200c\u200d\u200e\u200f\u202a-\u202e]/g, "")
+      .replace(/[\u064b-\u065f\u0670\u0640]/g, "")
+      // یکسان‌سازی فاصله‌ها
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function render() {
+    const query = normalize(search.value);
+    const searchTerms = query.split(" ").filter(Boolean);
+
+    const filtered = stations.filter(station => {
+      const content = [
+        field(station, ["station_name", "name"]),
+        field(station, ["city_or_district", "city"]),
+        field(station, ["county", "county_name"]),
+        field(station, ["address_or_location_code", "address"]),
+        field(station, ["phone"]),
+        field(station, ["station_id"]),
+        field(station, ["fuel_types"])
+      ].join(" ");
+
+      const normalizedContent = normalize(content);
+
+      // همه واژه‌های واردشده باید در اطلاعات جایگاه وجود داشته باشند؛
+      // ترتیب واژه‌ها مهم نیست.
+      return searchTerms.every(term => normalizedContent.includes(term));
+    });
+
+    count.textContent = `${filtered.length} جایگاه`;
+
+    grid.innerHTML = "";
+    empty.hidden = filtered.length > 0;
+
+    filtered.forEach((station, index) => {
+      const name = field(station, ["station_name", "name"]) || "جایگاه بدون نام";
+      const city = field(station, ["city_or_district", "city"]);
+      const county = field(station, ["county", "county_name"]);
+      const address = field(station, ["address_or_location_code", "address"]);
+      const phone = field(station, ["phone"]);
+
+      const location = [city, county].filter(Boolean).join("، ");
+      const phoneLink = digits(phone).replace(/[^\d+]/g, "");
+
+      const item = document.createElement("article");
+      item.className = "stations-v2-directory-item";
+
+      item.innerHTML = `
+        <div class="stations-v2-item-number">
+          ${String(index + 1).padStart(2, "0")}
+        </div>
+
+        <div class="stations-v2-item-name">
+          <span>جایگاه سوخت</span>
+          <h3>${safe(name)}</h3>
+        </div>
+
+        <div class="stations-v2-item-location">
+          <small>شهر / شهرستان</small>
+          <p>${safe(location || "ثبت نشده")}</p>
+        </div>
+
+        <div class="stations-v2-item-address">
+          <small>نشانی</small>
+          <p>${safe(address || "نشانی ثبت نشده است")}</p>
+        </div>
+
+        <div class="stations-v2-item-phone">
+          <small>شماره تماس</small>
+          ${
+            phoneLink
+              ? `<a href="tel:${safe(phoneLink)}">${safe(phone)}</a>`
+              : `<span>ثبت نشده</span>`
+          }
+        </div>
+      `;
+
+      grid.appendChild(item);
+    });
+  }
+
+  async function loadStations() {
+    grid.innerHTML = '<div class="stations-v2-loading">در حال دریافت فهرست جایگاه‌ها...</div>';
+    error.hidden = true;
+    empty.hidden = true;
+
+    try {
+      const response = await fetch("/public/stations");
+
+      if (!response.ok) {
+        throw new Error("Station API error");
+      }
+
+      const data = await response.json();
+
+      stations = Array.isArray(data)
+        ? data
+        : data.stations || data.items || data.results || [];
+
+      if (!Array.isArray(stations)) {
+        throw new Error("Invalid station data");
+      }
+
+      render();
+
+    } catch (e) {
+      grid.innerHTML = "";
+      count.textContent = "دریافت ناموفق";
+      error.hidden = false;
+    }
+  }
+
+  if (search) {
+    search.addEventListener("input", render);
+    search.addEventListener("compositionend", render);
+  }
+
+  if (retry) {
+    retry.addEventListener("click", loadStations);
+  }
+
+  loadStations();
+})();
+</script>
+
+
+<script>
+(function () {
+  const backButton = document.getElementById("stationsBackButton");
+
+  if (!backButton) return;
+
+  backButton.addEventListener("click", function () {
+    let cameFromThisSite = false;
+
+    try {
+      if (document.referrer) {
+        cameFromThisSite =
+          new URL(document.referrer).origin === window.location.origin;
+      }
+    } catch (error) {
+      cameFromThisSite = false;
+    }
+
+    if (cameFromThisSite && window.history.length > 1) {
+      window.history.back();
+    } else {
+      window.location.assign(new URL("index.html", window.location.href).href);
+    }
+  });
+})();
+</script>
+\n</body>
+</html>

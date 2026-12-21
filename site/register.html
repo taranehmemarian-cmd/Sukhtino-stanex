@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ثبت‌نام | سوخت‌یار</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/auth.css">
+</head>
+<body>
+<header class="site-header"><div class="container nav"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M5 21h10M15 9h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3M8 8h4"/></svg></span><span>سوخت‌یار</span></a>
+<button class="nav-toggle" aria-label="منو" aria-expanded="false" aria-controls="nav-menu"><span></span><span></span><span></span></button>
+<nav id="nav-menu" class="nav-menu"><ul class="nav-links"><li><a href="about.html">درباره ما</a></li><li><a href="features.html">امکانات</a></li><li><a href="how-it-works.html">نحوهٔ کار</a></li><li><a href="pricing.html">تعرفه‌ها</a></li><li><a href="contact.html">تماس</a></li></ul>
+<div class="nav-actions"><a class="btn btn-paper btn-sm" href="login.html">ورود</a><a class="btn btn-yellow btn-sm" href="register.html">ثبت‌نام</a></div></nav></div></header>
+<main>
+<div class="container auth"><div class="form-card"><h1>ثبت‌نام در سوخت‌یار</h1><p class="sub">اطلاعات حساب سازمانی را وارد کنید.</p><form data-membership-form>
+<label class="field">نوع عضویت<select name="request_type" required><option value="service_company">شرکت خدماتی</option><option value="station">جایگاه سوخت</option></select></label>
+<label class="field">نام و نام خانوادگی<input name="full_name" type="text" placeholder="نام مسئول درخواست" required minlength="2"></label>
+<label class="field">نام کاربری<input name="username" type="text" placeholder="برای ورود به سامانه" required minlength="3" maxlength="80" autocomplete="username"></label>
+<label class="field">شمارهٔ همراه<input name="phone" type="tel" placeholder="۰۹۱۲۱۲۳۴۵۶۷" required></label>
+<label class="field">نام سازمان<input name="organization_name" type="text" placeholder="نام شرکت یا جایگاه" required minlength="2"></label>
+<label class="field" id="nationalIdField">شناسه ملی شرکت<input name="national_id" type="text" maxlength="30"></label>
+<label class="field" id="stationIdField" hidden>شناسه یکتای جایگاه<input name="station_id" type="text" maxlength="50"></label>
+<label class="field">رمز عبور<input name="password" type="password" placeholder="حداقل ۸ نویسه" required minlength="8" maxlength="128" autocomplete="new-password"></label>
+<p id="registerMessage" role="status" aria-live="polite"></p>
+<div class="row"><button class="btn btn-yellow" type="submit">ثبت درخواست عضویت</button><a class="btn btn-soft" href="login.html">ورود به حساب</a></div></form></div><aside class="auth-side"><div class="brand"><span class="brand-mark"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M5 21h10M15 9h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3M8 8h4"/></svg></span><span>سوخت‌یار</span></div><h2>یک مسیر مشترک برای نگهداری مطمئن</h2><p>ثبت گزارش، پیگیری مأموریت و یک سابقهٔ روشن برای هر تعمیر.</p></aside></div>
+</main>
+<footer class="site-footer"><div class="container"><div><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M5 21h10M15 9h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3M8 8h4"/></svg></span><span>سوخت‌یار</span></a><p>سامانهٔ مدیریت سرویس جایگاه‌های سوخت · سمنان، ایران</p></div>
+<ul><li><a href="for-stations.html">ویژهٔ جایگاه‌ها</a></li><li><a href="for-companies.html">ویژهٔ شرکت‌ها</a></li><li><a href="contact.html">تماس با ما</a></li></ul></div></footer>
+<script src="js/site.js"></script>
+<script src="js/auth.js" data-login="login.html"></script>
+<script src="js/register.js" defer></script>
+</body>
+</html>

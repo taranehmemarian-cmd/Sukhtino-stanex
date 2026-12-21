@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>پنل مدیریت جایگاه | سوخت‌یار</title>
+  <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
+  <link rel="stylesheet" href="panel.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body hidden>
+
+  <!-- سایدبار راست -->
+  <aside class="sidebar">
+    <div>
+      <div class="sidebar-brand">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#f5b81d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 22V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v17"/>
+          <path d="M15 10h2a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2a2 2 0 0 0 2-2V9.83a2 2 0 0 0-.59-1.42L18 4"/>
+          <path d="M3 22h12"/><path d="M7 8h4"/>
+        </svg>
+        <div class="brand-title">سوخت<span>‌یار</span></div>
+      </div>
+
+      <div class="station-status-box">
+        <strong>پنل مدیریت جایگاه</strong>
+        <span class="online-badge">
+          <span class="online-dot"></span>
+          جایگاه آزادی - آنلاین
+        </span>
+      </div>
+
+      <ul class="nav-menu">
+        <li class="nav-item active">
+          <a href="dashboard.html">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            داشبورد و مانیتورینگ
+          </a>
+        </li>
+        <li class="nav-item">
+          <a href="stations.html">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            وضعیت نازل‌ها و تجهیزات
+          </a>
+        </li>
+        <li class="nav-item">
+          <a href="faults.html">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            مدیریت و تایید خرابی‌ها
+          </a>
+        </li>
+        <li class="nav-item">
+          <a href="calendar.html">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            تکنسین‌ها و ماموریت‌ها
+          </a>
+        </li>
+        <li class="nav-item">
+          <a href="maint-history.html">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+            تاریخچه تعمیرات و سرویس
+          </a>
+        </li>
+        <li class="nav-item">
+          <a href="reports.html">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+            گزارش‌های عملکرد
+          </a>
+        </li>
+        <li class="nav-item"><a href="subscription.html">اشتراک و صورتحساب</a></li>
+        <li class="nav-item">
+          <a href="settings.html">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            تنظیمات جایگاه
+          </a>
+        </li>
+      </ul>
+    </div>
+
+    <!-- پروفایل پایین سایدبار -->
+    <div class="sidebar-profile">
+      <div class="profile-info">
+        <img src="../img/role-manager.webp" alt="مدیر جایگاه" class="profile-avatar">
+        <div class="profile-text">
+          <h4>مهندس علی رضایی</h4>
+          <span>مدیر جایگاه</span>
+        </div>
+      </div>
+      <a href="notifications.html" class="notif-icon-btn" title="اعلان‌ها" aria-label="اعلان‌ها">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      </a>
+      <a href="#" class="notif-icon-btn" data-logout title="خروج از حساب" aria-label="خروج از حساب">↪</a>
+    </div>
+  </aside>
+
+  <!-- محتوای داشبورد -->
+  <main class="main-wrapper">
+    
+    <!-- نوار جستجو و دکمه ثبت خرابی -->
+    <header class="topbar">
+      <div class="search-box">
+        <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" placeholder="جستجو در کد خرابی، نازل یا تکنسین...">
+      </div>
+
+      <div class="topbar-actions">
+        <a href="notifications.html" class="notif-icon-btn" title="اعلان‌های سیستم">
+          <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/></svg>
+        </a>
+        <a href="faults.html" class="btn-new-fault">
+          <span>⚑</span> بررسی درخواست‌های خرابی
+        </a>
+      </div>
+    </header>
+
+    <!-- عنوان صفحه و وضعیت کلی -->
+    <div class="page-header">
+      <div class="breadcrumb">داشبورد / <span>وضعیت کلی جایگاه</span></div>
+      <div class="system-health-pill">
+        <span class="online-dot"></span>
+        وضعیت سامانه: مطلوب
+      </div>
+    </div>
+
+    <!-- ردیف ۴ کارت آمار (KPI) -->
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-title">خرابی‌های فعال</span>
+          <span class="kpi-tag tag-red">فوری</span>
+        </div>
+        <div>
+          <div class="kpi-value">۳ مورد</div>
+          <div class="kpi-sub">۲ در حال تعمیر، ۱ در انتظار تایید</div>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-title">تکنسین‌های مستقر</span>
+          <span class="kpi-tag tag-green">فعال</span>
+        </div>
+        <div>
+          <div class="kpi-value">۴ نفر</div>
+          <div class="kpi-sub">۲ ماموریت در جریان</div>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-title">میانگین زمان تعمیر</span>
+          <span class="kpi-tag tag-gold">بهینه</span>
+        </div>
+        <div>
+          <div class="kpi-value">۳۸ دقیقه</div>
+          <div class="kpi-sub" style="color: var(--green);">+۱۲٪ سریع‌تر از هفته گذشته</div>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-title">تجهیزات فعال و سالم</span>
+          <span class="kpi-tag tag-green">پایدار</span>
+        </div>
+        <div class="kpi-body">
+          <div>
+            <div class="kpi-value">۹۶.۲٪</div>
+            <div class="kpi-sub">۲۸ نازل از ۲۹ نازل</div>
+          </div>
+          <div class="donut-chart">
+            <div class="donut-inner"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ردیف میانی: نمودار روند هفتگی و مانیتورینگ سکوها -->
+    <section class="middle-grid">
+      <!-- نمودار روند -->
+      <div class="panel-box">
+        <div class="box-header">
+          <h3>نمودار روند خرابی‌ها و تعمیرات (هفتگی)</h3>
+          <div class="chart-legend">
+            <span><i class="legend-dot" style="background: var(--gold);"></i>خرابی‌های گزارش شده</span>
+            <span><i class="legend-dot" style="background: var(--blue);"></i>تعمیرات نهایی شده</span>
+          </div>
+        </div>
+        <div class="chart-container">
+          <canvas id="weeklyChart"></canvas>
+        </div>
+      </div>
+
+      <!-- مانیتورینگ لحظه‌ای سکوها و نازل‌ها -->
+      <div class="panel-box">
+        <div class="box-header">
+          <h3>مانیتورینگ لحظه‌ای سکوها و نازل‌ها</h3>
+          <a href="stations.html" style="color: var(--gold); font-size: 0.8rem; text-decoration: none;">مشاهده همه ←</a>
+        </div>
+
+        <div class="islands-grid">
+          <div class="island-card">
+            <div class="island-head"><span>سکو ۱ - بنزین</span><span style="color: var(--gold);">⛽</span></div>
+            <div class="nozzle-row">
+              <span>نازل ۱ و ۲</span>
+              <span class="status-pill pill-ok">سالم / فعال</span>
+            </div>
+          </div>
+
+          <div class="island-card">
+            <div class="island-head"><span>سکو ۲ - سوپر</span><span style="color: var(--gold);">⛽</span></div>
+            <div class="nozzle-row">
+              <span>نازل ۳ و ۴</span>
+              <span class="status-pill pill-ok">سالم / فعال</span>
+            </div>
+          </div>
+
+          <div class="island-card">
+            <div class="island-head"><span>سکو ۳ - گازوئیل</span><span style="color: var(--gold);">⛽</span></div>
+            <div class="nozzle-row">
+              <span>نازل ۵</span>
+              <span class="status-pill pill-warn">در حال بازرسی</span>
+            </div>
+          </div>
+
+          <div class="island-card faulty">
+            <div class="island-head"><span>سکو ۴ - بنزین</span><span style="color: var(--red);">⚠️</span></div>
+            <div class="nozzle-row">
+              <span>نازل ۸</span>
+              <span class="status-pill pill-err">نیازمند تعمیر</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- جدول آخرین ماموریت‌های فنی و خرابی‌ها -->
+    <section class="panel-box">
+      <div class="box-header">
+        <h3>آخرین ماموریت‌های فنی و خرابی‌ها</h3>
+        <a href="faults.html" style="color: var(--gold); font-size: 0.82rem; text-decoration: none;">مدیریت تمام خرابی‌ها ←</a>
+      </div>
+
+      <div class="table-wrapper">
+        <table class="dashboard-fault-table">
+          <thead>
+            <tr>
+              <th>کد خرابی</th>
+              <th>تجهیزات / نازل</th>
+              <th>نوع نقص</th>
+              <th>تکنسین اعزامی</th>
+              <th>وضعیت</th>
+              <th>زمان ثبت</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="code-badge">#1042</span></td>
+              <td>نازل شماره ۴ (سکو ۲)</td>
+              <td>نقص در قطع‌کن اتوماتیک</td>
+              <td>مهندس آرش طاهری</td>
+              <td><span class="badge-repair">در دست تعمیر</span></td>
+              <td>۱۰:۲۴</td>
+            </tr>
+            <tr>
+              <td><span class="code-badge">#1041</span></td>
+              <td>تلمبه شماره ۶</td>
+              <td>افت فشار هیدرولیک</td>
+              <td>تیم فنی شرکت راشا</td>
+              <td><span class="badge-dispatch">اعزام تکنسین</span></td>
+              <td>۰۹:۱۵</td>
+            </tr>
+            <tr>
+              <td><span class="code-badge">#1039</span></td>
+              <td>سیستم پایش سطح مخزن</td>
+              <td>خطای کالیبراسیون سنسور</td>
+              <td>مهندس خسروی</td>
+              <td><span class="badge-done">اتمام تعمیر</span></td>
+              <td>دیروز</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // رسم نمودار روند هفتگی با Chart.js
+    const ctx = document.getElementById('weeklyChart').getContext('2d');
+    new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنج‌شنبه', 'جمعه'],
+        datasets: [
+          {
+            label: 'خرابی‌های گزارش شده',
+            data: [1, 2, 1, 3, 2, 4, 2],
+            borderColor: '#f5b81d',
+            backgroundColor: 'rgba(245, 184, 29, 0.12)',
+            borderWidth: 2.5,
+            tension: 0.4,
+            fill: true,
+            pointBackgroundColor: '#f5b81d',
+            pointRadius: 4
+          },
+          {
+            label: 'تعمیرات نهایی شده',
+            data: [1, 2, 1, 2, 2, 3, 2],
+            borderColor: '#38bdf8',
+            backgroundColor: 'rgba(56, 189, 248, 0.08)',
+            borderWidth: 2.5,
+            tension: 0.4,
+            fill: true,
+            pointBackgroundColor: '#38bdf8',
+            pointRadius: 4
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            rtl: true,
+            backgroundColor: '#11151e',
+            titleColor: '#f5b81d',
+            bodyColor: '#f8fafc',
+            borderColor: 'rgba(245, 184, 29, 0.4)',
+            borderWidth: 1
+          }
+        },
+        scales: {
+          x: {
+            grid: { color: 'rgba(255, 255, 255, 0.04)' },
+            ticks: { color: '#94a3b8', font: { family: 'Vazirmatn' } }
+          },
+          y: {
+            beginAtZero: true,
+            ticks: { stepSize: 1, color: '#94a3b8', font: { family: 'Vazirmatn' } },
+            grid: { color: 'rgba(255, 255, 255, 0.04)' }
+          }
+        }
+      }
+    });
+  </script>
+  <script src="panel.js"></script>
+
+<script src="../js/auth.js" data-guard="station_manager" data-login="../login.html" data-home="/site/index.html"></script>
+</body>
+</html>

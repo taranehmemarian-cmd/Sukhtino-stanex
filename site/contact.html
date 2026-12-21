@@ -1,0 +1,293 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090c11">
+  <meta name="description" content="ارتباط با تیم سوخت‌یار برای دریافت مشاوره، درخواست دمو و همکاری در زمینه مدیریت خدمات جایگاه‌های سوخت.">
+
+  <title>تماس با ما | سوخت‌یار</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/home-v2-tokens.css">
+  <link rel="stylesheet" href="css/home-v2.css">
+</head>
+
+<body class="home-page">
+
+<header class="site-header home-header">
+  <div class="container nav">
+
+    <a class="brand" href="index.html" aria-label="سوخت‌یار، صفحه اصلی">
+      <span class="brand-word">سوخت‌یار</span>
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <path d="M6 21V5.5A2.5 2.5 0 0 1 8.5 3h6A2.5 2.5 0 0 1 17 5.5V21M4 21h15M9 7h5M17 8h1.5A2.5 2.5 0 0 1 21 10.5V17a1.5 1.5 0 0 0 3 0V9l-3-3"/>
+        </svg>
+      </span>
+    </a>
+
+    <button class="nav-toggle"
+            aria-label="باز کردن منو"
+            aria-expanded="false"
+            aria-controls="nav-menu">
+      <span></span>
+      <span></span>
+      <span></span>
+    </button>
+
+    <nav id="nav-menu" class="nav-menu">
+      <ul class="nav-links">
+        <li><a href="index.html">خانه</a></li>
+        <li><a href="features.html">قابلیت‌ها</a></li>
+        <li><a href="how-it-works.html">راهکارها</a></li>
+        <li><a href="for-stations.html">جایگاه‌ها</a></li>
+        <li><a href="for-companies.html">شرکت‌ها</a></li>
+        <li><a href="about.html">درباره ما</a></li>
+        <li><a href="contact.html" aria-current="page">تماس با ما</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        <a class="btn btn-yellow btn-sm" href="login.html">
+          ورود به سامانه <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+    </nav>
+
+  </div>
+</header>
+
+<main>
+
+  <!-- CONTACT HERO -->
+  <section class="feature-page-hero contact-page-hero">
+    <div class="container">
+      <span class="hero-kicker">
+        <i></i>
+        ارتباط با سوخت‌یار
+      </span>
+
+      <h1>ما آماده شنیدن صدای شما هستیم</h1>
+
+      <p>
+        برای دریافت اطلاعات بیشتر، درخواست دمو یا شروع همکاری با تیم سوخت‌یار در ارتباط باشید.
+      </p>
+    </div>
+  </section>
+
+  <!-- CONTACT SECTION -->
+  <section class="contact-section">
+    <div class="container">
+
+      <div class="contact-heading">
+        <span class="home-eyebrow">با ما در ارتباط باشید</span>
+        <h2>چطور می‌توانیم به شما کمک کنیم؟</h2>
+        <p>پیام خود را ارسال کنید تا درخواست شما بررسی شود.</p>
+      </div>
+
+      <div class="contact-layout">
+
+        <!-- CONTACT FORM -->
+        <div class="contact-form-card">
+
+          <div class="contact-card-heading">
+            <span class="contact-card-icon">✉</span>
+            <div>
+              <h3>ارسال پیام</h3>
+              <p>فرم زیر را تکمیل کنید.</p>
+            </div>
+          </div>
+
+          <form id="contact-form" class="contact-form">
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="contact-name">نام و نام خانوادگی</label>
+                <input
+                  type="text"
+                  id="contact-name"
+                  name="name"
+                  placeholder="نام خود را وارد کنید"
+                  required
+                >
+              </div>
+
+              <div class="form-group">
+                <label for="contact-phone">شماره تماس</label>
+                <input
+                  type="tel"
+                  id="contact-phone"
+                  name="phone"
+                  placeholder="مثلاً 09123456789"
+                  required
+                >
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="contact-email">آدرس ایمیل</label>
+              <input
+                type="email"
+                id="contact-email"
+                name="email"
+                placeholder="example@email.com"
+              >
+            </div>
+
+            <div class="form-group">
+              <label for="contact-subject">موضوع پیام</label>
+              <select id="contact-subject" name="subject" required>
+                <option value="">موضوع مورد نظر را انتخاب کنید</option>
+                <option value="demo">درخواست دمو</option>
+                <option value="station">همکاری با جایگاه سوخت</option>
+                <option value="company">همکاری با شرکت خدماتی</option>
+                <option value="support">پشتیبانی و راهنمایی</option>
+                <option value="other">سایر موارد</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="contact-message">متن پیام</label>
+              <textarea
+                id="contact-message"
+                name="message"
+                rows="5"
+                placeholder="پیام خود را اینجا بنویسید..."
+                required
+              ></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-yellow btn-large contact-submit">
+              ارسال پیام <span>←</span>
+            </button>
+
+            <p class="form-notice" id="contact-form-notice" aria-live="polite"></p>
+
+          </form>
+        </div>
+
+        <!-- CONTACT INFORMATION -->
+        <aside class="contact-info">
+
+          <div class="contact-info-intro">
+            <span class="home-eyebrow">راه‌های ارتباطی</span>
+            <h3>ارتباط مستقیم با تیم سوخت‌یار</h3>
+            <p>
+              برای دریافت راهنمایی و آشنایی با امکانات سامانه،
+              می‌توانید از راه‌های ارتباطی زیر استفاده کنید.
+            </p>
+          </div>
+
+          <div class="contact-info-list">
+
+            <div class="contact-info-item">
+              <span class="info-icon">☎</span>
+              <div>
+                <strong>شماره تماس</strong>
+                <span>اطلاعات تماس به‌زودی اعلام می‌شود</span>
+              </div>
+            </div>
+
+            <div class="contact-info-item">
+              <span class="info-icon">✉</span>
+              <div>
+                <strong>پست الکترونیکی</strong>
+                <span>آدرس ایمیل به‌زودی اعلام می‌شود</span>
+              </div>
+            </div>
+
+            <div class="contact-info-item">
+              <span class="info-icon">⌖</span>
+              <div>
+                <strong>محدوده فعالیت</strong>
+                <span>شروع فعالیت از استان سمنان</span>
+              </div>
+            </div>
+
+          </div>
+
+          <div class="contact-info-bottom">
+            <span class="contact-status-dot"></span>
+            <span>همراه شما در مسیر مدیریت هوشمند خدمات</span>
+          </div>
+
+        </aside>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTACT CTA -->
+  <section class="feature-page-cta contact-page-cta">
+    <div class="container">
+      <span class="home-eyebrow">همکاری با سوخت‌یار</span>
+
+      <h2>آماده تجربه مدیریت یکپارچه خدمات هستید؟</h2>
+
+      <p>
+        با سوخت‌یار، مسیر ارتباط جایگاه‌ها و شرکت‌های خدماتی شفاف‌تر می‌شود.
+      </p>
+
+      <a href="how-it-works.html" class="btn btn-yellow btn-large">
+        آشنایی با راهکارها ←
+      </a>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer home-footer">
+  <div class="container footer-main">
+
+    <div class="footer-brand">
+      <a class="brand" href="index.html">
+        <span class="brand-word">سوخت‌یار</span>
+        <span class="brand-mark" aria-hidden="true">⛽</span>
+      </a>
+      <p>مدیریت هوشمند جایگاه‌های سوخت</p>
+    </div>
+
+    <nav class="footer-nav" aria-label="پیوندهای پایین صفحه">
+      <a href="index.html">خانه</a>
+      <a href="features.html">قابلیت‌ها</a>
+      <a href="how-it-works.html">راهکارها</a>
+      <a href="about.html">درباره ما</a>
+      <a href="contact.html">تماس با ما</a>
+    </nav>
+
+    <div class="footer-social">
+      <a href="contact.html" aria-label="تماس با سوخت‌یار">✉</a>
+      <a href="contact.html" aria-label="شبکه‌های اجتماعی">◎</a>
+      <a href="contact.html" aria-label="پشتیبانی">◌</a>
+    </div>
+
+  </div>
+
+  <div class="container footer-bottom">
+    <span>© سوخت‌یار - تمامی حقوق محفوظ است.</span>
+    <span>سامانه مدیریت هوشمند جایگاه‌های سوخت</span>
+  </div>
+</footer>
+
+<script src="js/home-v2.js"></script>
+
+<script>
+  const contactForm = document.getElementById("contact-form");
+  const contactNotice = document.getElementById("contact-form-notice");
+
+  contactForm.addEventListener("submit", function(event) {
+    event.preventDefault();
+
+    contactNotice.textContent =
+      "فرم شما در حال حاضر به سامانه ارسال پیام متصل نیست. برای ارسال واقعی باید به API متصل شود.";
+
+    contactNotice.classList.add("is-visible");
+  });
+</script>
+
+</body>
+</html>

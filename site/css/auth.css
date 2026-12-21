@@ -1,0 +1,503 @@
+:root {
+  --bg-dark: #090c10;
+  --bg-card: rgba(18, 23, 33, 0.85);
+  --bg-input: rgba(11, 14, 20, 0.75);
+  --border-glass: rgba(255, 255, 255, 0.1);
+  --border-gold: rgba(245, 184, 29, 0.45);
+  --gold: #f5b81d;
+  --gold-hover: #ffca3a;
+  --gold-glow: rgba(245, 184, 29, 0.25);
+  --text-light: #f8fafc;
+  --text-muted: #94a3b8;
+  --success: #22c55e;
+  --success-bg: rgba(34, 197, 94, 0.12);
+  --radius-xl: 20px;
+  --radius-md: 12px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif;
+}
+
+body {
+  background-color: var(--bg-dark);
+  background-image: 
+    radial-gradient(circle at 15% 20%, rgba(245, 184, 29, 0.12) 0%, transparent 45%),
+    radial-gradient(circle at 85% 80%, rgba(245, 184, 29, 0.08) 0%, transparent 45%),
+    url('../img/home-hero.webp');
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  color: var(--text-light);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  direction: rtl;
+  position: relative;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(9, 12, 16, 0.92) 0%, rgba(13, 18, 26, 0.86) 100%);
+  backdrop-filter: blur(8px);
+  z-index: 0;
+}
+
+/* هدر مینیمال */
+.auth-header {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.brand-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--text-light);
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.brand-logo span {
+  color: var(--gold);
+}
+
+.back-home {
+  color: var(--text-muted);
+  text-decoration: none;
+  font-size: 0.9rem;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--border-glass);
+  background: rgba(255, 255, 255, 0.04);
+  transition: all 0.25s;
+}
+
+.back-home:hover {
+  color: var(--gold);
+  border-color: var(--border-gold);
+}
+
+/* کانتینر اصلی دو ستونه */
+.auth-container {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 1120px;
+  margin: auto;
+  padding: 16px 24px 40px;
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  gap: 32px;
+  align-items: stretch;
+}
+
+/* ستون معرفی برند (سمت راست) */
+.brand-showcase {
+  background: linear-gradient(165deg, rgba(22, 28, 40, 0.85) 0%, rgba(12, 15, 22, 0.95) 100%);
+  border: 1px solid var(--border-glass);
+  border-radius: var(--radius-xl);
+  padding: 40px 36px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+}
+
+.brand-showcase::after {
+  content: "";
+  position: absolute;
+  top: -80px;
+  left: -80px;
+  width: 240px;
+  height: 240px;
+  background: radial-gradient(circle, rgba(245, 184, 29, 0.2) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.showcase-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(245, 184, 29, 0.12);
+  border: 1px solid var(--border-gold);
+  color: var(--gold);
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  width: fit-content;
+}
+
+.showcase-title {
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.4;
+  margin: 20px 0 12px;
+}
+
+.showcase-title span {
+  color: var(--gold);
+}
+
+.showcase-desc {
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  line-height: 1.8;
+}
+
+.showcase-visual {
+  margin: 28px 0;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--border-glass);
+  position: relative;
+  box-shadow: 0 15px 30px rgba(0, 0, 0, 0.45);
+}
+
+.showcase-visual img {
+  width: 100%;
+  height: 210px;
+  object-fit: cover;
+  display: block;
+}
+
+.showcase-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border-glass);
+}
+
+.stat-box strong {
+  display: block;
+  font-size: 1.25rem;
+  color: var(--gold);
+  font-weight: 800;
+}
+
+.stat-box span {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+/* ستون فرم‌ها (سمت چپ) */
+.auth-card {
+  background: var(--bg-card);
+  backdrop-filter: blur(20px);
+  border: 1px solid var(--border-glass);
+  border-radius: var(--radius-xl);
+  padding: 36px 36px;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.65);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* تب‌های ورود و ثبت‌نام */
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: rgba(9, 12, 16, 0.85);
+  padding: 5px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-glass);
+  margin-bottom: 24px;
+}
+
+.tab-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  padding: 11px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.tab-btn.active {
+  background: var(--gold);
+  color: #090c10;
+  box-shadow: 0 4px 15px var(--gold-glow);
+}
+
+/* سوییچر روش ورود */
+.method-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.method-btn {
+  background: var(--bg-input);
+  border: 1px solid var(--border-glass);
+  color: var(--text-muted);
+  padding: 10px;
+  border-radius: 10px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.method-btn.active {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: rgba(245, 184, 29, 0.08);
+}
+
+/* فرم‌ها و ورودی‌ها */
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.form-group {
+  margin-bottom: 16px;
+}
+
+.form-group label {
+  display: block;
+  font-size: 0.83rem;
+  color: #cbd5e1;
+  margin-bottom: 7px;
+  font-weight: 500;
+}
+
+.input-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.input-icon {
+  position: absolute;
+  right: 14px;
+  color: var(--text-muted);
+  pointer-events: none;
+  display: flex;
+}
+
+.input-box input,
+.input-box select {
+  width: 100%;
+  background: var(--bg-input);
+  border: 1px solid var(--border-glass);
+  border-radius: var(--radius-md);
+  padding: 12px 42px 12px 14px;
+  color: var(--text-light);
+  font-size: 0.92rem;
+  transition: all 0.2s ease;
+}
+
+.input-box input::placeholder {
+  color: #475569;
+}
+
+.input-box input:focus,
+.input-box select:focus {
+  outline: none;
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(245, 184, 29, 0.15);
+  background: rgba(15, 20, 29, 0.95);
+}
+
+.input-box select {
+  cursor: pointer;
+  appearance: none;
+  padding-left: 38px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23f5b81d'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: left 12px center;
+  background-size: 18px;
+}
+
+.input-box select option {
+  background: #121721;
+  color: #f8fafc;
+}
+
+/* آیکون چشم نمایش/مخفی‌سازی رمز */
+.eye-toggle {
+  position: absolute;
+  left: 12px;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 4px;
+  display: flex;
+  transition: color 0.2s;
+}
+
+.eye-toggle:hover {
+  color: var(--gold);
+}
+
+.pass-input {
+  padding-left: 42px !important;
+}
+
+/* دکمه ارسال کد پیامکی داخل اینپوت */
+.otp-btn {
+  position: absolute;
+  left: 6px;
+  background: rgba(245, 184, 29, 0.15);
+  border: 1px solid var(--border-gold);
+  color: var(--gold);
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.otp-btn:hover:not(:disabled) {
+  background: var(--gold);
+  color: #090c10;
+}
+
+.otp-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* چک‌لیست ۴ شرط امنیت رمز عبور */
+.security-checklist {
+  background: rgba(9, 12, 16, 0.65);
+  border: 1px solid var(--border-glass);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.check-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  transition: all 0.25s ease;
+}
+
+.check-circle {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid #475569;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  color: transparent;
+  flex-shrink: 0;
+  transition: all 0.25s ease;
+}
+
+.check-item.passed {
+  color: var(--success);
+  font-weight: 600;
+}
+
+.check-item.passed .check-circle {
+  background: var(--success);
+  border-color: var(--success);
+  color: #090c10;
+  font-weight: 900;
+  box-shadow: 0 0 10px rgba(34, 197, 94, 0.4);
+}
+
+/* دکمه اصلی طلایی */
+.btn-gold {
+  width: 100%;
+  background: linear-gradient(135deg, #f5b81d 0%, #e0a106 100%);
+  color: #090c10;
+  border: none;
+  border-radius: var(--radius-md);
+  padding: 13px;
+  font-size: 1rem;
+  font-weight: 800;
+  cursor: pointer;
+  margin-top: 8px;
+  box-shadow: 0 8px 20px var(--gold-glow);
+  transition: all 0.25s ease;
+}
+
+.btn-gold:hover:not(:disabled) {
+  background: linear-gradient(135deg, #ffca3a 0%, #f5b81d 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 12px 24px rgba(245, 184, 29, 0.35);
+}
+
+.btn-gold:disabled {
+  background: #334155;
+  color: #64748b;
+  box-shadow: none;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.form-links {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 12px 0 16px;
+  font-size: 0.83rem;
+}
+
+.text-link {
+  background: none;
+  border: none;
+  color: var(--gold);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.text-link:hover {
+  text-decoration: underline;
+}
+
+.hidden {
+  display: none !important;
+}
+
+@media (max-width: 920px) {
+  .auth-container {
+    grid-template-columns: 1fr;
+  }
+  .brand-showcase {
+    display: none;
+  }
+  .auth-card {
+    padding: 28px 22px;
+  }
+  .form-row, .security-checklist {
+    grid-template-columns: 1fr;
+  }
+}

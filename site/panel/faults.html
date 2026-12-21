@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>مدیریت و تایید خرابی‌ها | سوخت‌یار</title>
+  <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
+  <link rel="stylesheet" href="panel.css">
+</head>
+<body hidden>
+
+  <aside class="sidebar">
+    <div>
+      <div class="sidebar-brand">
+        <div class="brand-title">سوخت<span>‌یار</span></div>
+      </div>
+
+      <div class="station-status-box">
+        <strong>پنل مدیریت جایگاه</strong>
+        <span class="online-badge"><span class="online-dot"></span> جایگاه آزادی - آنلاین</span>
+      </div>
+
+      <ul class="nav-menu">
+        <li class="nav-item"><a href="dashboard.html">داشبورد و مانیتورینگ</a></li>
+        <li class="nav-item"><a href="stations.html">وضعیت نازل‌ها و تجهیزات</a></li>
+        <li class="nav-item active"><a href="faults.html">مدیریت و تایید خرابی‌ها</a></li>
+        <li class="nav-item"><a href="calendar.html">تکنسین‌ها و ماموریت‌ها</a></li>
+        <li class="nav-item"><a href="maint-history.html">تاریخچه تعمیرات و سرویس</a></li>
+        <li class="nav-item"><a href="reports.html">گزارش‌های عملکرد</a></li>
+        <li class="nav-item"><a href="assets-operators.html">امکانات، قطعات و اپراتورها</a></li>
+        <li class="nav-item"><a href="settings.html">تنظیمات جایگاه</a></li>
+      </ul>
+    </div>
+
+    <div class="sidebar-profile">
+      <div class="profile-info">
+        <img src="../img/role-manager.webp" alt="مدیر جایگاه" class="profile-avatar">
+        <div class="profile-text">
+          <h4>مهندس علی رضایی</h4>
+          <span>مدیر جایگاه</span>
+        </div>
+      </div>
+      <button type="button" class="notif-icon-btn" onclick="logoutUser()" title="خروج">↪</button>
+    </div>
+  </aside>
+
+  <main class="main-wrapper">
+    <header class="topbar">
+      <div class="search-box">
+        <input type="text" placeholder="جستجو در خرابی‌ها...">
+      </div>
+      <div class="topbar-actions">
+        <a href="dashboard.html" class="btn-new-fault">← بازگشت به داشبورد</a>
+      </div>
+    </header>
+
+    <div class="page-header">
+      <div class="breadcrumb">پنل مدیریت / <span>مدیریت و تایید خرابی‌ها</span></div>
+      <div class="system-health-pill"><span class="online-dot"></span> ۳ خرابی فعال</div>
+    </div>
+
+    <section class="panel-box">
+      <div class="box-header">
+        <h3>لیست خرابی‌های ثبت‌شده جایگاه</h3>
+      </div>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>کد</th>
+              <th>تجهیز / نازل</th>
+              <th>شرح خرابی</th>
+              <th>اولویت</th>
+              <th>وضعیت</th>
+              <th>عملیات</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="code-badge">#1042</span></td>
+              <td>نازل ۴ (سکو ۲)</td>
+              <td>نقص در قطع‌کن اتوماتیک</td>
+              <td><span class="status-pill pill-err">فوری</span></td>
+              <td><span class="badge-repair">در دست تعمیر</span></td>
+              <td>
+                <button type="button" class="status-pill pill-ok" style="border:none; cursor:pointer;" onclick="this.closest('tr').querySelector('td:nth-child(5)').innerHTML='<span class=\'badge-done\'>تایید و بسته شد</span>'">تایید اتمام</button>
+              </td>
+            </tr>
+            <tr>
+              <td><span class="code-badge">#1041</span></td>
+              <td>تلمبه ۶</td>
+              <td>افت فشار هیدرولیک</td>
+              <td><span class="status-pill pill-warn">متوسط</span></td>
+              <td><span class="badge-dispatch">در انتظار تایید</span></td>
+              <td>
+                <button type="button" class="status-pill pill-warn" style="border:none; cursor:pointer;" onclick="this.closest('tr').querySelector('td:nth-child(5)').innerHTML='<span class=\'badge-repair\'>ارجاع به تکنسین</span>'">ارجاع به فنی</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="panel.js"></script>
+
+<script src="../js/auth.js" data-guard="station_manager" data-login="../login.html" data-home="/site/index.html"></script>
+</body>
+</html>

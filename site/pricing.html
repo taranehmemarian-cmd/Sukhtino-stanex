@@ -1,0 +1,753 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101720">
+  <meta name="description" content="تعرفه‌های رسمی و طرح‌های اشتراک سامانه سوخت‌یار">
+
+  <title>تعرفه‌ها | سوخت‌یار</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/home-v2-tokens.css">
+  <link rel="stylesheet" href="css/home-v2.css">
+
+  <style>
+    :root {
+      --ink:#111923;
+      --ink2:#171f2a;
+      --yellow:#ffc928;
+      --yellow2:#f6b900;
+      --muted:#aeb6c2;
+      --paper:#f1f3f8;
+      --white:#fff;
+    }
+
+    * { box-sizing:border-box; }
+    html { scroll-behavior:smooth; }
+
+    body {
+      margin:0;
+      font-family:'Vazirmatn',Tahoma,sans-serif;
+      background:var(--paper);
+      color:#111923;
+    }
+
+    a { color:inherit;text-decoration:none; }
+    button { font:inherit; }
+
+    /* HERO */
+
+    .hero {
+      height:242px;
+      position:relative;
+      overflow:hidden;
+      background:#101720;
+      isolation:isolate;
+      color:#fff;
+    }
+
+    .hero:before {
+      content:'';
+      position:absolute;
+      inset:0;
+      z-index:-2;
+      background:url('assets/tariffs-hero.webp') left center/auto 100% no-repeat;
+    }
+
+    .hero:after {
+      content:'';
+      position:absolute;
+      inset:0;
+      z-index:-1;
+      background:
+        linear-gradient(90deg,rgba(13,19,27,.02) 0%,rgba(13,19,27,.13) 37%,rgba(13,19,27,.88) 58%,#101720 100%),
+        linear-gradient(0deg,rgba(9,15,22,.22),transparent 50%);
+    }
+
+    .hero-inner {
+      width:min(1260px,calc(100% - 48px));
+      height:100%;
+      margin:auto;
+      display:flex;
+      align-items:center;
+      justify-content:flex-start;
+    }
+
+    .hero-copy {
+      width:51%;
+      text-align:right;
+      padding-top:2px;
+    }
+
+    .eyebrow {
+      color:var(--yellow);
+      font-weight:800;
+      font-size:16px;
+      margin:0 0 11px;
+    }
+
+    .hero h1 {
+      font-size:clamp(25px,2.4vw,36px);
+      line-height:1.55;
+      margin:0 0 8px;
+      font-weight:900;
+      letter-spacing:-.7px;
+    }
+
+    .hero h1 span { color:var(--yellow); }
+
+    .hero p {
+      font-size:15px;
+      color:#d2d6dc;
+      margin:0;
+      line-height:2;
+    }
+
+    /* MAIN */
+
+    .main {
+      width:min(1356px,calc(100% - 48px));
+      margin:31px auto 34px;
+    }
+
+    .plans {
+      display:grid;
+      grid-template-columns:1fr 1fr 1fr .94fr;
+      gap:16px;
+      align-items:stretch;
+      direction:rtl;
+    }
+
+    .plan {
+      min-height:310px;
+      border-radius:17px;
+      background:linear-gradient(145deg,#171f29,#111821);
+      color:#fff;
+      padding:27px 28px 14px;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      text-align:center;
+      position:relative;
+      box-shadow:0 7px 15px rgba(19,28,40,.11);
+      border:1px solid rgba(255,255,255,.06);
+    }
+
+    .plan.featured {
+      border:2px solid var(--yellow);
+      background:radial-gradient(ellipse at 50% 25%,#393321 0%,#1d2020 58%,#141b23 100%);
+      box-shadow:0 0 0 4px rgba(255,201,40,.08),0 8px 22px rgba(226,171,0,.2);
+      padding-top:43px;
+    }
+
+    .ribbon {
+      position:absolute;
+      top:-12px;
+      left:50%;
+      transform:translateX(-50%);
+      white-space:nowrap;
+      background:var(--yellow);
+      color:#151a20;
+      border-radius:20px;
+      padding:6px 19px;
+      font-size:12px;
+      font-weight:900;
+      box-shadow:0 4px 12px #0003;
+    }
+
+    .plan-tag {
+      position:absolute;
+      top:8px;
+      left:50%;
+      transform:translateX(-50%);
+      background:#8c99aa;
+      color:white;
+      border-radius:20px;
+      padding:5px 17px;
+      font-size:11px;
+      white-space:nowrap;
+    }
+
+    .plan-title {
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap:11px;
+      margin:17px 0 3px;
+      font-size:23px;
+      font-weight:900;
+    }
+
+    .plan-title .symbol {
+      font-size:25px;
+      color:var(--yellow);
+      line-height:1;
+    }
+
+    .plan-subtitle {
+      font-size:14px;
+      color:#b9c0ca;
+      margin:4px 0 13px;
+      min-height:25px;
+    }
+
+    .price {
+      font-size:22px;
+      font-weight:900;
+      margin:0 0 12px;
+      white-space:nowrap;
+    }
+
+    .price small {
+      font-size:15px;
+      font-weight:600;
+    }
+
+    .features {
+      list-style:none;
+      padding:0;
+      margin:0 auto 13px;
+      text-align:right;
+      width:max-content;
+      max-width:100%;
+      font-size:13px;
+      line-height:2.05;
+      color:#e0e3e8;
+    }
+
+    .features li {
+      position:relative;
+      padding-right:23px;
+      white-space:nowrap;
+    }
+
+    .features li:before {
+      content:'✓';
+      position:absolute;
+      right:0;
+      color:var(--yellow);
+      font-size:18px;
+      font-weight:900;
+      top:-2px;
+    }
+
+    .plan-button {
+      height:39px;
+      border-radius:24px;
+      border:1.5px solid var(--yellow);
+      color:var(--yellow);
+      background:transparent;
+      width:100%;
+      margin-top:auto;
+      font-size:14px;
+      font-weight:800;
+      display:grid;
+      place-items:center;
+      transition:.2s;
+    }
+
+    .plan-button:hover { background:rgba(255,201,40,.1); }
+
+    .featured .plan-button {
+      background:var(--yellow);
+      color:#171b20;
+      border-color:var(--yellow);
+    }
+
+    .featured .plan-button:hover { background:#ffda62; }
+
+    /* INFO CARD - DARK GOLD */
+
+    .info-card {
+      background:linear-gradient(145deg,#d6a000 0%,#bd8900 100%);
+      border-radius:17px;
+      box-shadow:0 8px 22px rgba(151,106,0,.22);
+      padding:19px 24px;
+      min-height:310px;
+      display:flex;
+      flex-direction:column;
+      color:#171b20;
+      border:1px solid rgba(255,255,255,.18);
+    }
+
+    .info-card h2 {
+      font-size:20px;
+      margin:0 0 16px;
+      font-weight:900;
+      text-align:center;
+      color:#171b20;
+    }
+
+    .info-list {
+      border-right:1px solid rgba(30,30,30,.22);
+      padding-right:19px;
+      display:flex;
+      flex-direction:column;
+      gap:20px;
+      flex:1;
+      justify-content:center;
+    }
+
+    .info-item {
+      display:flex;
+      align-items:center;
+      gap:12px;
+    }
+
+    .info-icon {
+      flex:0 0 42px;
+      width:42px;
+      height:42px;
+      border-radius:50%;
+      background:rgba(255,255,255,.38);
+      color:#171b20;
+      display:grid;
+      place-items:center;
+      font-size:22px;
+      box-shadow:0 3px 8px rgba(0,0,0,.08);
+    }
+
+    .info-item strong {
+      display:block;
+      font-size:14px;
+      margin-bottom:3px;
+      color:#171b20;
+      font-weight:900;
+    }
+
+    .info-item small {
+      font-size:12px;
+      color:#352b13;
+    }
+
+    /* FAQ */
+
+    .faq {
+      margin-top:24px;
+      min-height:143px;
+      border-radius:16px;
+      background:linear-gradient(110deg,#171f29,#111923);
+      color:#fff;
+      box-shadow:0 6px 14px rgba(17,25,35,.12);
+      padding:17px 28px;
+      display:grid;
+      grid-template-columns:1fr 245px;
+      gap:20px;
+      align-items:center;
+    }
+
+    .faq-title {
+      grid-column:2;
+      grid-row:1;
+      text-align:right;
+    }
+
+    .faq-title-line {
+      display:flex;
+      align-items:center;
+      gap:12px;
+    }
+
+    .faq-mark {
+      width:34px;
+      height:34px;
+      display:grid;
+      place-items:center;
+      background:var(--yellow);
+      color:#151a20;
+      border-radius:50%;
+      font-weight:900;
+      font-size:21px;
+    }
+
+    .faq h2 {
+      font-size:20px;
+      margin:0;
+      font-weight:900;
+    }
+
+    .faq-title p {
+      color:#c4cad3;
+      font-size:15px;
+      margin:7px 0 0;
+    }
+
+    .faq-list {
+      grid-column:1;
+      grid-row:1;
+      display:flex;
+      flex-direction:column;
+      gap:0;
+    }
+
+    .faq details {
+      border-bottom:1px solid rgba(255,255,255,.035);
+      padding:7px 0;
+    }
+
+    .faq details:last-child { border:0; }
+
+    .faq summary {
+      list-style:none;
+      cursor:pointer;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      font-size:13px;
+      font-weight:600;
+      color:#f2f4f7;
+    }
+
+    .faq summary::-webkit-details-marker { display:none; }
+
+    .faq summary:before {
+      content:'⌄';
+      font-size:20px;
+      color:#fff;
+      order:2;
+    }
+
+    .faq details[open] summary:before {
+      content:'⌃';
+      color:var(--yellow);
+    }
+
+    .faq details p {
+      font-size:12px;
+      color:#b9c1cb;
+      line-height:1.9;
+      margin:8px 20px 2px 0;
+    }
+
+    /* FOOTER */
+
+    .footer {
+      background:#0e151e;
+      color:#d9dee6;
+      min-height:88px;
+      padding:15px 0;
+    }
+
+    .footer-inner {
+      width:min(1260px,calc(100% - 48px));
+      margin:auto;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:20px;
+    }
+
+    .footer-brand {
+      display:flex;
+      align-items:center;
+      gap:12px;
+    }
+
+    .footer-brand .brand { font-size:21px; }
+
+    .footer-brand p {
+      margin:1px 0 0;
+      color:#aeb6c2;
+      font-size:13px;
+    }
+
+    .footer-links {
+      display:flex;
+      gap:32px;
+      font-size:13px;
+      color:#d0d5dd;
+    }
+
+    .footer-links a:hover { color:var(--yellow); }
+
+    /* RESPONSIVE */
+
+    @media(max-width:1050px) {
+      .plans { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .info-card { min-height:280px; }
+      .plan { min-height:300px; }
+      .hero-copy { width:60%; }
+    }
+
+    @media(max-width:700px) {
+      .hero { height:240px; }
+
+      .hero:before {
+        opacity:.5;
+        background-position:25% center;
+      }
+
+      .hero:after {
+        background:linear-gradient(90deg,rgba(13,19,27,.55),rgba(13,19,27,.9) 50%,#101720 100%);
+      }
+
+      .hero-inner { width:calc(100% - 32px); }
+      .hero-copy { width:100%; }
+      .hero h1 { font-size:25px; }
+      .hero p { font-size:13px; }
+      .eyebrow { font-size:14px; }
+
+      .main {
+        width:calc(100% - 28px);
+        margin:22px auto;
+      }
+
+      .plans {
+        grid-template-columns:1fr;
+        gap:18px;
+      }
+
+      .plan {
+        min-height:295px;
+        padding-left:24px;
+        padding-right:24px;
+      }
+
+      .info-card { min-height:260px; }
+
+      .faq {
+        grid-template-columns:1fr;
+        padding:20px;
+        gap:13px;
+      }
+
+      .faq-title,.faq-list {
+        grid-column:1;
+        grid-row:auto;
+      }
+
+      .faq-title { padding-bottom:8px; }
+
+      .footer-inner {
+        width:calc(100% - 30px);
+        flex-direction:column;
+        align-items:flex-start;
+      }
+
+      .footer-links {
+        gap:18px;
+        flex-wrap:wrap;
+      }
+    }
+
+    @media(min-width:701px) and (max-width:1050px) {
+      .faq { grid-template-columns:1fr 210px; }
+
+      .info-card {
+        grid-column:span 2;
+        min-height:200px;
+      }
+
+      .info-list {
+        flex-direction:row;
+        border-right:0;
+        padding:0;
+        align-items:center;
+      }
+
+      .info-item { flex:1; }
+      .info-card h2 { margin-bottom:10px; }
+    }
+  </style>
+</head>
+
+<body class="home-page">
+
+<!-- HEADER -->
+<header class="site-header home-header">
+  <div class="container nav">
+
+    <a class="brand" href="index.html" aria-label="سوخت‌یار، صفحه اصلی">
+      <span class="brand-word">سوخت‌یار</span>
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <path d="M6 21V5.5A2.5 2.5 0 0 1 8.5 3h6A2.5 2.5 0 0 1 17 5.5V21M4 21h15M9 7h5M17 8h1.5A2.5 2.5 0 0 1 21 10.5V17a1.5 1.5 0 0 0 3 0V9l-3-3"/>
+        </svg>
+      </span>
+    </a>
+
+    <button class="nav-toggle"
+            aria-label="باز کردن منو"
+            aria-expanded="false"
+            aria-controls="nav-menu">
+      <span></span>
+      <span></span>
+      <span></span>
+    </button>
+
+    <nav id="nav-menu" class="nav-menu">
+      <ul class="nav-links">
+        <li><a href="index.html">خانه</a></li>
+        <li><a href="features.html">قابلیت‌ها</a></li>
+        <li><a href="how-it-works.html">راهکارها</a></li>
+        <li><a href="for-stations.html">جایگاه‌ها</a></li>
+        <li><a href="for-companies.html">شرکت‌ها</a></li>
+        <li><a href="about.html">درباره ما</a></li>
+        <li><a href="tariffs.html" aria-current="page">تعرفه‌ها</a></li>
+        <li><a href="contact.html">تماس با ما</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        <a class="btn btn-yellow btn-sm" href="login.html">
+          ورود به سامانه <span aria-hidden="true">↗</span>
+        </a>
+        <a class="btn btn-outline btn-sm" href="register.html">
+          ثبت‌نام
+        </a>
+      </div>
+    </nav>
+
+  </div>
+</header>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-inner">
+    <div class="hero-copy">
+      <div class="eyebrow">تعرفه‌های رسمی</div>
+      <h1>طرح متناسب با عملیات <span>خود</span> را انتخاب کنید</h1>
+      <p>تعرفه‌های قابل و متناسب با نیازهای شما با بهترین شرایط و پشتیبانی حرفه‌ای</p>
+    </div>
+  </div>
+</section>
+
+<!-- MAIN -->
+<main class="main">
+
+  <section class="plans" aria-label="پلن‌های اشتراک">
+
+    <article class="plan">
+      <h2 class="plan-title"><span class="symbol">♢</span>پلن پایه</h2>
+      <p class="plan-subtitle">مناسب برای جایگاه‌های کوچک</p>
+      <p class="price">۲,۹۰۰,۰۰۰ <small>تومان</small></p>
+      <ul class="features">
+        <li>مدیریت یک جایگاه</li>
+        <li>گزارش‌های پایه</li>
+        <li>پشتیبانی استاندارد</li>
+      </ul>
+      <a class="plan-button" href="contact.html">انتخاب این پلن</a>
+    </article>
+
+    <article class="plan featured">
+      <span class="ribbon">پرطرفدارترین</span>
+      <h2 class="plan-title"><span class="symbol">☆</span>پلن حرفه‌ای</h2>
+      <p class="plan-subtitle">بهترین انتخاب برای شرکت‌های خدماتی</p>
+      <p class="price">۹,۹۰۰,۰۰۰ <small>تومان</small></p>
+      <ul class="features">
+        <li>مدیریت ۵ تا ۶ جایگاه</li>
+        <li>گزارش‌های جامع</li>
+        <li>پشتیبانی ویژه</li>
+      </ul>
+      <a class="plan-button" href="contact.html">انتخاب این پلن</a>
+    </article>
+
+    <article class="plan">
+      <span class="plan-tag">برای سازمان‌های بزرگ</span>
+      <h2 class="plan-title"><span class="symbol">▣</span>پلن سازمانی</h2>
+      <p class="plan-subtitle">مناسب برای شرکت‌های خدماتی بزرگ</p>
+      <p class="price">توافقی</p>
+      <ul class="features">
+        <li>مدیریت چند جایگاه</li>
+        <li>گزارش‌های پیشرفته</li>
+        <li>پشتیبانی اختصاصی</li>
+      </ul>
+      <a class="plan-button" href="contact.html">تماس با ما</a>
+    </article>
+
+    <aside class="info-card">
+      <h2>اطلاعات تکمیلی</h2>
+
+      <div class="info-list">
+        <div class="info-item">
+          <span class="info-icon">♧</span>
+          <div>
+            <strong>پشتیبانی ۲۴ ساعته</strong>
+            <small>همیشه در کنار شما هستیم</small>
+          </div>
+        </div>
+
+        <div class="info-item">
+          <span class="info-icon">♢</span>
+          <div>
+            <strong>امنیت بالا</strong>
+            <small>اطلاعات شما کاملاً محرمانه است</small>
+          </div>
+        </div>
+
+        <div class="info-item">
+          <span class="info-icon">⚙</span>
+          <div>
+            <strong>انعطاف‌پذیری</strong>
+            <small>قابلیت ارتقا و تغییر پلن در هر زمان</small>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+  </section>
+
+  <!-- FAQ -->
+  <section class="faq" aria-label="سوالات متداول">
+
+    <div class="faq-title">
+      <div class="faq-title-line">
+        <span class="faq-mark">؟</span>
+        <h2>سوالات متداول</h2>
+      </div>
+      <p>پاسخ به سوالات رایج درباره تعرفه‌ها</p>
+    </div>
+
+    <div class="faq-list">
+      <details>
+        <summary>آیا امکان تغییر پلن پس از خرید وجود دارد؟</summary>
+        <p>بله، امکان ارتقا و تغییر پلن متناسب با نیاز مجموعه شما وجود دارد. برای هماهنگی با واحد پشتیبانی تماس بگیرید.</p>
+      </details>
+
+      <details>
+        <summary>هزینه‌ها به چه صورت محاسبه می‌شوند؟</summary>
+        <p>هزینه اشتراک بر اساس پلن انتخابی و سطح خدمات موردنیاز محاسبه می‌شود.</p>
+      </details>
+
+      <details>
+        <summary>آیا تخفیف‌هایی برای شرکت‌های دولتی در نظر گرفته می‌شود؟</summary>
+        <p>برای بررسی شرایط همکاری سازمانی و تخفیف‌های احتمالی با واحد فروش سوخت‌یار در ارتباط باشید.</p>
+      </details>
+    </div>
+
+  </section>
+
+</main>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <div class="footer-inner">
+
+    <div class="footer-brand">
+      <div>
+        <a class="brand" href="index.html">
+          <span class="brand-mark">⛽</span>
+          <span>سوخت‌یار</span>
+        </a>
+        <p>سامانه مدیریت خدمات جایگاه‌های سوخت</p>
+      </div>
+    </div>
+
+    <nav class="footer-links">
+      <a href="contact.html">تماس با ما</a>
+      <a href="privacy.html">حریم خصوصی</a>
+      <a href="terms.html">شرایط استفاده</a>
+    </nav>
+
+  </div>
+</footer>
+
+<script src="js/home-v2.js"></script>
+
+</body>
+</html>

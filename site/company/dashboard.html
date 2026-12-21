@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111a29">
+  <title>داشبورد مدیر شرکت خدماتی | سوخت‌یار</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/company-dashboard-modern.css">
+</head>
+<body hidden>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="dashboard.html">
+      <div class="brand-mark">⛽</div>
+      <div class="brand-name">سوخت‌یار</div>
+      <div class="brand-caption">سامانه مدیریت خدمات</div>
+    </a>
+    <nav class="nav-menu" aria-label="منوی اصلی">
+      <div class="nav-label">منوی اصلی</div>
+      <a class="nav-item active" href="dashboard.html"><span class="nav-icon">▦</span>داشبورد</a>
+      <a class="nav-item" href="missions.html"><span class="nav-icon">⚠</span>درخواست‌ها و ماموریت‌ها</a>
+      <a class="nav-item" href="technicians.html"><span class="nav-icon">♙</span>تعمیرکاران</a>
+      <a class="nav-item" href="maintenance.html"><span class="nav-icon">◷</span>سرویس و نگهداری</a>
+      <a class="nav-item" href="subscription.html"><span class="nav-icon">＄</span>اشتراک و صورتحساب</a>
+      <a class="nav-item" href="calendar.html"><span class="nav-icon">▦</span>تقویم سرویس</a>
+      <div class="nav-label nav-label-spaced">مدیریت و نظارت</div>
+      <a class="nav-item" href="reports.html"><span class="nav-icon">▥</span>گزارش‌ها و عملکرد</a>
+      <a class="nav-item" href="notifications.html"><span class="nav-icon">♧</span>اعلان‌ها</a>
+      <a class="nav-item" href="settings.html"><span class="nav-icon">⚙</span>تنظیمات</a>
+    </nav>
+    <div class="sidebar-bottom">
+      <span class="online-dot"></span><span>سامانه فعال است</span>
+      <small>نسخه ۱.۰.۰</small>
+    </div>
+  </aside>
+
+  <main class="main-area">
+    <header class="topbar">
+      <button class="mobile-menu" id="mobileMenu" type="button" aria-label="باز کردن منو">☰</button>
+      <div class="breadcrumb"><span>سوخت‌یار</span><b>/</b><strong>داشبورد شرکت خدماتی</strong></div>
+      <div class="top-actions">
+        <span class="date-text" id="todayDate"></span>
+        <a class="icon-button notification-trigger" href="notifications.html" title="اعلان‌ها" aria-label="اعلان‌ها">♧</a>
+        <div class="user-chip">
+          <div class="avatar" id="userAvatar">م</div>
+          <div><b id="meName">مدیر شرکت خدماتی</b><small>مدیر شرکت خدماتی</small></div>
+          <span>⌄</span>
+        </div>
+        <a class="logout-link" href="#" data-logout>خروج</a>
+      </div>
+    </header>
+
+    <div class="page-wrap">
+      <section class="page active" id="page-dashboard">
+        <div class="page-heading">
+          <div><h1>داشبورد مدیریت شرکت خدماتی</h1><p>نمای کلی عملکرد و عملیات خدمات سوخت‌رسانی</p></div>
+          <a class="btn btn-primary" href="missions.html">مشاهده درخواست‌ها و ماموریت‌ها</a>
+        </div>
+
+        <div class="stats-grid">
+          <article class="stat-card"><div class="stat-top"><span>درخواست‌های فعال</span><span class="stat-icon yellow">!</span></div><strong id="statActiveFaults">—</strong><div class="stat-foot">در انتظار و در حال رسیدگی</div><div class="sparkline yellow-line">⌁⌁⌁⌁⌁</div></article>
+          <article class="stat-card"><div class="stat-top"><span>ماموریت‌های در حال انجام</span><span class="stat-icon dark">🔧</span></div><strong id="statInProgress">—</strong><div class="stat-foot">در حال تعمیر</div><div class="sparkline">⌁⌁⌁⌁⌁</div></article>
+          <article class="stat-card"><div class="stat-top"><span>تعمیرکاران فعال</span><span class="stat-icon worker">♟</span></div><strong id="statTechnicians">—</strong><div class="stat-foot">نیروهای فعال شرکت</div><div class="sparkline">⌁⌁⌁⌁⌁</div></article>
+          <article class="stat-card"><div class="stat-top"><span>درخواست‌های فوری</span><span class="stat-icon red">!</span></div><strong id="statUrgent">—</strong><div class="stat-foot">نیازمند توجه سریع</div><div class="sparkline red-line">⌁⌁⌁⌁⌁</div></article>
+        </div>
+
+        <div class="dashboard-grid">
+          <section class="panel recent-panel">
+            <div class="panel-heading"><div><h2>درخواست‌های خرابی اخیر</h2><p>آخرین درخواست‌های ثبت‌شده برای شرکت شما</p></div><a class="text-link" href="missions.html">مشاهده همه ←</a></div>
+            <div class="table-wrap"><table><thead><tr><th>کد درخواست</th><th>جایگاه</th><th>نوع خرابی</th><th>اولویت</th><th>وضعیت</th><th>تعمیرکار</th></tr></thead><tbody id="recentFaultRows"><tr><td colspan="6" class="empty-state">در حال دریافت اطلاعات…</td></tr></tbody></table></div>
+          </section>
+          <section class="panel team-panel">
+            <div class="panel-heading"><div><h2>وضعیت تیم تعمیرکاران</h2><p>وضعیت فعالیت نیروهای شرکت</p></div><a class="text-link" href="technicians.html">مشاهده همه ←</a></div>
+            <div class="table-wrap"><table><thead><tr><th>نام تعمیرکار</th><th>تخصص</th><th>وضعیت</th></tr></thead><tbody id="teamRows"><tr><td colspan="3" class="empty-state">در حال دریافت اطلاعات…</td></tr></tbody></table></div>
+          </section>
+          <section class="panel chart-panel">
+            <div class="panel-heading"><div><h2>روند ثبت درخواست‌ها</h2><p>بر اساس داده‌های واقعی سامانه</p></div><span class="chart-caption">هفتگی</span></div>
+            <div class="chart" id="weeklyChart">
+              <div class="y-labels"><span>بیشتر</span><span>متوسط</span><span>کمتر</span><span>۰</span></div>
+              <div class="chart-content"><div class="grid-lines"><i></i><i></i><i></i><i></i></div><div class="bars" id="chartBars"><div class="empty-state">در حال دریافت…</div></div><div class="x-labels" id="chartLabels"></div></div>
+            </div>
+          </section>
+          <section class="panel schedule-preview">
+            <div class="panel-heading"><div><h2>برنامه سرویس‌های پیش‌رو</h2><p>نزدیک‌ترین سرویس‌های برنامه‌ریزی‌شده</p></div><a class="text-link" href="maintenance.html">مدیریت سرویس‌ها ←</a></div>
+            <div class="table-wrap"><table><thead><tr><th>موعد سرویس</th><th>نام جایگاه</th><th>نوع سرویس</th><th>وضعیت</th></tr></thead><tbody id="upcomingRows"><tr><td colspan="4" class="empty-state">در حال دریافت اطلاعات…</td></tr></tbody></table></div>
+          </section>
+        </div>
+        <p class="dashboard-error" id="dashboardError" role="status"></p>
+      </section>
+    </div>
+    <footer class="footer">© سوخت‌یار — سامانه مدیریت خدمات سوخت‌رسانی</footer>
+  </main>
+</div>
+
+<script src="../js/auth.js" data-guard="service_manager" data-login="../login.html" data-panel="dashboard.html"></script>
+<script src="../js/company-dashboard-modern.js"></script>
+</body>
+</html>
