@@ -12,3 +12,9 @@
 .pc :is(h2,h3,p,label,small,li,td){color:var(--text-primary)}
 .pc th{color:var(--text-secondary)}
 .fg>.btn{align-self:end;justify-self:start;min-height:42px}
+/* هماهنگی با قالب تیره پنل */
+.content .pc,.content .card{background:var(--bg-card,#151a24);border-color:var(--border-subtle,rgba(255,255,255,.08));color:var(--text-primary,#f8fafc)}
+.content .pc :is(h2,h3,h4,p,li,label,span,strong,small,th,td),.content .card :is(h2,h3,h4,p,li,label,span,strong,small,th,td){color:var(--text-primary,#f8fafc)}
+.content .pc :is(input,select,textarea){background:var(--bg-input,#0e121a);color:var(--text-primary,#f8fafc);border:1px solid var(--border-subtle,rgba(255,255,255,.15))}
+.content .pc select option{background:#0e121a;color:#f8fafc}
+.content .fg>.btn{align-self:end;justify-self:start;min-height:42px}
