@@ -93,3 +93,16 @@ def register(app, get_connection, get_current_user, access, admin):
         admin(user)
         run(lambda c: c.execute("UPDATE discount_codes SET is_active=1-is_active WHERE id=?", (code_id,)))
         return {"ok": True}
+
+def register_history(app, get_connection, get_current_user, admin):
+    @app.get("/admin/discount-codes/{code_id}/redemptions")
+    def history(code_id: int, user: dict = Depends(get_current_user)):
+        admin(user)
+        c = get_connection()
+        try:
+            ensure(c)
+            return [dict(r) for r in c.execute("""SELECT x.created_at, x.user_id, x.original, x.discount, x.final,
+                i.invoice_number, i.status FROM discount_redemptions x JOIN invoices i ON i.id=x.invoice_id
+                WHERE x.code_id=? ORDER BY x.id DESC""", (code_id,))]
+        finally:
+            c.close()

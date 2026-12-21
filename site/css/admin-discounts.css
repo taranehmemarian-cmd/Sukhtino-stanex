@@ -1,0 +1,4 @@
+.pc .fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.pc .pf{display:grid;gap:6px}
+.pc .tw{overflow-x:auto}
+.pc .tw :is(td,th){padding:8px;text-align:right}
