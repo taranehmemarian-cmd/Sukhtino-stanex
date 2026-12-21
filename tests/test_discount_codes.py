@@ -18,3 +18,10 @@ def test_discount_code_flow(client, world):
     row = client.get("/admin/discount-codes", headers=admin).json()[0]
     history = client.get(f"/admin/discount-codes/{row['id']}/redemptions", headers=admin).json()
     assert row["uses"] == 1 and history[0]["final"] == 80000
+
+
+def test_payment_log_is_admin_only(client, world):
+    admin = _admin_headers(client)
+    assert client.get("/admin/payments", headers=world.headers("mgr")).status_code == 403
+    response = client.get("/admin/payments", headers=admin)
+    assert response.status_code == 200, response.text

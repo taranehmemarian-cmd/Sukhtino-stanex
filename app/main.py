@@ -7274,3 +7274,5 @@ discounts.register(app, get_connection, get_current_user, ensure_subscription_ac
 from app import payment_result
 payment_result.register(app, get_connection, get_current_user, ensure_subscription_account_access)
 discounts.register_history(app, get_connection, get_current_user, require_platform_admin)
+from app import payment_admin
+payment_admin.register(app, get_connection, get_current_user, require_platform_admin)
