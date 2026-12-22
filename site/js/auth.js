@@ -54,7 +54,7 @@
   const form = document.getElementById('loginForm');
   if (form) {
     const msg = document.getElementById('loginMsg');
-    me().then((u) => { if (u) location.replace(home(u)); });
+    // صفحه ورود باید حتی با وجود نشست قبلی نمایش داده شود؛ هدایت فقط پس از ورود موفق انجام می‌شود.
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       msg.textContent = '';
@@ -70,7 +70,7 @@
         if (!r.ok) throw new Error(typeof d.detail === 'string' ? d.detail : 'نام کاربری یا رمز عبور صحیح نیست.');
         sessionStorage.setItem(TOKEN_KEY, d.access_token);
         const u = (await me()) || d.user;   // /auth/me شامل is_platform_admin هم هست
-        location.href = home(u);
+        location.replace(home(u));
       } catch (err) {
         msg.textContent = err.message || 'ورود ناموفق بود.';
       } finally { btn.disabled = false; }

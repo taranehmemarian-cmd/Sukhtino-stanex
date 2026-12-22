@@ -533,3 +533,21 @@ tr:hover td {
   .main-wrapper { margin-right: 0; padding: 16px; }
   .kpi-grid { grid-template-columns: 1fr; }
 }
+
+/* SookhtYar station-manager operational screens */
+.sy-asset-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid #edf0f4}
+.sy-asset-row>div{display:grid;gap:5px;min-width:0}.sy-asset-row small{display:block;color:#667085;font-size:11px;line-height:1.7}
+.sy-linked-fault{color:#b42318!important;font-weight:700}.sy-monitor-meta{font-size:12px;color:#667085;padding:7px 0 12px}
+.sy-unmatched{border:1px solid #fecdca;background:#fffafa}.sy-unmatched p{color:#7a271a;font-size:13px;line-height:1.9}
+button[data-detail],button[data-action]{border:1px solid transparent!important;border-radius:9px!important;padding:8px 12px!important;font:inherit;font-size:12px;font-weight:700;cursor:pointer;transition:.18s ease}
+button[data-detail]{background:#eef4ff!important;color:#1849a9!important;border-color:#d1e0ff!important}
+button[data-detail]:hover{background:#dbeafe!important;transform:translateY(-1px)}
+button[data-action="approve"],button[data-action="confirm"]{background:#ecfdf3!important;color:#027a48!important;border-color:#abefc6!important}
+button[data-action="reject"],button[data-action="reopen"]{background:#fef3f2!important;color:#b42318!important;border-color:#fecdca!important}
+button[data-action]:hover{filter:brightness(.97);transform:translateY(-1px)}
+button[data-action]:disabled{opacity:.55;cursor:wait;transform:none}
+#faultDetailModal section{box-shadow:0 24px 70px #10182833}
+#faultDetailBody h3{margin:22px 0 10px;font-size:15px;color:#1d2939}
+#faultDetailBody p{line-height:1.9;color:#475467}
+#faultDetailBody small{color:#667085}
+@media(max-width:640px){.sy-asset-row{align-items:flex-start;flex-direction:column}.sy-asset-row .status-pill{align-self:flex-start}}

@@ -23,6 +23,33 @@ document.querySelectorAll('form[data-go]').forEach((f) => {
 });
 
 
+// فرم تماس با ما → ثبت در سرور و ارسال برای مدیر سامانه
+const contactForm = document.getElementById('contact-form');
+if (contactForm) {
+  contactForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const note = document.getElementById('contact-form-notice');
+    const button = contactForm.querySelector('button[type="submit"]');
+    button.disabled = true;
+    note.textContent = 'در حال ارسال…';
+    try {
+      const response = await fetch('/public/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(Object.fromEntries(new FormData(contactForm)))
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(typeof result.detail === 'string' ? result.detail : 'اطلاعات فرم را بررسی کنید.');
+      contactForm.reset();
+      note.textContent = result.message;
+    } catch (error) {
+      note.textContent = error.message || 'ارتباط با سرور برقرار نشد.';
+    } finally {
+      button.disabled = false;
+    }
+  });
+}
+
 // اتصال فرم ورود سایت عمومی به API احراز هویت موجود در سوخت‌یار
 const authLoginForm = document.querySelector('[data-auth-login]');
 if (authLoginForm) {

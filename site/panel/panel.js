@@ -36,7 +36,41 @@
     if(search) search.addEventListener('input',()=>document.querySelectorAll('tbody tr').forEach(row=>row.hidden=!row.textContent.toLowerCase().includes(search.value.trim().toLowerCase())));
     if(location.pathname.endsWith('/dashboard.html')) loadDashboard();
     if(location.pathname.endsWith('/faults.html')) loadFaults();
+    if(location.pathname.endsWith('/stations.html')) loadStationMonitoring();
   });
+
+  async function loadStationMonitoring(){
+    const grid=$('.islands-grid');
+    const health=$('.system-health-pill');
+    if(!grid) return;
+    try {
+      const payload=await api('/station-monitoring-status');
+      const assets=payload.assets||[];
+      const healthy=Number(payload.healthy_count||0);
+      const faulty=Number(payload.faulty_count||0);
+      if(health) health.innerHTML=`<span class="online-dot"></span>${fa(healthy)} تجهیز سالم · ${fa(faulty)} نیازمند پیگیری`;
+      grid.innerHTML=assets.map(asset=>{
+        const isFaulty=asset.monitoring_status==='FAULTY';
+        const pill=isFaulty?'pill-err':'pill-ok';
+        const typeLabel=({platform:'سکو',equipment:'تجهیز',part:'قطعه',facility:'امکانات'}[asset.asset_type]||'تجهیز');
+        const code=asset.code?` · کد ${esc(asset.code)}`:'';
+        const quantity=Number(asset.quantity||1)>1?` · تعداد ${fa(asset.quantity)}`:'';
+        return `<div class="island-card ${isFaulty?'faulty':''}">
+          <div class="island-head"><span>${esc(asset.name)}</span><span class="status-pill ${pill}">${isFaulty?'هشدار':'فعال'}</span></div>
+          <div class="nozzle-row"><span>${typeLabel}${code}${quantity}</span><span class="status-pill ${pill}">${esc(asset.status_label||'سالم')}</span></div>
+        </div>`;
+      }).join('')||'<div class="empty-state">هنوز تجهیزی برای این جایگاه تعریف نشده است. ابتدا از بخش «امکانات، قطعات و اپراتورها» تجهیزات را ثبت کنید.</div>';
+      const search=$('.search-box input');
+      if(search){
+        search.oninput=()=>grid.querySelectorAll('.island-card').forEach(card=>{card.hidden=!card.textContent.toLowerCase().includes(search.value.trim().toLowerCase());});
+      }
+    }catch(error){
+      console.error('Station monitoring API:',error);
+      grid.innerHTML=`<div class="empty-state">دریافت وضعیت تجهیزات از سرور ناموفق بود: ${esc(error.message)}</div>`;
+      if(health) health.textContent='خطا در دریافت وضعیت';
+    }
+  }
+
   async function loadDashboard(){
     try {
       const [faultPayload,stationPayload,notifPayload]=await Promise.all([api('/faults'),api('/stations'),api('/notifications?limit=8')]);

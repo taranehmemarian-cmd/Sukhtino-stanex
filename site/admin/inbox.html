@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>پیام‌ها و درخواست‌ها | سوخت‌یار</title>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/tokens.css"><link rel="stylesheet" href="../css/site.css"><link rel="stylesheet" href="../panel/panel.css"><link rel="stylesheet" href="../css/responsive.css"><link rel="stylesheet" href="../css/role-redesign.css">
+<style>[data-membership-requests] button{border:0;border-radius:8px;padding:8px 12px;cursor:pointer;font:inherit;background:#e8eef5}[data-membership-requests] button[data-approve]{background:#d9f5e5;color:#12683b}[data-membership-requests] button[data-reject]{background:#fee2e2;color:#991b1b}#requestStatus{min-height:24px;color:#176b43}</style>
+<link rel="stylesheet" href="../css/app-shell.css">
+</head>
+<body class="panel" hidden>
+<aside class="side"><a class="brand" href="dashboard.html"><span class="brand-mark">⛽</span><span>سوخت‌یار</span></a><small>مدیر سامانه</small><a class="nl" href="dashboard.html">نمای کلی</a><a class="nl" href="stations.html">جایگاه‌ها</a><a class="nl" href="companies.html">شرکت‌های خدماتی</a><a class="nl" href="membership-requests.html">درخواست‌های عضویت</a><a class="nl" href="users.html">کاربران و نقش‌ها</a><a class="nl on" href="inbox.html">پیام‌ها و اشتراک‌ها</a><div class="me"><b id="meName">مدیر سامانه</b>مدیر سامانه · <a href="#" data-logout>خروج</a></div></aside>
+<div class="mainp"><main class="content"><div class="ph"><div><h1>پیام‌ها و درخواست‌ها</h1><p>فرم‌های تماس با ما و درخواست‌های اشتراک در انتظار</p></div></div>
+<p id="inboxStatus" role="status"></p>
+<section class="pc"><h3>پیام‌های وب‌سایت</h3><div id="messages"></div></section>
+<section class="pc"><h3>درخواست‌های اشتراک در انتظار</h3><div id="subs"></div><p><a href="subscription.html">مدیریت اشتراک و پرداخت</a></p></section></main></div>
+<script src="../js/site.js"></script><script src="../js/auth.js" data-guard="platform_admin" data-login="../login.html" data-panel="dashboard.html"></script>
+<script>
+(() => {
+  const headers = { Authorization: 'Bearer ' + sessionStorage.getItem('sookhtyar_access_token') };
+  const SUBJECT = { demo: 'درخواست دمو', station: 'همکاری جایگاه', company: 'همکاری شرکت', support: 'پشتیبانی', other: 'سایر', subscription: 'اشتراک' };
+  const card = (lines) => { const d = document.createElement('div'); d.style.cssText = 'border-bottom:1px solid #e4e7ec;padding:10px 0'; lines.forEach((t) => { const p = document.createElement('p'); p.textContent = t; d.append(p); }); return d; };
+  async function load() {
+    const r = await fetch('/admin/inbox', { headers });
+    if (!r.ok) { document.getElementById('inboxStatus').textContent = 'دریافت اطلاعات ناموفق بود.'; return; }
+    const data = await r.json();
+    const box = document.getElementById('messages'), subs = document.getElementById('subs');
+    box.replaceChildren(...data.messages.map((m) => {
+      const c = card([`${SUBJECT[m.subject] || m.subject} — ${m.name} — ${m.phone} ${m.email || ''}`, m.message, m.created_at.slice(0, 16).replace('T', ' ')]);
+      if (m.status === 'NEW') {
+        const b = document.createElement('button'); b.className = 'btn btn-yellow btn-sm'; b.textContent = 'پیگیری شد';
+        b.onclick = async () => { await fetch(`/admin/inbox/${m.id}/done`, { method: 'POST', headers }); load(); };
+        c.append(b);
+      } else c.append('✅ پیگیری شده');
+      return c;
+    }));
+    subs.replaceChildren(...data.subscriptions.map((s) => card([`${s.account_name || s.account_id} — طرح ${s.plan_name}`])));
+    if (!data.messages.length) box.textContent = 'پیامی ثبت نشده است.';
+    if (!data.subscriptions.length) subs.textContent = 'درخواست در انتظاری وجود ندارد.';
+  }
+  load();
+})();
+</script>
+<script src="../js/app-shell.js"></script>
+</body></html>

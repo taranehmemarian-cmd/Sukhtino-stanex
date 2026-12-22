@@ -547,6 +547,11 @@ def initialize_database():
         user_columns = {r["name"] for r in connection.execute("PRAGMA table_info(users)").fetchall()}
         if "phone" not in user_columns:
             connection.execute("ALTER TABLE users ADD COLUMN phone TEXT")
+        user_columns = {r["name"] for r in connection.execute("PRAGMA table_info(users)").fetchall()}
+        if "registration_company_name" not in user_columns:
+            connection.execute("ALTER TABLE users ADD COLUMN registration_company_name TEXT")
+        if "registration_station_name" not in user_columns:
+            connection.execute("ALTER TABLE users ADD COLUMN registration_station_name TEXT")
 
         connection.execute("""
             CREATE INDEX IF NOT EXISTS idx_users_company
@@ -1236,6 +1241,9 @@ def initialize_database():
         tech_cols_now = {r['name'] for r in connection.execute('PRAGMA table_info(technicians)').fetchall()}
         if 'specialties_json' not in tech_cols_now:
             connection.execute("ALTER TABLE technicians ADD COLUMN specialties_json TEXT NOT NULL DEFAULT '[]'")
+        tech_cols_now = {r['name'] for r in connection.execute('PRAGMA table_info(technicians)').fetchall()}
+        if 'workplace_station_name' not in tech_cols_now:
+            connection.execute("ALTER TABLE technicians ADD COLUMN workplace_station_name TEXT")
         connection.execute("""CREATE TABLE IF NOT EXISTS auth_otp_codes (
             id INTEGER PRIMARY KEY AUTOINCREMENT, phone TEXT NOT NULL, code_hash TEXT NOT NULL,
             purpose TEXT NOT NULL, expires_at TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0,
@@ -1324,6 +1332,19 @@ class MembershipRequestCreate(BaseModel):
     national_id: str | None = Field(default=None, max_length=30)
 
 
+class PublicUserRegistration(BaseModel):
+    role: Literal["service_manager", "station_manager", "station_operator", "technician"]
+    full_name: str = Field(min_length=2, max_length=150)
+    username: str = Field(min_length=3, max_length=80)
+    phone: str = Field(min_length=10, max_length=30)
+    password: str = Field(min_length=8, max_length=128)
+    company_name: str | None = Field(default=None, max_length=180)
+    station_name: str | None = Field(default=None, max_length=180)
+    national_id: str | None = Field(default=None, max_length=30)
+    station_id: str | None = Field(default=None, max_length=50)
+    specialties: list[str] = Field(default_factory=list, max_length=20)
+
+
 class MembershipRequestDecision(BaseModel):
     decision: Literal["approve", "reject"]
     reason: str | None = Field(default=None, max_length=500)
@@ -1396,6 +1417,7 @@ class StationAssetCreate(BaseModel):
     quantity: int = Field(default=1, ge=1, le=100000)
     status: str = Field(default='ACTIVE', max_length=40)
     notes: str | None = None
+    station_id: str | None = None
 
 class OperatorCreate(BaseModel):
     full_name: str = Field(min_length=2, max_length=150)
@@ -1723,6 +1745,7 @@ def get_current_user(
 
         if (user["role"] in ("service_manager", "technician")
                 and not user["is_platform_admin"]
+                and user["service_company_id"] is not None
                 and user["service_company_is_active"] != 1):
             raise HTTPException(status_code=403, detail="شرکت خدماتی مرتبط با این حساب غیرفعال است.")
 
@@ -1918,10 +1941,13 @@ def reset_password_with_otp(data: dict):
     finally:
         con.close()
 
+FA_DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
+
+
 def find_login_users(connection, identifier: str) -> list:
     """کاربران فعال منطبق: ابتدا نام کاربری، سپس شماره‌ی کاربر یا تعمیرکار."""
     by_username = connection.execute(
-        "SELECT * FROM users WHERE is_active = 1 AND username = ?", (identifier,)
+        "SELECT * FROM users WHERE is_active = 1 AND username = ? COLLATE NOCASE", (identifier,)
     ).fetchall()
     by_phone = connection.execute("""
         SELECT * FROM users
@@ -1957,7 +1983,7 @@ def login(data: LoginRequest):
     connection = get_connection()
 
     try:
-        identifier = data.username.strip()
+        identifier = data.username.strip().translate(FA_DIGITS)
         user = next(
             (
                 candidate for candidate in find_login_users(connection, identifier)
@@ -3409,6 +3435,163 @@ def zarinpal_payment_callback(request: Request):
         connection.close()
 
 
+@app.post("/auth/register", status_code=201)
+def register_public_user(data: PublicUserRegistration):
+    """ساخت مستقیم حساب برای چهار نقش؛ بدون صف تأیید مدیر سامانه."""
+    full_name = data.full_name.strip()
+    username = data.username.strip().translate(FA_DIGITS)
+    phone = re.sub(r"\D", "", data.phone.translate(FA_DIGITS))
+    company_name = (data.company_name or "").strip()
+    station_name = (data.station_name or "").strip()
+    national_id = (data.national_id or "").strip() or None
+    requested_station_id = (data.station_id or "").strip() or None
+    specialties = list(dict.fromkeys(
+        item.strip() for item in data.specialties if isinstance(item, str) and item.strip()
+    ))
+
+    if not re.fullmatch(r"09\d{9}", phone):
+        raise HTTPException(status_code=422, detail="شماره همراه باید ۱۱ رقم و با 09 شروع شود.")
+    if (len(data.password) < 8 or not re.search(r"[A-Z]", data.password)
+            or not re.search(r"[0-9]", data.password)
+            or not re.search(r'[!@#$%^&*(),.?":{}|<>_+=-]', data.password)):
+        raise HTTPException(
+            status_code=422,
+            detail="رمز عبور باید حداقل ۸ نویسه، یک حرف بزرگ انگلیسی، یک عدد و یک کاراکتر خاص داشته باشد."
+        )
+    if data.role == "service_manager" and len(company_name) < 2:
+        raise HTTPException(status_code=422, detail="نام شرکت خدماتی الزامی است.")
+    if data.role in ("station_manager", "station_operator") and len(station_name) < 2:
+        raise HTTPException(status_code=422, detail="نام جایگاه الزامی است.")
+    if data.role == "technician" and not specialties:
+        raise HTTPException(status_code=422, detail="برای ثبت‌نام تکنسین، حداقل یک تخصص وارد کنید.")
+
+    connection = get_connection()
+    try:
+        connection.execute("BEGIN IMMEDIATE")
+        if connection.execute(
+            "SELECT 1 FROM users WHERE username = ? COLLATE NOCASE", (username,)
+        ).fetchone():
+            raise HTTPException(status_code=409, detail="این نام کاربری قبلاً ثبت شده است.")
+
+        service_company_id = None
+        technician_id = None
+        linked_station_id = None
+        registration_company_name = company_name or None
+        registration_station_name = station_name or None
+
+        if data.role == "service_manager":
+            service_company_id = connection.execute(
+                """INSERT INTO service_companies
+                   (company_name, national_id, phone, is_active, created_at)
+                   VALUES (?, ?, ?, 1, ?)""",
+                (company_name, national_id, phone, iran_now())
+            ).lastrowid
+
+        elif data.role == "station_manager":
+            station_key = requested_station_id or ("SELF-" + secrets.token_hex(10).upper())
+            if connection.execute(
+                "SELECT 1 FROM stations WHERE station_id = ?", (station_key,)
+            ).fetchone():
+                raise HTTPException(status_code=409, detail="این شناسه جایگاه قبلاً در سامانه ثبت شده است.")
+            connection.execute(
+                """INSERT INTO stations
+                   (station_id, station_name, phone, verification_status, source, is_active)
+                   VALUES (?, ?, ?, 'SELF_REGISTERED', 'self_registration', 1)""",
+                (station_key, station_name, phone)
+            )
+            linked_station_id = station_key
+
+        elif data.role == "station_operator":
+            station_row = None
+            if requested_station_id:
+                station_row = connection.execute(
+                    """SELECT station_id, station_name FROM stations
+                       WHERE station_id = ? AND is_active = 1""",
+                    (requested_station_id,)
+                ).fetchone()
+                if station_row and station_row["station_name"].strip().casefold() != station_name.casefold():
+                    station_row = None
+            else:
+                matches = connection.execute(
+                    """SELECT station_id, station_name FROM stations
+                       WHERE station_name = ? COLLATE NOCASE AND is_active = 1
+                       ORDER BY id DESC LIMIT 2""",
+                    (station_name,)
+                ).fetchall()
+                if len(matches) == 1:
+                    station_row = matches[0]
+            if station_row:
+                linked_station_id = station_row["station_id"]
+
+        elif data.role == "technician":
+            if company_name:
+                company_matches = connection.execute(
+                    """SELECT id FROM service_companies
+                       WHERE company_name = ? COLLATE NOCASE AND is_active = 1
+                       ORDER BY id DESC LIMIT 2""",
+                    (company_name,)
+                ).fetchall()
+                if len(company_matches) == 1:
+                    service_company_id = company_matches[0]["id"]
+            technician_id = connection.execute(
+                """INSERT INTO technicians
+                   (full_name, phone, specialty, service_company_id, specialties_json,
+                    workplace_station_name, is_active)
+                   VALUES (?, ?, ?, ?, ?, ?, 1)""",
+                (full_name, phone, "، ".join(specialties), service_company_id,
+                 json.dumps(specialties, ensure_ascii=False), station_name or None)
+            ).lastrowid
+
+        user_id = connection.execute(
+            """INSERT INTO users
+               (username, password_hash, full_name, role, technician_id, is_active,
+                token_version, created_at, service_company_id, is_platform_admin, phone,
+                registration_company_name, registration_station_name)
+               VALUES (?, ?, ?, ?, ?, 1, 0, ?, ?, 0, ?, ?, ?)""",
+            (username, hash_password(data.password), full_name, data.role, technician_id,
+             iran_now(), service_company_id, phone, registration_company_name,
+             registration_station_name)
+        ).lastrowid
+
+        if linked_station_id:
+            connection.execute(
+                "INSERT INTO user_stations (user_id, station_id, created_at) VALUES (?, ?, ?)",
+                (user_id, linked_station_id, iran_now())
+            )
+
+        connection.commit()
+        token = create_access_token(user_id, data.role, 0)
+        user_payload = {
+            "id": user_id,
+            "username": username,
+            "full_name": full_name,
+            "role": data.role,
+            "technician_id": technician_id,
+            "is_platform_admin": False
+        }
+        message = "حساب کاربری ساخته شد و اکنون می‌توانید وارد پنل شوید."
+        if data.role == "station_operator" and not linked_station_id:
+            message += " جایگاه واردشده با اطلاعات موجود تطبیق نداشت؛ حساب ساخته شد اما برای ثبت عملیات باید بعداً به جایگاه متصل شود."
+        if data.role == "technician" and not service_company_id and company_name:
+            message += " شرکت واردشده پیدا نشد؛ حساب تکنسین بدون اتصال به شرکت ساخته شد."
+        return {
+            "message": message,
+            "access_token": token,
+            "token_type": "bearer",
+            "user": user_payload
+        }
+    except HTTPException:
+        connection.rollback()
+        raise
+    except Exception as exc:
+        connection.rollback()
+        if "UNIQUE constraint failed: users.username" in str(exc):
+            raise HTTPException(status_code=409, detail="این نام کاربری قبلاً ثبت شده است.")
+        raise
+    finally:
+        connection.close()
+
+
 @app.post("/membership-requests", status_code=201)
 def create_membership_request(data: MembershipRequestCreate):
     """ثبت درخواست عضویت؛ ایجاد حساب تنها پس از تأیید مدیر کل انجام می‌شود."""
@@ -4228,7 +4411,8 @@ def get_faults(current_user: dict = Depends(get_current_user)):
             SELECT
                 fr.*, s.station_name, s.city_or_district,
                 t.id AS technician_id, t.full_name AS technician_name,
-                fa.technician_id AS assigned_technician_id
+                fa.technician_id AS assigned_technician_id,
+                fa.assigned_at AS technician_assigned_at
             FROM fault_reports AS fr
             LEFT JOIN stations AS s ON fr.station_id = s.station_id
             LEFT JOIN fault_assignments AS fa
@@ -4519,6 +4703,81 @@ def reset_technician_password(technician_id: int, data: AdminPasswordReset, curr
         con.commit(); return {'message':'رمز تکنسین بازنشانی شد و نشست‌های قبلی باطل شدند.'}
     finally: con.close()
 
+
+@app.get("/station-monitoring-status", dependencies=[Depends(get_current_user)])
+def get_station_monitoring_status(station_id: str | None = None, current_user: dict = Depends(require_roles("station_manager"))):
+    """
+    وضعیت مانیتورینگ از تجهیزات تعریف‌شده و خرابی‌های تأییدشده استخراج می‌شود.
+    خرابی فقط وقتی روی تجهیز اثر می‌گذارد که affected_area دقیقاً با نام یا کد همان تجهیز منطبق باشد.
+    درخواست‌های در انتظار تأیید یا ردشده هیچ تغییری در وضعیت تجهیز ایجاد نمی‌کنند.
+    """
+    connection = get_connection()
+    try:
+        allowed_ids = _manager_station_ids(connection, current_user["id"])
+        if not allowed_ids:
+            return {"station_id": None, "assets": [], "healthy_count": 0, "faulty_count": 0}
+        target_id = station_id or allowed_ids[0]
+        if target_id not in allowed_ids:
+            raise HTTPException(status_code=403, detail="دسترسی به این جایگاه مجاز نیست.")
+
+        def normalize_asset_key(value):
+            value = str(value or "").strip()
+            return value.translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")).casefold()
+
+        assets = connection.execute(
+            "SELECT id, station_id, asset_type, name, code, quantity, status, notes FROM station_assets WHERE station_id=? ORDER BY asset_type, id",
+            (target_id,)
+        ).fetchall()
+        faults = connection.execute("""
+            SELECT id, equipment_type, description, affected_area, priority, workflow_status, status, created_at
+            FROM fault_reports
+            WHERE station_id=?
+              AND workflow_status IN ('PUBLISHED','IN_PROGRESS','WAITING_CONFIRMATION','REASSIGNMENT_REQUESTED')
+            ORDER BY id DESC
+        """, (target_id,)).fetchall()
+
+        result = []
+        for row in assets:
+            asset = dict(row)
+            keys = {normalize_asset_key(asset.get("name")), normalize_asset_key(asset.get("code"))}
+            keys.discard("")
+            linked = next((dict(f) for f in faults if normalize_asset_key(f["affected_area"]) in keys), None)
+            if linked:
+                wf = linked.get("workflow_status")
+                if wf == "PUBLISHED":
+                    label, state = "نیازمند تعمیر", "FAULTY"
+                elif wf == "WAITING_CONFIRMATION":
+                    label, state = "در انتظار تأیید تعمیر", "FAULTY"
+                else:
+                    label, state = "در حال تعمیر", "FAULTY"
+                asset.update({
+                    "monitoring_status": state,
+                    "status_label": label,
+                    "fault_type": linked.get("equipment_type"),
+                    "fault_id": linked.get("id"),
+                    "fault_priority": linked.get("priority"),
+                })
+            else:
+                is_active = str(asset.get("status") or "ACTIVE").upper() in ("ACTIVE", "HEALTHY", "OK")
+                asset.update({
+                    "monitoring_status": "HEALTHY" if is_active else "INACTIVE",
+                    "status_label": "سالم" if is_active else "غیرفعال",
+                    "fault_type": None,
+                    "fault_id": None,
+                    "fault_priority": None,
+                })
+            result.append(asset)
+
+        return {
+            "station_id": target_id,
+            "assets": result,
+            "healthy_count": sum(1 for item in result if item["monitoring_status"] == "HEALTHY"),
+            "faulty_count": sum(1 for item in result if item["monitoring_status"] == "FAULTY"),
+        }
+    finally:
+        connection.close()
+
+
 @app.get('/station-assets', dependencies=[Depends(get_current_user)])
 def list_station_assets(station_id: str | None = None, current_user: dict = Depends(require_roles('station_manager'))):
     con=get_connection()
@@ -4537,7 +4796,9 @@ def create_station_asset(data: StationAssetCreate, current_user: dict = Depends(
     try:
         ids=_manager_station_ids(con,current_user['id'])
         if not ids: raise HTTPException(403,'برای حساب شما جایگاهی ثبت نشده است.')
-        cur=con.execute('INSERT INTO station_assets(station_id,asset_type,name,code,quantity,status,notes,created_by) VALUES(?,?,?,?,?,?,?,?)',(ids[0],data.asset_type,data.name.strip(),data.code,data.quantity,data.status,data.notes,current_user['id']))
+        target = data.station_id or ids[0]
+        if target not in ids: raise HTTPException(403,'دسترسی به این جایگاه مجاز نیست.')
+        cur=con.execute('INSERT INTO station_assets(station_id,asset_type,name,code,quantity,status,notes,created_by) VALUES(?,?,?,?,?,?,?,?)',(target,data.asset_type,data.name.strip(),data.code,data.quantity,data.status,data.notes,current_user['id']))
         con.commit(); return {'id':cur.lastrowid,'message':'دارایی جایگاه ثبت شد.'}
     finally: con.close()
 
@@ -4583,6 +4844,37 @@ def reset_operator_password(user_id: int, data: AdminPasswordReset, current_user
         if not cur.rowcount: raise HTTPException(404,'اپراتور در جایگاه شما پیدا نشد.')
         con.commit(); return {'message':'رمز اپراتور بازنشانی شد.'}
     finally: con.close()
+
+
+@app.get('/station-technicians', dependencies=[Depends(get_current_user)])
+def list_station_technicians(current_user: dict = Depends(require_roles('station_manager'))):
+    """تکنسین‌های شرکت خدماتی دارای قرارداد فعال با جایگاه‌های تحت مدیریت."""
+    con = get_connection()
+    try:
+        station_ids = _manager_station_ids(con, current_user['id'])
+        if not station_ids:
+            return {'technicians': []}
+        placeholders = ','.join('?' * len(station_ids))
+        rows = con.execute(f"""
+            SELECT DISTINCT
+                t.id, t.full_name, t.phone, t.specialty, t.specialties_json,
+                t.is_active, sc.company_name, s.station_id, s.station_name,
+                EXISTS(
+                    SELECT 1 FROM users u
+                    WHERE u.technician_id=t.id AND u.role='technician' AND u.is_active=1
+                ) AS has_active_account
+            FROM technicians t
+            JOIN station_service_contracts c
+              ON c.service_company_id=t.service_company_id AND c.status='ACTIVE'
+            JOIN stations s ON s.station_id=c.station_id
+            JOIN service_companies sc ON sc.id=t.service_company_id
+            WHERE c.station_id IN ({placeholders})
+            ORDER BY s.station_name, t.full_name
+        """, station_ids).fetchall()
+        return {'technicians': [dict(row) for row in rows]}
+    finally:
+        con.close()
+
 
 # =========================================================
 # مدیریت تعمیرکاران
@@ -5775,6 +6067,100 @@ def get_technicians_report(current_user: dict = Depends(get_current_user)):
         }
 
 
+    finally:
+        connection.close()
+
+
+# ---------- پیام‌های «تماس با ما»، صندوق درخواست‌های مدیر سامانه و سطح دسترسی ----------
+def initialize_contact_messages():
+    connection = get_connection()
+    try:
+        connection.execute("""CREATE TABLE IF NOT EXISTS contact_messages (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, phone TEXT NOT NULL,
+            email TEXT, subject TEXT NOT NULL, message TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'NEW', created_at TEXT NOT NULL)""")
+        connection.commit()
+    finally:
+        connection.close()
+
+
+initialize_contact_messages()
+
+
+class ContactMessageCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=150)
+    phone: str = Field(min_length=7, max_length=30)
+    email: str | None = Field(default=None, max_length=180)
+    subject: Literal["demo", "station", "company", "support", "other", "subscription"]
+    message: str = Field(min_length=2, max_length=3000)
+
+
+@app.post("/public/contact", status_code=201)
+def create_contact_message(data: ContactMessageCreate):
+    phone = data.phone.translate(FA_DIGITS).strip()
+    connection = get_connection()
+    try:
+        recent = connection.execute(
+            "SELECT COUNT(*) FROM contact_messages WHERE phone = ? AND substr(created_at, 1, 13) = ?",
+            (phone, iran_now()[:13])).fetchone()[0]
+        if recent >= 5:
+            raise HTTPException(status_code=429, detail="تعداد پیام‌ها زیاد است؛ کمی بعد دوباره تلاش کنید.")
+        message_id = connection.execute(
+            """INSERT INTO contact_messages (name, phone, email, subject, message, created_at)
+               VALUES (?, ?, ?, ?, ?, ?)""",
+            (data.name.strip(), phone, (data.email or "").strip() or None,
+             data.subject, data.message.strip(), iran_now())).lastrowid
+        admins = [r["id"] for r in connection.execute(
+            "SELECT id FROM users WHERE is_platform_admin = 1 AND is_active = 1").fetchall()]
+        create_notification(connection, "contact_message", "پیام جدید از وب‌سایت",
+                            f"{data.name.strip()} ({phone}) پیام تازه‌ای فرستاد.",
+                            "contact_message", message_id, admins,
+                            event_key=f"contact_message:{message_id}")
+        connection.commit()
+        return {"message": "پیام شما ثبت شد و برای مدیر سامانه ارسال شد.", "id": message_id}
+    finally:
+        connection.close()
+
+
+@app.get("/admin/inbox")
+def admin_inbox(current_user: dict = Depends(get_current_user)):
+    require_platform_admin(current_user)
+    connection = get_connection()
+    try:
+        messages = connection.execute("SELECT * FROM contact_messages ORDER BY id DESC LIMIT 200").fetchall()
+        subscriptions = connection.execute("""
+            SELECT s.id, s.account_type, s.account_id, s.status, p.name AS plan_name,
+                   COALESCE(st.station_name, sc.company_name) AS account_name
+            FROM subscriptions s JOIN subscription_plans p ON p.id = s.plan_id
+            LEFT JOIN stations st ON s.account_type = 'station' AND st.station_id = s.account_id
+            LEFT JOIN service_companies sc ON s.account_type = 'service_company' AND CAST(sc.id AS TEXT) = s.account_id
+            WHERE s.status = 'PENDING' ORDER BY s.id DESC""").fetchall()
+        return {"messages": [dict(r) for r in messages], "subscriptions": [dict(r) for r in subscriptions]}
+    finally:
+        connection.close()
+
+
+@app.post("/admin/inbox/{message_id}/done")
+def admin_inbox_done(message_id: int, current_user: dict = Depends(get_current_user)):
+    require_platform_admin(current_user)
+    connection = get_connection()
+    try:
+        changed = connection.execute("UPDATE contact_messages SET status = 'DONE' WHERE id = ?", (message_id,)).rowcount
+        if not changed:
+            raise HTTPException(status_code=404, detail="پیام پیدا نشد.")
+        connection.commit()
+        return {"message": "پیگیری شد."}
+    finally:
+        connection.close()
+
+
+@app.get("/subscriptions/me/features")
+def my_subscription_features(current_user: dict = Depends(get_current_user)):
+    connection = get_connection()
+    try:
+        tier, _ = get_user_subscription_tier(connection, current_user)
+        return {"tier": tier, "features": sorted(TIER_FEATURES.get(tier, TIER_FEATURES["free"])),
+                "tiers": {name: sorted(items) for name, items in TIER_FEATURES.items()}}
     finally:
         connection.close()
 

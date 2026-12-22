@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ورود و ثبت‌نام | سوخت‌یار - مدیریت هوشمند جایگاه‌ها</title>
+  <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
+  <link rel="stylesheet" href="css/auth.css">
+</head>
+<body>
+
+  <!-- هدر صفحه -->
+  <header class="auth-header">
+    <a href="index.html" class="brand-logo">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#f5b81d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 22V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v17"/>
+        <path d="M15 10h2a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2a2 2 0 0 0 2-2V9.83a2 2 0 0 0-.59-1.42L18 4"/>
+        <path d="M3 22h12"/>
+        <path d="M7 8h4"/>
+      </svg>
+      سوخت<span>‌یار</span>
+    </a>
+    <a href="index.html" class="back-home">بازگشت به صفحه اصلی ←</a>
+  </header>
+
+  <!-- بدنه اصلی -->
+  <main class="auth-container">
+    
+    <!-- ستون سمت راست: کارت معرفی برند هماهنگ با صفحه اصلی -->
+    <aside class="brand-showcase">
+      <div>
+        <div class="showcase-tag">⚡ سامانه هوشمند نگهداری و تعمیرات</div>
+        <h1 class="showcase-title">مدیریت هوشمند خرابی‌ها و نگهداری <span>جایگاه‌های سوخت</span></h1>
+        <p class="showcase-desc">
+          از لحظه ثبت خرابی توسط اپراتور تا تایید مدیر جایگاه و اعزام فوری تکنسین‌های شرکت خدماتی، تمام فرآیندها را شفاف و در لحظه کنترل کنید.
+        </p>
+
+        <div class="showcase-visual">
+          <img src="img/home-hero.webp" alt="داشبورد مدیریت جایگاه سوخت‌یار">
+        </div>
+      </div>
+
+      <div class="showcase-stats">
+        <div class="stat-box">
+          <strong>+۱۸۰</strong>
+          <span>جایگاه تحت پوشش</span>
+        </div>
+        <div class="stat-box">
+          <strong>+۲۴۰</strong>
+          <span>خرابی رسیدگی شده</span>
+        </div>
+        <div class="stat-box">
+          <strong>۹۹.۵٪</strong>
+          <span>دقت گزارش‌ها</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ستون سمت چپ: باکس احراز هویت -->
+    <section class="auth-card">
+      <!-- تب‌های اصلی -->
+      <div class="auth-tabs" id="mainTabs">
+        <button type="button" class="tab-btn active" onclick="switchView('login')">ورود به حساب</button>
+        <button type="button" class="tab-btn" onclick="switchView('register')">ثبت‌نام کاربر جدید</button>
+      </div>
+
+      <!-- ================= ۱. بخش ورود به حساب ================= -->
+      <div id="loginView">
+        <div class="method-switch">
+          <button type="button" class="method-btn active" id="btnMethodPass" onclick="switchLoginType('pass')">ورود با رمز عبور</button>
+          <button type="button" class="method-btn" id="btnMethodSms" onclick="switchLoginType('sms')">ورود با کد پیامکی (OTP)</button>
+        </div>
+
+        <!-- فرم ورود با نام کاربری / شماره موبایل و رمز عبور -->
+        <form id="loginForm">
+          <div class="form-group">
+            <label for="loginUser">نام کاربری یا شماره تلفن همراه</label>
+            <div class="input-box">
+              <span class="input-icon">
+                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              </span>
+              <input type="text" id="loginUser" name="user" autocomplete="username" placeholder="مثلاً: rezaei_station یا 09123456789" required>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="loginPass">رمز عبور</label>
+            <div class="input-box">
+              <span class="input-icon">
+                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              </span>
+              <input type="password" id="loginPass" name="pass" class="pass-input" autocomplete="current-password" placeholder="رمز عبور خود را وارد کنید" required>
+              <button type="button" class="eye-toggle" onclick="togglePass('loginPass', this)" aria-label="نمایش رمز عبور">
+                <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="form-links">
+            <label style="display: flex; align-items: center; gap: 6px; color: var(--text-muted); cursor: pointer;">
+              <input type="checkbox" style="accent-color: var(--gold);"> مرا به خاطر بسپار
+            </label>
+            <button type="button" class="text-link" onclick="switchView('forgot')">رمز خود را فراموش کردید؟</button>
+          </div>
+
+          <div id="loginMsg" role="alert" aria-live="polite" style="color:#c62828;font-size:.88rem;margin:10px 0"></div>
+          <button type="submit" class="btn-gold">ورود به پنل کاربری</button>
+        </form>
+
+        <!-- فرم ورود با کد پیامکی -->
+        <form id="formLoginSms" class="hidden" onsubmit="return false">
+          <div class="form-group">
+            <label for="smsPhone">شماره تلفن ثبت‌شده در سامانه</label>
+            <div class="input-box">
+              <span class="input-icon">
+                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+              </span>
+              <input type="tel" id="smsPhone" placeholder="09123456789" maxlength="11" style="padding-left: 105px;" required>
+              <button type="button" class="otp-btn">ارسال کد</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="smsCode">کد تایید ۶ رقمی</label>
+            <div class="input-box">
+              <span class="input-icon">
+                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              </span>
+              <input type="text" id="smsCode" placeholder="— — — — —" maxlength="6" style="text-align: center; letter-spacing: 8px; font-weight: 800; font-size: 1.1rem;" required>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-gold">تایید کد و ورود سریع</button>
+        </form>
+      </div>
+
+      <!-- ================= ۲. بخش ثبت‌نام کاربر جدید ================= -->
+      <div id="registerView" class="hidden">
+        <div style="margin-bottom:20px;">
+          <h2 style="font-size:1.2rem;color:var(--gold);margin-bottom:6px;">??????? ????? ?? ????????</h2>
+          <p style="font-size:.85rem;color:var(--text-muted);">??????? ??? ?? ???? ????. ??????? ??? ?? ?? ????? ???? ?????? ????? ????? ??.</p>
+        </div>
+
+        <form data-membership-form>
+          <div class="form-group">
+            <label for="membershipType">??? ???????</label>
+            <div class="input-box">
+              <select id="membershipType" name="request_type" required>
+                <option value="service_company">???? ??????</option>
+                <option value="station">?????? ????</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="membershipFullName">??? ? ??? ????????</label>
+              <div class="input-box">
+                <input id="membershipFullName" name="full_name" type="text" minlength="2" required>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="membershipUsername">??? ??????</label>
+              <div class="input-box">
+                <input id="membershipUsername" name="username" type="text" minlength="3" maxlength="80" autocomplete="username" required>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="membershipPhone">????? ???? ?????</label>
+            <div class="input-box">
+              <input id="membershipPhone" name="phone" type="tel" maxlength="11" placeholder="09123456789" required>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="membershipOrganization">??? ???? ?? ??????</label>
+            <div class="input-box">
+              <input id="membershipOrganization" name="organization_name" type="text" minlength="2" required>
+            </div>
+          </div>
+
+          <div class="form-group" id="nationalIdField">
+            <label for="membershipNationalId">????? ??? ????</label>
+            <div class="input-box">
+              <input id="membershipNationalId" name="national_id" type="text">
+            </div>
+          </div>
+
+          <div class="form-group" id="stationIdField" hidden>
+            <label for="membershipStationId">????? ????? ??????</label>
+            <div class="input-box">
+              <input id="membershipStationId" name="station_id" type="text">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="membershipPassword">??? ????</label>
+            <div class="input-box">
+              <input id="membershipPassword" name="password" type="password" minlength="8" maxlength="128" autocomplete="new-password" required>
+            </div>
+          </div>
+
+          <p id="registerMessage" role="status" aria-live="polite" style="font-size:.85rem;margin:12px 0;"></p>
+          <button type="submit" class="btn-gold">??? ??????? ?????</button>
+        </form>
+      </div>
+
+<div id="forgotView" class="hidden">
+        <div style="margin-bottom: 20px;">
+          <h2 style="font-size: 1.25rem; color: var(--gold); margin-bottom: 6px;">بازیابی رمز عبور</h2>
+          <p style="font-size: 0.85rem; color: var(--text-muted);">شماره تلفن همراه ثبت‌شده در سامانه را وارد کنید تا کد تایید ارسال شود.</p>
+        </div>
+
+        <form id="formForgot" onsubmit="return false">
+          <div class="form-group">
+            <label for="forgotPhone">شماره تلفن همراه</label>
+            <div class="input-box">
+              <span class="input-icon">
+                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+              </span>
+              <input type="tel" id="forgotPhone" placeholder="09123456789" maxlength="11" style="padding-left: 115px;" required>
+              <button type="button" class="otp-btn" onclick="startOtpTimer('forgotPhone', this)">ارسال کد پیامکی</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="forgotCode">کد تایید ۵ رقمی</label>
+            <div class="input-box">
+              <span class="input-icon">
+                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              </span>
+              <input type="text" id="forgotCode" placeholder="— — — — —" maxlength="6" style="text-align: center; letter-spacing: 8px; font-weight: 800;" required>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="forgotPass">رمز عبور جدید</label>
+            <div class="input-box">
+              <span class="input-icon">
+                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              </span>
+              <input type="password" id="forgotPass" class="pass-input" placeholder="رمز عبور جدید را وارد کنید" oninput="checkPasswordRules(this.value, 'forgot')" required>
+              <button type="button" class="eye-toggle" onclick="togglePass('forgotPass', this)" aria-label="نمایش رمز عبور">
+                <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+
+            <!-- چک‌لیست ۴ شرط امنیت رمز جدید -->
+            <div class="security-checklist">
+              <div class="check-item" id="forgot-len">
+                <span class="check-circle">✓</span>
+                <span>حداقل ۶ کاراکتر</span>
+              </div>
+              <div class="check-item" id="forgot-upper">
+                <span class="check-circle">✓</span>
+                <span>حداقل یک حرف بزرگ (A-Z)</span>
+              </div>
+              <div class="check-item" id="forgot-num">
+                <span class="check-circle">✓</span>
+                <span>حداقل یک عدد (0-9)</span>
+              </div>
+              <div class="check-item" id="forgot-spec">
+                <span class="check-circle">✓</span>
+                <span>حداقل یک کاراکتر خاص (@#$!%)</span>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" id="forgotSubmit" class="btn-gold" disabled>ثبت رمز عبور جدید</button>
+
+          <div style="text-align: center; margin-top: 16px;">
+            <button type="button" class="text-link" onclick="switchView('login')">← بازگشت به صفحه ورود</button>
+          </div>
+        </form>
+      </div>
+
+    </section>
+  </main>
+
+  <script>
+    // جابجایی بین تب‌های ورود، ثبت‌نام و فراموشی رمز
+    function switchView(view) {
+      const loginView = document.getElementById('loginView');
+      const registerView = document.getElementById('registerView');
+      const forgotView = document.getElementById('forgotView');
+      const tabs = document.getElementById('mainTabs');
+      const tabBtns = tabs.querySelectorAll('.tab-btn');
+
+      loginView.classList.add('hidden');
+      registerView.classList.add('hidden');
+      forgotView.classList.add('hidden');
+
+      if (view === 'forgot') {
+        tabs.classList.add('hidden');
+        forgotView.classList.remove('hidden');
+      } else {
+        tabs.classList.remove('hidden');
+        tabBtns[0].classList.toggle('active', view === 'login');
+        tabBtns[1].classList.toggle('active', view === 'register');
+        if (view === 'login') loginView.classList.remove('hidden');
+        if (view === 'register') registerView.classList.remove('hidden');
+      }
+    }
+
+    
+  function switchLoginType(type) {
+  const formPass = document.getElementById('loginForm');
+  const formSms = document.getElementById('formLoginSms');
+  const btnPass = document.getElementById('btnMethodPass');
+  const btnSms = document.getElementById('btnMethodSms');
+
+  if (!formPass || !formSms || !btnPass || !btnSms) {
+    console.error('اجزای فرم ورود پیدا نشدند.');
+    return;
+  }
+
+  if (type === 'pass') {
+    formPass.classList.remove('hidden');
+    formSms.classList.add('hidden');
+
+    btnPass.classList.add('active');
+    btnSms.classList.remove('active');
+  } else {
+    formPass.classList.add('hidden');
+    formSms.classList.remove('hidden');
+
+    btnPass.classList.remove('active');
+    btnSms.classList.add('active');
+  }
+}
+
+
+    // نمایش و مخفی‌سازی رمز عبور با آیکون چشم
+    function togglePass(inputId, btn) {
+      const input = document.getElementById(inputId);
+      const isPass = input.type === 'password';
+      input.type = isPass ? 'text' : 'password';
+
+      btn.innerHTML = isPass
+        ? `<svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`
+        : `<svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+    }
+
+    // اعتبارسنجی ۴ شرط امنیت رمز عبور
+    function checkPasswordRules(value, prefix) {
+      const checks = {
+        len: value.length >= 6,
+        upper: /[A-Z]/.test(value),
+        num: /[0-9]/.test(value),
+        spec: /[!@#$%^&*(),.?":{}|<>_\-+=]/.test(value)
+      };
+
+      let allPassed = true;
+      for (const [key, passed] of Object.entries(checks)) {
+        const el = document.getElementById(`${prefix}-${key}`);
+        el.classList.toggle('passed', passed);
+        if (!passed) allPassed = false;
+      }
+
+      document.getElementById(`${prefix}Submit`).disabled = !allPassed;
+    }
+
+    // تایمر ارسال کد پیامکی
+    function startOtpTimer(inputId, btn) {
+      const phone = document.getElementById(inputId).value.trim();
+      if (!/^09\d{9}$/.test(phone)) {
+        alert('لطفاً شماره موبایل معتبر ۱۱ رقمی (شروع با 09) وارد کنید.');
+        return;
+      }
+
+      let sec = 60;
+      btn.disabled = true;
+      btn.textContent = `00:${sec}`;
+
+      const interval = setInterval(() => {
+        sec--;
+        btn.textContent = sec < 10 ? `00:0${sec}` : `00:${sec}`;
+        if (sec <= 0) {
+          clearInterval(interval);
+          btn.disabled = false;
+          btn.textContent = 'ارسال مجدد';
+        }
+      }, 1000);
+    }
+
+    const regForm = document.getElementById('formRegister');
+    if (regForm) regForm.addEventListener('submit',async e=>{
+      if(document.getElementById('regRole')?.value!=='technician') return;
+      e.preventDefault(); const specialties=[...document.querySelectorAll('input[name=regSpecialty]:checked')].map(x=>x.value);
+      if(!specialties.length){showAuthNotice(e,'برای تکنسین حداقل یک تخصص انتخاب کنید.');return;}
+      const btn=regForm.querySelector('[type=submit]');btn.disabled=true;
+      try{const r=await fetch('/public/technician-signup-requests',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({full_name:document.getElementById('regName').value,username:document.getElementById('regUsername').value,phone:document.getElementById('regPhone').value,organization_name:document.getElementById('regOrg').value,password:document.getElementById('regPass').value,specialties})});const d=await r.json();if(!r.ok)throw Error(d.detail||'ثبت درخواست ناموفق بود.');showAuthNotice(e,d.message||'درخواست ثبت شد.');regForm.reset();}catch(err){showAuthNotice(e,err.message);}finally{btn.disabled=false;}
+    });
+
+    const roleSelect = document.getElementById('regRole');
+    const specialtyBox = document.getElementById('regTechSpecialties');
+    if (roleSelect && specialtyBox) roleSelect.addEventListener('change',()=>{specialtyBox.hidden=roleSelect.value!=='technician';});
+
+    const smsForm = document.getElementById('formLoginSms');
+    if (smsForm) {
+      let requestedPhone = '';
+      const phoneEl = document.getElementById('smsPhone');
+      const codeEl = document.getElementById('smsCode');
+      const sendBtn = smsForm.querySelector('.otp-btn');
+      sendBtn.onclick = async () => {
+        requestedPhone = phoneEl.value.trim();
+        const box = document.getElementById('loginMsg'); if(box) box.textContent='';
+        try {
+          const r=await fetch('/auth/otp/request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:requestedPhone})});
+          const d=await r.json(); if(!r.ok) throw new Error(d.detail||'ارسال کد انجام نشد.');
+          if(d.development_code){codeEl.value=d.development_code; if(box)box.textContent='کد آزمایشی: '+d.development_code;}
+          sendBtn.textContent='کد ارسال شد'; sendBtn.disabled=true; setTimeout(()=>{sendBtn.disabled=false;sendBtn.textContent='ارسال مجدد';},120000);
+        } catch(e){if(box)box.textContent=e.message;}
+      };
+      smsForm.addEventListener('submit',async e=>{e.preventDefault();const box=document.getElementById('loginMsg');try{
+        const r=await fetch('/auth/otp/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:requestedPhone||phoneEl.value.trim(),code:codeEl.value.trim()})});const d=await r.json();if(!r.ok)throw new Error(d.detail||'کد تأیید نشد.');
+        sessionStorage.setItem('sookhtyar_access_token',d.access_token);sessionStorage.setItem('sookhtyar_user',JSON.stringify(d.user));
+        const role=d.user.role, home=role==='station_manager'?'panel/dashboard.html':role==='station_operator'?'operator/dashboard.html':role==='technician'?'technician/dashboard.html':role==='service_manager'?(d.user.is_platform_admin?'admin/dashboard.html':'company/dashboard.html'):'index.html';location.href=home;
+      }catch(err){if(box)box.textContent=err.message;}});
+    }
+
+    // فرم‌های غیرمتصل نباید حساب جعلی بسازند یا کاربر را به هیچ پنلی هدایت کنند.
+    function showAuthNotice(event, message) {
+      event.preventDefault();
+      let box = event.currentTarget.querySelector('[data-auth-notice]');
+      if (!box) {
+        box = document.createElement('div');
+        box.dataset.authNotice = 'true';
+        box.setAttribute('role', 'alert');
+        box.style.cssText = 'color:#b42318;background:#fff1f0;border-radius:10px;padding:10px 12px;margin:12px 0;font-size:.85rem';
+        event.currentTarget.appendChild(box);
+      }
+      box.textContent = message;
+    }
+
+  </script>
+  <script src="js/register.js" defer></script>
+  <script src="js/auth.js" data-login="login.html"></script>
+</body>
+</html>
