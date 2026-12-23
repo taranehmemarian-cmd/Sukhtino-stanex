@@ -2,19 +2,19 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>پیام‌ها و درخواست‌ها | سوخت‌یار</title>
+<title>پیام‌ها و درخواست‌ها | سوختینو</title>
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../css/tokens.css"><link rel="stylesheet" href="../css/site.css"><link rel="stylesheet" href="../panel/panel.css"><link rel="stylesheet" href="../css/responsive.css"><link rel="stylesheet" href="../css/role-redesign.css">
+<link rel="stylesheet" href="../css/tokens.css?v=13"><link rel="stylesheet" href="../css/site.css?v=13"><link rel="stylesheet" href="../panel/panel.css?v=13"><link rel="stylesheet" href="../css/responsive.css?v=13"><link rel="stylesheet" href="../css/role-redesign.css?v=13">
 <style>[data-membership-requests] button{border:0;border-radius:8px;padding:8px 12px;cursor:pointer;font:inherit;background:#e8eef5}[data-membership-requests] button[data-approve]{background:#d9f5e5;color:#12683b}[data-membership-requests] button[data-reject]{background:#fee2e2;color:#991b1b}#requestStatus{min-height:24px;color:#176b43}</style>
-<link rel="stylesheet" href="../css/app-shell.css">
+<link rel="stylesheet" href="../css/app-shell.css?v=13">
 </head>
 <body class="panel" hidden>
-<aside class="side"><a class="brand" href="dashboard.html"><span class="brand-mark">⛽</span><span>سوخت‌یار</span></a><small>مدیر سامانه</small><a class="nl" href="dashboard.html">نمای کلی</a><a class="nl" href="stations.html">جایگاه‌ها</a><a class="nl" href="companies.html">شرکت‌های خدماتی</a><a class="nl" href="membership-requests.html">درخواست‌های عضویت</a><a class="nl" href="users.html">کاربران و نقش‌ها</a><a class="nl on" href="inbox.html">پیام‌ها و اشتراک‌ها</a><div class="me"><b id="meName">مدیر سامانه</b>مدیر سامانه · <a href="#" data-logout>خروج</a></div></aside>
+<aside class="side"><a class="brand" href="dashboard.html"><span class="brand-mark">⛽</span><span>سوختینو</span></a><small>مدیر سامانه</small><a class="nl" href="dashboard.html">نمای کلی</a><a class="nl" href="stations.html">جایگاه‌ها</a><a class="nl" href="companies.html">شرکت‌های خدماتی</a><a class="nl" href="membership-requests.html">درخواست‌های عضویت</a><a class="nl" href="users.html">کاربران و نقش‌ها</a><a class="nl on" href="inbox.html">پیام‌ها و اشتراک‌ها</a><div class="me"><b id="meName">مدیر سامانه</b>مدیر سامانه · <a href="#" data-logout>خروج</a></div></aside>
 <div class="mainp"><main class="content"><div class="ph"><div><h1>پیام‌ها و درخواست‌ها</h1><p>فرم‌های تماس با ما و درخواست‌های اشتراک در انتظار</p></div></div>
 <p id="inboxStatus" role="status"></p>
 <section class="pc"><h3>پیام‌های وب‌سایت</h3><div id="messages"></div></section>
 <section class="pc"><h3>درخواست‌های اشتراک در انتظار</h3><div id="subs"></div><p><a href="subscription.html">مدیریت اشتراک و پرداخت</a></p></section></main></div>
-<script src="../js/site.js"></script><script src="../js/auth.js" data-guard="platform_admin" data-login="../login.html" data-panel="dashboard.html"></script>
+<script src="../js/site.js?v=13"></script><script src="../js/auth.js?v=13" data-guard="platform_admin" data-login="../login.html" data-panel="dashboard.html"></script>
 <script>
 (() => {
   const headers = { Authorization: 'Bearer ' + sessionStorage.getItem('sookhtyar_access_token') };
@@ -41,5 +41,5 @@
   load();
 })();
 </script>
-<script src="../js/app-shell.js"></script>
-</body></html>
+<script src="../js/app-shell.js?v=13"></script>
+<script src="../js/panel-fixes.js?v=13" defer></script></body></html>

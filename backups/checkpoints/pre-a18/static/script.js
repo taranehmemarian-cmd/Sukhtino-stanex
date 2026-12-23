@@ -3446,7 +3446,7 @@ function showApplication(user) {
   };
   document.getElementById("currentUserName").textContent = name;
   document.getElementById("currentUserRole").textContent =
-    currentAuthenticatedUser.is_platform_admin ? "مدیر کل سوخت‌یار" :
+    currentAuthenticatedUser.is_platform_admin ? "مدیر کل سوختینو" :
     (roleNames[currentAuthenticatedUser.role] || "حساب کاربری");
   const avatarEl = document.querySelector(".profile .avatar");
   if (avatarEl && name.trim()) {
@@ -3474,7 +3474,7 @@ function applyRoleNavigation() {
   const dashboardTechSection = document.getElementById("dashboardTechnicians")?.closest(".section");
   if (dashboardTechSection) dashboardTechSection.style.display = role === "service_manager" ? "" : "none";
   const dashboardTitle = document.querySelector("#dashboardPage .topbar h1");
-  if (dashboardTitle) dashboardTitle.textContent = ({ service_manager: "پیشخوان مدیر شرکت خدماتی", station_manager: "پیشخوان مدیر جایگاه", station_operator: "پیشخوان اپراتور جایگاه", technician: "پیشخوان تعمیرکار" })[role] || "پیشخوان سوخت‌یار";
+  if (dashboardTitle) dashboardTitle.textContent = ({ service_manager: "پیشخوان مدیر شرکت خدماتی", station_manager: "پیشخوان مدیر جایگاه", station_operator: "پیشخوان اپراتور جایگاه", technician: "پیشخوان تعمیرکار" })[role] || "پیشخوان سوختینو";
 }
 
 function initializeApplication() {

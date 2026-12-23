@@ -1,4 +1,4 @@
-/* سایدبار مشترک سوخت‌یار (تکنسین / اپراتور)
+/* سایدبار مشترک سوختینو (تکنسین / اپراتور)
    در هر صفحه:  <link rel="stylesheet" href="./sidebar.css">
                 <script src="./sidebar.js" defer data-role="operator"></script>
    اگر data-role نباشد، نقش «technician» است. */
@@ -90,7 +90,7 @@
 
     aside.innerHTML =
       '<div>' +
-        '<a class="sy-brand" href="dashboard.html"><span class="sy-brand-name">سوخت‌یار</span><span class="sy-brand-icon">⛽</span></a>' +
+        '<a class="sy-brand" href="dashboard.html"><span class="sy-brand-name">سوختینو</span><span class="sy-brand-icon">⛽</span></a>' +
         (CFG.sub ? '<div class="sy-sub">' + CFG.sub + '</div><div class="sy-divider"></div>' : '') +
         '<nav class="sy-nav">' + links + '</nav>' +
       '</div>' +

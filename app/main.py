@@ -1,3 +1,4 @@
+import sqlite3
 
 from fastapi import FastAPI, HTTPException, Header, Request
 from pydantic import BaseModel, Field
@@ -148,8 +149,7 @@ def get_notification_recipients(
                   AND t.service_company_id = ?
             """, (fault_info["service_company_id"],)).fetchall()
             for tech_user in tech_users:
-                if specialty_matches(tech_user["specialty"], fault_info["equipment_type"]):
-                    recipient_ids.add(tech_user["id"])
+                recipient_ids.add(tech_user["id"])
 
     # تعمیرکاران مرتبط با خرابی
     if fault_id is not None:
@@ -378,7 +378,7 @@ def initialize_database():
             )
         """)
 
-        # ساختار چندشرکتی سوخت‌یار
+        # ساختار چندشرکتی سوختینو
         connection.execute("""
             CREATE TABLE IF NOT EXISTS service_companies (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -665,8 +665,7 @@ def initialize_database():
                 + conflicts
             )
         connection.execute("""
-            CREATE UNIQUE INDEX IF NOT EXISTS idx_one_active_assignment_per_technician
-            ON fault_assignments(technician_id) WHERE ended_at IS NULL
+            DROP INDEX IF EXISTS idx_one_active_assignment_per_technician
         """)
 
         connection.execute("""
@@ -1139,7 +1138,7 @@ def initialize_database():
         if default_company is None:
             default_company_id = connection.execute("""
                 INSERT INTO service_companies (company_name, phone, address)
-                VALUES ('شرکت خدماتی سوخت‌یار', NULL, NULL)
+                VALUES ('شرکت خدماتی سوختینو', NULL, NULL)
             """).lastrowid
         else:
             default_company_id = default_company["id"]
@@ -1862,7 +1861,7 @@ def request_login_otp(data: dict):
         con.execute("INSERT INTO auth_otp_codes(phone,code_hash,purpose,expires_at) VALUES(?,?,?,?)",(phone,digest,purpose,(datetime.utcnow()+timedelta(minutes=2)).isoformat()))
         # ذخیره فقط پس از تحویل موفق (یا در حالت توسعه) نهایی می‌شود.
         if not env_flag('OTP_DEV_MODE'):
-            send_sms(phone, f'کد تأیید سوخت‌یار: {code}')
+            send_sms(phone, f'کد تأیید سوختینو: {code}')
             con.commit()
             return {'message':'کد تأیید ارسال شد.'}
         con.commit()
@@ -1947,7 +1946,7 @@ FA_DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "012345678
 def find_login_users(connection, identifier: str) -> list:
     """کاربران فعال منطبق: ابتدا نام کاربری، سپس شماره‌ی کاربر یا تعمیرکار."""
     by_username = connection.execute(
-        "SELECT * FROM users WHERE is_active = 1 AND username = ? COLLATE NOCASE", (identifier,)
+        "SELECT * FROM users WHERE is_active = 1 AND username = ?", (identifier,)
     ).fetchall()
     by_phone = connection.execute("""
         SELECT * FROM users
@@ -1997,6 +1996,10 @@ def login(data: LoginRequest):
                 status_code=401,
                 detail="نام کاربری یا رمز عبور اشتباه است."
             )
+
+        _sessions(connection)
+        connection.execute("INSERT INTO user_sessions(user_id, login_at) VALUES (?, ?)", (user["id"], iran_now()))
+        connection.commit()
 
         token = create_access_token(
             user["id"],
@@ -2175,14 +2178,14 @@ def has_station_access(connection, station_id: str, current_user: dict) -> bool:
 
 def require_platform_admin(current_user: dict):
     if not current_user.get("is_platform_admin"):
-        raise HTTPException(status_code=403, detail="این عملیات فقط برای مدیر کل سوخت‌یار مجاز است.")
+        raise HTTPException(status_code=403, detail="این عملیات فقط برای مدیر کل سوختینو مجاز است.")
 
 
 TIER_RANK = {"free": 0, "pro": 1, "enterprise": 2}
 TIER_FEATURES = {
     "free": {"basic_faults", "basic_notifications"},
-    "pro": {"basic_faults", "basic_notifications", "maintenance", "reports", "exports", "technician_management", "advanced_notifications"},
-    "enterprise": {"basic_faults", "basic_notifications", "maintenance", "reports", "exports", "technician_management", "advanced_notifications", "advanced_analytics", "bulk_operations", "integrations"},
+    "pro": {"basic_faults", "basic_notifications", "maintenance", "reports", "exports", "technician_management", "advanced_notifications", "monitoring", "operator_management"},
+    "enterprise": {"basic_faults", "basic_notifications", "maintenance", "reports", "exports", "technician_management", "advanced_notifications", "monitoring", "operator_management", "advanced_analytics", "bulk_operations", "integrations"},
 }
 
 
@@ -2221,10 +2224,11 @@ def require_subscription_feature(feature: str):
         connection = get_connection()
         try:
             tier, _ = get_user_subscription_tier(connection, current_user)
-            if feature not in TIER_FEATURES.get(tier, TIER_FEATURES["free"]):
+            needed = "advanced_analytics" if (feature in ("reports", "exports") and current_user.get("role") == "service_manager") or (feature == "exports" and current_user.get("role") == "station_manager") else feature
+            if needed not in TIER_FEATURES.get(tier, TIER_FEATURES["free"]):
                 raise HTTPException(
                     status_code=402,
-                    detail=f"این قابلیت در طرح فعلی شما فعال نیست. برای استفاده از این بخش، اشتراک Pro یا سازمانی تهیه کنید. (طرح فعلی: {tier})"
+                    detail=f"این قابلیت در طرح فعلی شما فعال نیست. برای استفاده از این بخش، {'اشتراک سازمانی' if needed == 'advanced_analytics' else 'اشتراک Pro یا سازمانی'} تهیه کنید. (طرح فعلی: {tier})"
                 )
             return current_user
         finally:
@@ -3294,7 +3298,7 @@ def start_zarinpal_invoice_payment(invoice_id: int, request: Request,
             "amount": amount,
             "currency": "IRR",
             "callback_url": callback_url,
-            "description": f"پرداخت اشتراک سوخت‌یار - فاکتور {row['invoice_number']}",
+            "description": f"پرداخت اشتراک سوختینو - فاکتور {row['invoice_number']}",
             "metadata": {"order_id": str(invoice_id)}
         }
         result = zarinpal_post(f"{base_url}/pg/v4/payment/request.json", payload)
@@ -4412,7 +4416,9 @@ def get_faults(current_user: dict = Depends(get_current_user)):
                 fr.*, s.station_name, s.city_or_district,
                 t.id AS technician_id, t.full_name AS technician_name,
                 fa.technician_id AS assigned_technician_id,
-                fa.assigned_at AS technician_assigned_at
+                fa.assigned_at AS technician_assigned_at,
+                (SELECT t2.full_name FROM fault_assignments a2 JOIN technicians t2 ON t2.id = a2.technician_id
+                 WHERE a2.fault_id = fr.id ORDER BY a2.id DESC LIMIT 1) AS last_technician_name
             FROM fault_reports AS fr
             LEFT JOIN stations AS s ON fr.station_id = s.station_id
             LEFT JOIN fault_assignments AS fa
@@ -4462,7 +4468,7 @@ def get_faults(current_user: dict = Depends(get_current_user)):
                     continue
                 is_assigned = f["assigned_technician_id"] == current_user["technician_id"]
                 is_historical = f["id"] in historical_ids
-                is_open_match = (f.get("workflow_status") == "PUBLISHED" and f["assigned_technician_id"] is None and f["id"] not in declined_ids and specialty_matches(specialty, f["equipment_type"]))
+                is_open_match = (f.get("workflow_status") == "PUBLISHED" and f["assigned_technician_id"] is None and f["id"] not in declined_ids)
                 if is_assigned or is_historical or is_open_match:
                     # مأموریت‌های خاتمه‌یافته نیز در سوابق همان تعمیرکار باقی بمانند.
                     if is_historical and not is_assigned:
@@ -4693,7 +4699,7 @@ def get_fault_history(fault_id: int, current_user: dict = Depends(get_current_us
 def _manager_station_ids(connection, user_id):
     return [r['station_id'] for r in connection.execute('SELECT station_id FROM user_stations WHERE user_id=?', (user_id,)).fetchall()]
 
-@app.post('/technicians/{technician_id}/reset-password', dependencies=[Depends(get_current_user)])
+@app.post('/technicians/{technician_id}/reset-password', dependencies=[Depends(require_subscription_feature("technician_management")), Depends(get_current_user)])
 def reset_technician_password(technician_id: int, data: AdminPasswordReset, current_user: dict = Depends(require_roles('service_manager'))):
     con=get_connection()
     try:
@@ -4704,7 +4710,7 @@ def reset_technician_password(technician_id: int, data: AdminPasswordReset, curr
     finally: con.close()
 
 
-@app.get("/station-monitoring-status", dependencies=[Depends(get_current_user)])
+@app.get("/station-monitoring-status", dependencies=[Depends(require_subscription_feature("monitoring")), Depends(get_current_user)])
 def get_station_monitoring_status(station_id: str | None = None, current_user: dict = Depends(require_roles("station_manager"))):
     """
     وضعیت مانیتورینگ از تجهیزات تعریف‌شده و خرابی‌های تأییدشده استخراج می‌شود.
@@ -4778,6 +4784,18 @@ def get_station_monitoring_status(station_id: str | None = None, current_user: d
         connection.close()
 
 
+@app.get('/company/equipment-options')
+def company_equipment_options(station_id: str, current_user: dict = Depends(require_roles('service_manager'))):
+    con=get_connection()
+    try:
+        rows=con.execute("""SELECT DISTINCT a.name FROM station_assets a
+            JOIN station_service_contracts c ON c.station_id=a.station_id
+            WHERE a.station_id=? AND c.service_company_id=? AND c.status='ACTIVE' ORDER BY a.name""",
+            (station_id,current_user.get('service_company_id'))).fetchall()
+        return {'items':[r['name'] for r in rows]}
+    finally: con.close()
+
+
 @app.get('/station-assets', dependencies=[Depends(get_current_user)])
 def list_station_assets(station_id: str | None = None, current_user: dict = Depends(require_roles('station_manager'))):
     con=get_connection()
@@ -4815,6 +4833,11 @@ def update_station_asset(asset_id: int, data: StationAssetCreate, current_user: 
 @app.post('/station-operators', status_code=201, dependencies=[Depends(get_current_user)])
 def create_station_operator(data: OperatorCreate, current_user: dict = Depends(require_roles('station_manager'))):
     con=get_connection()
+    tier,_=get_user_subscription_tier(con,current_user)
+    limit={"free":1,"pro":5}.get(tier)
+    used=con.execute("SELECT COUNT(DISTINCT u.id) FROM users u JOIN user_stations a ON a.user_id=u.id JOIN user_stations m ON m.station_id=a.station_id WHERE m.user_id=? AND u.role='station_operator' AND u.is_active=1",(current_user['id'],)).fetchone()[0]
+    if limit is not None and used>=limit:
+        con.close(); raise HTTPException(402,f"سقف اپراتور طرح فعلی شما {limit} نفر است. برای افزودن بیشتر، طرح را ارتقا دهید.")
     try:
         ids=_manager_station_ids(con,current_user['id']); station=data.station_id or (ids[0] if ids else None)
         if not station or station not in ids: raise HTTPException(403,'فقط امکان ثبت اپراتور برای جایگاه تحت مدیریت وجود دارد.')
@@ -4834,7 +4857,7 @@ def list_station_operators(current_user: dict = Depends(require_roles('station_m
         return {'operators':[dict(r) for r in rows]}
     finally: con.close()
 
-@app.post('/station-operators/{user_id}/reset-password', dependencies=[Depends(get_current_user)])
+@app.post('/station-operators/{user_id}/reset-password', dependencies=[Depends(require_subscription_feature("operator_management")), Depends(get_current_user)])
 def reset_operator_password(user_id: int, data: AdminPasswordReset, current_user: dict = Depends(require_roles('station_manager'))):
     con=get_connection()
     try:
@@ -5056,7 +5079,7 @@ def update_technician(
 
 
 # غیرفعال‌سازی تعمیرکار و حساب کاربری مرتبط
-@app.patch("/technicians/{technician_id}/deactivate", dependencies=[Depends(get_current_user)])
+@app.patch("/technicians/{technician_id}/deactivate", dependencies=[Depends(require_subscription_feature("technician_management")), Depends(get_current_user)])
 def deactivate_technician(
     technician_id: int,
     current_user: dict = Depends(
@@ -5114,7 +5137,7 @@ def deactivate_technician(
 
 
 # فعال‌سازی مجدد تعمیرکار و حساب کاربری مرتبط
-@app.patch("/technicians/{technician_id}/activate", dependencies=[Depends(get_current_user)])
+@app.patch("/technicians/{technician_id}/activate", dependencies=[Depends(require_subscription_feature("technician_management")), Depends(get_current_user)])
 def activate_technician(
     technician_id: int,
     current_user: dict = Depends(
@@ -5267,7 +5290,7 @@ def assign_technician(
               AND fault_id != ?
             LIMIT 1
         """, (assignment.technician_id, fault_id)).fetchone()
-        if active_elsewhere:
+        if False and active_elsewhere:  # چند مأموریت هم‌زمان مجاز است
             raise HTTPException(
                 status_code=409,
                 detail=f"این تعمیرکار در حال حاضر مأموریت فعال شماره {active_elsewhere['fault_id']} را دارد."
@@ -5585,7 +5608,7 @@ def set_platform_user_active(user_id: int, is_active: bool,
         connection.close()
 
 
-@app.get("/reports/me", dependencies=[Depends(get_current_user)])
+@app.get("/reports/me", dependencies=[Depends(require_subscription_feature("reports")), Depends(get_current_user)])
 def get_role_scoped_reports(current_user: dict = Depends(get_current_user)):
     """گزارش یکپارچه با اعمال محدوده دسترسی نقش جاری."""
     role = current_user.get("role")
@@ -5826,7 +5849,7 @@ def export_fault_report(
         cell_style = ParagraphStyle("SookhtYarCell", parent=styles["BodyText"], fontName="SookhtYarDejaVu", alignment=TA_RIGHT, fontSize=6, leading=8)
         buffer = BytesIO()
         doc = SimpleDocTemplate(buffer, pagesize=landscape(A4), rightMargin=8*mm, leftMargin=8*mm, topMargin=10*mm, bottomMargin=10*mm)
-        story = [Paragraph(rtl("گزارش خرابی‌های سوخت‌یار"), title_style), Spacer(1, 5*mm)]
+        story = [Paragraph(rtl("گزارش خرابی‌های سوختینو"), title_style), Spacer(1, 5*mm)]
         data = [[Paragraph(rtl(label), cell_style) for label, _ in columns]]
         data.extend([[Paragraph(rtl(row.get(key)), cell_style) for _, key in columns] for row in rows])
         table = Table(data, repeatRows=1)
@@ -6163,6 +6186,15 @@ def my_subscription_features(current_user: dict = Depends(get_current_user)):
                 "tiers": {name: sorted(items) for name, items in TIER_FEATURES.items()}}
     finally:
         connection.close()
+
+
+@app.middleware("http")
+async def revalidate_frontend_files(request, call_next):
+    """مرورگر پیش از استفاده از نسخهٔ ذخیره‌شده، تغییر فایل‌های ظاهری را بررسی کند."""
+    response = await call_next(request)
+    if request.url.path.startswith(("/site/", "/static/")):
+        response.headers["Cache-Control"] = "no-cache"
+    return response
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -7277,8 +7309,6 @@ def accept_fault(fault_id: int, current_user: dict = Depends(get_current_user)):
             raise HTTPException(status_code=409, detail="این مأموریت دیگر آزاد نیست")
         if fault["service_company_id"] != current_user.get("service_company_id"):
             raise HTTPException(status_code=404, detail="این مأموریت در محدوده شرکت شما نیست.")
-        if not specialty_matches(tech["specialty"], fault["equipment_type"]):
-            raise HTTPException(status_code=403, detail="تخصص شما با این مأموریت مطابقت ندارد")
         active_elsewhere = connection.execute("""
             SELECT fault_id
             FROM fault_assignments
@@ -7286,7 +7316,7 @@ def accept_fault(fault_id: int, current_user: dict = Depends(get_current_user)):
               AND ended_at IS NULL
             LIMIT 1
         """, (tech["id"],)).fetchone()
-        if active_elsewhere:
+        if False and active_elsewhere:  # چند مأموریت هم‌زمان مجاز است
             raise HTTPException(
                 status_code=409,
                 detail=f"ابتدا مأموریت فعال شماره {active_elsewhere['fault_id']} را به پایان برسانید."
@@ -7324,8 +7354,6 @@ def unable_fault(fault_id: int, data: FaultUnableRequest, current_user: dict = D
             raise HTTPException(status_code=403, detail="حساب تعمیرکار فعال نیست.")
         if fault["service_company_id"] != current_user.get("service_company_id"):
             raise HTTPException(status_code=404, detail="این مأموریت در محدوده شرکت شما نیست.")
-        if not specialty_matches(technician["specialty"], fault["equipment_type"]):
-            raise HTTPException(status_code=403, detail="این مأموریت با تخصص شما مطابقت ندارد.")
         active = connection.execute("SELECT id FROM fault_assignments WHERE fault_id = ? AND technician_id = ? AND ended_at IS NULL", (fault_id, current_user["technician_id"])).fetchone()
         if active:
             if fault["workflow_status"] != "IN_PROGRESS":
@@ -7662,3 +7690,106 @@ payment_result.register(app, get_connection, get_current_user, ensure_subscripti
 discounts.register_history(app, get_connection, get_current_user, require_platform_admin)
 from app import payment_admin
 payment_admin.register(app, get_connection, get_current_user, require_platform_admin)
+
+# بانک تجهیزات؛ پیش از نخستین اجرا از دیتابیس بکاپ بگیرید.
+from app import equipment
+equipment.register(app, get_connection, get_current_user, require_platform_admin, has_station_access, require_subscription_feature, create_notification)
+
+
+def _sessions(con):
+    con.execute("CREATE TABLE IF NOT EXISTS user_sessions(id INTEGER PRIMARY KEY, user_id INTEGER, login_at TEXT, logout_at TEXT)")
+
+
+def _admin_only(user):
+    if not user.get("is_platform_admin"):
+        raise HTTPException(403, "فقط مدیر سامانه دسترسی دارد.")
+
+
+_MANAGE = {"users": "users", "companies": "service_companies", "stations": "stations"}
+
+
+@app.post("/auth/logout")
+def record_logout(current_user: dict = Depends(get_current_user)):
+    con = get_connection()
+    try:
+        _sessions(con)
+        con.execute("UPDATE user_sessions SET logout_at=? WHERE id=(SELECT MAX(id) FROM user_sessions WHERE user_id=?)", (iran_now(), current_user["id"]))
+        con.commit()
+        return {"ok": True}
+    finally:
+        con.close()
+
+
+@app.get("/admin/manage/{kind}")
+def manage_list(kind: str, current_user: dict = Depends(get_current_user)):
+    _admin_only(current_user)
+    if kind not in _MANAGE:
+        raise HTTPException(404, "یافت نشد")
+    con = get_connection()
+    try:
+        _sessions(con)
+        sql = {
+            "users": "SELECT u.id, u.full_name AS name, u.is_active, u.created_at, s.login_at, s.logout_at FROM users u LEFT JOIN user_sessions s ON s.id=(SELECT MAX(id) FROM user_sessions WHERE user_id=u.id) ORDER BY u.id",
+            "companies": "SELECT id, company_name AS name, is_active FROM service_companies ORDER BY id",
+            "stations": "SELECT id, station_name AS name, is_active FROM stations ORDER BY id DESC",
+        }[kind]
+        return {"items": [dict(r) for r in con.execute(sql)]}
+    finally:
+        con.close()
+
+
+@app.patch("/admin/manage/{kind}/{item_id}")
+def manage_toggle(kind: str, item_id: int, is_active: bool, current_user: dict = Depends(get_current_user)):
+    _admin_only(current_user)
+    if kind not in _MANAGE or (kind == "users" and item_id == current_user["id"]):
+        raise HTTPException(409, "این عملیات مجاز نیست.")
+    con = get_connection()
+    try:
+        extra = ", token_version = token_version + 1" if kind == "users" else ""
+        con.execute(f"UPDATE {_MANAGE[kind]} SET is_active=?{extra} WHERE id=?", (int(is_active), item_id))
+        con.commit()
+        return {"ok": True}
+    finally:
+        con.close()
+
+
+@app.delete("/admin/manage/{kind}/{item_id}")
+def manage_delete(kind: str, item_id: int, current_user: dict = Depends(get_current_user)):
+    _admin_only(current_user)
+    if kind not in _MANAGE or (kind == "users" and item_id == current_user["id"]):
+        raise HTTPException(409, "این عملیات مجاز نیست.")
+    con = get_connection()
+    refused = HTTPException(409, "این مورد سابقه یا اطلاعات وابسته دارد؛ به‌جای حذف، آن را غیرفعال کنید.")
+    try:
+        if kind == "stations":
+            row = con.execute("SELECT station_id FROM stations WHERE id=?", (item_id,)).fetchone()
+            for table in ("fault_reports", "user_stations", "station_assets", "station_service_contracts"):
+                if row and con.execute(f"SELECT 1 FROM {table} WHERE station_id=?", (row["station_id"],)).fetchone():
+                    raise refused
+        con.execute(f"DELETE FROM {_MANAGE[kind]} WHERE id=?", (item_id,))
+        con.commit()
+        return {"ok": True}
+    except sqlite3.IntegrityError:
+        raise refused
+    finally:
+        con.close()
+
+
+@app.get("/technician/accept-log")
+def technician_accept_log(current_user: dict = Depends(require_roles("technician"))):
+    con = get_connection()
+    try:
+        rows = con.execute("SELECT fault_id, created_at FROM fault_workflow_history WHERE actor_user_id=? AND event_type='ACCEPTED' ORDER BY id DESC", (current_user["id"],))
+        return {"items": [dict(r) for r in rows]}
+    finally:
+        con.close()
+
+
+@app.get("/station/fault-analysis", dependencies=[Depends(require_subscription_feature("advanced_analytics"))])
+def station_fault_analysis(current_user: dict = Depends(require_roles("station_manager"))):
+    con = get_connection()
+    try:
+        rows = con.execute("SELECT f.equipment_type AS name, COUNT(*) AS total FROM fault_reports f JOIN user_stations us ON us.station_id=f.station_id WHERE us.user_id=? GROUP BY f.equipment_type ORDER BY total DESC LIMIT 10", (current_user["id"],))
+        return {"items": [dict(r) for r in rows]}
+    finally:
+        con.close()

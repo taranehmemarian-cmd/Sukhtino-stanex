@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#171b20">
-  <title>داشبورد تکنسین | سوخت‌یار</title>
+  <title>داشبورد تکنسین | سوختینو</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="./sidebar.css" />
+  <link rel="stylesheet" href="./sidebar.css?v=13" />
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <style>
     :root{--ink:#171b20;--ink2:#20262d;--yellow:#ffc928;--yellow2:#f3b900;--paper:#f3f5f9;--white:#fff;--muted:#87909e;--line:#e9edf3;--green:#20b879;--blue:#438df4;--red:#ef5350;--shadow:0 5px 18px rgba(20,30,50,.055);--radius:17px;--sidebar-w:248px}
@@ -16,11 +16,11 @@
     @media(max-width:900px){:root{--sidebar-w:78px}.topbar{padding:0 18px}.content{padding:12px 16px 25px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.middle{grid-template-columns:1fr 1fr}.mission-card{grid-column:span 2}.mission-body{grid-template-columns:180px 1fr}.bottom{grid-template-columns:1fr 1fr}.search{width:min(360px,45vw)}}
     @media(max-width:600px){:root{--sidebar-w:64px}.topbar{height:70px;padding:0 10px;gap:8px}.user{gap:7px;padding-left:8px}.user strong{font-size:10px}.user small{font-size:9px}.avatar{width:38px;height:38px}.user-tools{gap:7px}.tool-btn{width:34px;height:34px}.search{width:auto;flex:1;height:38px;padding:0 10px}.search input{font-size:10px}.content{padding:10px}.welcome h1{font-size:17px}.date-label{display:none}.stats{gap:8px}.stat{min-height:105px;padding:11px;gap:6px}.stat-icon{width:43px;height:43px;flex-basis:43px;border-radius:14px;font-size:21px}.stat strong{font-size:21px}.stat label{font-size:10px}.stat small{font-size:9px}.middle,.bottom{grid-template-columns:1fr}.mission-card{grid-column:auto}.mission-body{grid-template-columns:115px 1fr;gap:10px}.station-photo{height:155px}.mission-info h3{font-size:14px}.mission-meta{font-size:10px}.mission-bottom{flex-direction:column;align-items:stretch}.primary-btn{width:100%}.steps{width:100%}.map-card,.mission-card,.performance-card{min-height:auto}.map-visual{height:245px}.gauge{height:140px}.card{padding:14px}.card-head h2{font-size:13px}}
   </style>
-<link rel="stylesheet" href="../css/app-shell.css">
+<link rel="stylesheet" href="../css/app-shell.css?v=13">
 </head>
 <body data-page="dashboard" hidden>
   <!-- محافظ واقعی نقش؛ این فایل را حذف یا جابه‌جا نکنید -->
-  <script src="../js/auth.js" data-guard="technician" data-login="../login.html" data-panel="dashboard.html"></script>
+  <script src="../js/auth.js?v=13" data-guard="technician" data-login="../login.html" data-panel="dashboard.html"></script>
   <div class="layout">
     <div id="sy-sidebar-mount"></div>
     <main class="main">
@@ -33,7 +33,7 @@
         <label class="search"><input id="missionSearch" type="search" placeholder="جستجو در مأموریت‌های من..." autocomplete="off"><span>⌕</span></label>
       </header>
       <section class="content">
-        <div class="welcome"><div><h1><span class="welcome-mark"></span>سلام <span id="welcomeName">تکنسین</span> 👋</h1><p>به پنل تکنسین سوخت‌یار خوش آمدید</p></div><div class="date-label" id="todayLabel">امروز</div></div>
+        <div class="welcome"><div><h1><span class="welcome-mark"></span>سلام <span id="welcomeName">تکنسین</span> 👋</h1><p>به پنل تکنسین سوختینو خوش آمدید</p></div><div class="date-label" id="todayLabel">امروز</div></div>
         <section class="stats">
           <article class="stat"><div><strong id="successRate">—</strong><label>موفقیت در تعمیرات</label><small><span class="up">●</span> بر اساس مأموریت‌های تکمیل‌شده</small></div><div class="stat-icon green">✓</div></article>
           <article class="stat"><div><strong id="activeCount">۰</strong><label>مأموریت در حال انجام</label><small>مأموریت‌های فعال شما</small></div><div class="stat-icon purple">◷</div></article>
@@ -42,7 +42,7 @@
         </section>
         <section class="middle">
           <article class="card map-card"><div class="card-head"><h2><i>⌖</i>موقعیت مأموریت جاری</h2><span class="subtle-link">نمای شماتیک</span></div><div class="map-visual"><div class="map-road"></div><div class="map-road two"></div><div class="map-city">Semnan<br>سمنان</div><div class="pin p1"><b>⚒</b></div><div class="pin p2"><b>●</b></div><div class="map-legend">🟡 محل جایگاه<br>🔵 موقعیت تکنسین</div><div class="map-label" id="mapStation">موقعیت مأموریت</div></div></article>
-          <article class="card mission-card"><div class="card-head"><h2><i>ϟ</i>مأموریت فعال من</h2><span class="mission-state" id="activeState">● در انتظار اطلاعات</span></div><div id="activeMission"><div class="mission-body"><div class="station-photo"><span>سوخت‌یار | خدمات جایگاه</span></div><div class="mission-info"><h3>در حال دریافت اطلاعات مأموریت...</h3><span class="priority">اولویت مأموریت</span><div class="mission-meta"><div>▣ <span>جایگاه:</span><b>—</b></div><div>⚙ <span>نوع تجهیزات:</span><b>—</b></div><div>◷ <span>زمان ارجاع:</span><b>—</b></div></div></div></div></div><div class="mission-bottom"><div class="steps"><div class="step done"><em>✓</em>پذیرش مأموریت</div><div class="step current"><em>⚒</em>در حال تعمیر</div><div class="step"><em>▤</em>ثبت گزارش</div></div><a class="primary-btn" id="activeMissionLink" href="missions.html">مشاهده جزئیات مأموریت ‹</a></div></article>
+          <article class="card mission-card"><div class="card-head"><h2><i>ϟ</i>مأموریت فعال من</h2><span class="mission-state" id="activeState">● در انتظار اطلاعات</span></div><div id="activeMission"><div class="mission-body"><div class="station-photo"><span>سوختینو | خدمات جایگاه</span></div><div class="mission-info"><h3>در حال دریافت اطلاعات مأموریت...</h3><span class="priority">اولویت مأموریت</span><div class="mission-meta"><div>▣ <span>جایگاه:</span><b>—</b></div><div>⚙ <span>نوع تجهیزات:</span><b>—</b></div><div>◷ <span>زمان ارجاع:</span><b>—</b></div></div></div></div></div><div class="mission-bottom"><div class="steps"><div class="step done"><em>✓</em>پذیرش مأموریت</div><div class="step current"><em>⚒</em>در حال تعمیر</div><div class="step"><em>▤</em>ثبت گزارش</div></div><a class="primary-btn" id="activeMissionLink" href="missions.html">مشاهده جزئیات مأموریت ‹</a></div></article>
           <article class="card performance-card"><div class="card-head"><h2><i>▥</i>عملکرد این ماه</h2></div><div class="gauge"><svg viewBox="0 0 180 145" aria-label="نمودار موفقیت"><path d="M25 120 A68 68 0 0 1 155 120" fill="none" stroke="#edf0f4" stroke-width="15" stroke-linecap="round"/><path id="gaugeArc" d="M25 120 A68 68 0 0 1 155 120" fill="none" stroke="#ffc21c" stroke-width="15" stroke-linecap="round" stroke-dasharray="210 214"/></svg><div class="gauge-number" id="gaugeNumber">—</div></div><div class="gauge-caption">درصد موفقیت در تعمیرات</div><div class="performance-meta"><div><span>مأموریت‌های تکمیل‌شده</span><b id="gaugeCompleted">۰</b></div><div><span>مأموریت در حال انجام</span><b id="gaugeActive">۰</b></div></div></article>
         </section>
         <section class="bottom">
@@ -51,10 +51,11 @@
           <article class="card"><div class="card-head"><h2><i>♧</i>اعلان‌های جدید</h2><a class="subtle-link" href="notifications.html">مشاهده همه ←</a></div><div class="notification-list" id="notificationList"><div class="empty">در حال دریافت اعلان‌ها...</div></div><div class="card-footer"><a class="primary-btn" href="notifications.html">مشاهده همه اعلان‌ها</a></div></article>
         </section>
       </section>
-    </main>
+    <div class="card"><div class="card-head"><h3>تجهیزات مأموریت‌های من</h3></div><div id="myAssets">در حال دریافت…</div></div>
+</main>
   </div>
   <div class="toast" id="toast"></div>
-  <script src="./sidebar.js"></script>
+  <script src="./sidebar.js?v=13"></script>
   <script>
     (()=>{
       const TOKEN_KEY='sookhtyar_access_token';
@@ -78,7 +79,7 @@
       }
       function renderActivities(items){const el=$('activityList');if(!items.length){el.innerHTML='<div class="empty">هنوز فعالیتی برای نمایش وجود ندارد.</div>';return;}el.innerHTML=items.slice(0,3).map(f=>`<div class="activity"><div class="activity-icon">${f.workflow_status==='IN_PROGRESS'?'⚒':'✓'}</div><div class="activity-text"><b>${missionTitle(f)}</b><small>${esc(statusText(f))} · ${esc(dateText(f.created_at))}</small></div></div>`).join('');}
       function renderUpcoming(items){const el=$('upcomingList');if(!items.length){el.innerHTML='<div class="empty">مأموریت جدیدی برای نمایش وجود ندارد.</div>';return;}el.innerHTML=items.slice(0,3).map(f=>`<div class="schedule-item"><div class="schedule-icon">▦</div><div><b>${esc(f.station_name||f.station_id||'جایگاه')} – ${esc(f.equipment_type||'خرابی تجهیزات')}</b><small>${esc(f.description||'شرحی ثبت نشده')}</small></div><span class="schedule-tag">${esc(f.priority||'عادی')}</span></div>`).join('');}
-      function renderNotifications(items){const el=$('notificationList');if(!items.length){el.innerHTML='<div class="empty">اعلان جدیدی ندارید.</div>';return;}el.innerHTML=items.slice(0,3).map(n=>`<div class="notice"><span class="notice-dot ${n.notification_type==='urgent'?'red':''}"></span><div class="notice-text"><b>${esc(n.title||'اعلان سوخت‌یار')}</b><small>${esc(n.message||'')} · ${esc(dateText(n.created_at))}</small></div></div>`).join('');}
+      function renderNotifications(items){const el=$('notificationList');if(!items.length){el.innerHTML='<div class="empty">اعلان جدیدی ندارید.</div>';return;}el.innerHTML=items.slice(0,3).map(n=>`<div class="notice"><span class="notice-dot ${n.notification_type==='urgent'?'red':''}"></span><div class="notice-text"><b>${esc(n.title||'اعلان سوختینو')}</b><small>${esc(n.message||'')} · ${esc(dateText(n.created_at))}</small></div></div>`).join('');}
       async function load(){
         try{
           const [faultData,notifData]=await Promise.all([get('/faults'),get('/notifications?limit=10')]);
@@ -97,15 +98,52 @@
           $('gaugeArc').setAttribute('stroke-dasharray',rate!==null?`${Math.round((rate/100)*214)} 214`:'0 214');
           $('gaugeCompleted').textContent=fa(totalDone);
           $('gaugeActive').textContent=fa(totalActive);
-          renderActive(active);renderActivities(faults);renderUpcoming(available);
+          renderActive(active);renderActivities(faults.filter(f=>f.workflow_status!=='PUBLISHED'));renderUpcoming(available);acceptable(available);
           const ns=notifData.notifications||[];$('unreadCount').textContent=fa(notifData.unread_count||0);renderNotifications(ns);
           const me=JSON.parse(sessionStorage.getItem('sookhtyar_user')||'{}');if(me.full_name){$('meName').textContent=me.full_name;$('welcomeName').textContent=me.full_name.split(' ')[0];}
           $('missionSearch').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.value.trim())location.href='missions.html?q='+encodeURIComponent(e.target.value.trim());});
         }catch(err){console.error(err);['activityList','upcomingList','notificationList'].forEach(id=>$(id).innerHTML='<div class="empty">دریافت اطلاعات ناموفق بود. اتصال سرور و ورود خود را بررسی کنید.</div>');$('activeMission').innerHTML='<div class="empty">اطلاعات مأموریت دریافت نشد. صفحه را دوباره بارگذاری کنید.</div>';toast('ارتباط با سرور برقرار نشد.');}
       }
+      // پذیرش از «مأموریت‌های پیش‌رو»
+      function acceptable(list){
+        const box=$('upcomingList'),auth={Authorization:'Bearer '+sessionStorage.getItem('sookhtyar_access_token')};
+        box.replaceChildren();
+        if(!list.length){const p=document.createElement('div');p.className='empty';p.textContent='مأموریت جدیدی وجود ندارد.';box.append(p);}
+        for(const f of list){
+          const row=document.createElement('div'),info=document.createElement('p'),b=document.createElement('button');
+          row.style.cssText='padding:10px 0;border-bottom:1px solid #8884';
+          info.textContent=`مأموریت ${f.id} · ${f.station_name||f.station_id||''} · ${f.equipment_type||''} · ${f.created_at?new Date(f.created_at).toLocaleString('fa-IR'):''}`;
+          b.className='primary-btn';b.type='button';b.textContent='پذیرش مأموریت';
+          b.onclick=async()=>{b.disabled=true;
+            const r=await fetch(`/faults/${f.id}/accept`,{method:'POST',headers:auth});
+            if(r.ok)return location.reload();
+            const e=await r.json().catch(()=>({}));info.textContent=e.detail||'پذیرش انجام نشد.';b.disabled=false;};
+          row.append(info,b);box.append(row);
+        }
+        const known=list.map(f=>f.id).join();
+        setTimeout(async function poll(){
+          const r=await fetch('/faults',{headers:auth}).catch(()=>null);
+          if(r&&r.ok){const now=((await r.json()).faults||[]).filter(f=>f.workflow_status==='PUBLISHED'&&!f.assigned_technician_id).map(f=>f.id).join();if(now!==known)return location.reload();}
+          setTimeout(poll,20000);
+        },20000);
+      }
       if(token)load();
     })();
   </script>
-<script src="../js/app-shell.js"></script>
-</body>
+<script src="../js/app-shell.js?v=13"></script>
+<script src="/static/equipment-ui.js?v=13"></script>
+<script>
+(()=>{'use strict';const box=document.getElementById('myAssets');
+async function api(url,method='GET',body){const t=sessionStorage.getItem('sookhtyar_access_token')||localStorage.getItem('sookhtyar_access_token');const r=await fetch(url,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:body&&JSON.stringify(body)});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(typeof d.detail==='string'?d.detail:'خطا در ارتباط با سرور');return d;}
+const button=(text,run)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.style.cssText='font:inherit;margin-inline-start:8px;cursor:pointer';b.onclick=()=>run().catch(e=>alert(e.message));return b;};
+async function load(){const list=(await api('/equipment/assets')).assets;box.textContent=list.length?'':'تجهیزی به مأموریت‌های باز شما متصل نیست.';
+for(const a of list){const row=document.createElement('p');row.textContent=[a.name,a.category_name,a.type_name,a.tech_specs,a.brand,a.model,a.serial_number&&'سریال '+a.serial_number,a.location,a.health].filter(Boolean).join(' | ');
+row.append(button('تاریخچه',async()=>{const d=await api('/equipment/assets/'+a.id+'/history');alert([...eqExtra(d),...d.reports.map(r=>`گزارش تعمیر | ${r.created_at} | ${r.operations} | تست: ${r.test_result}`),...d.faults.map(f=>`خرابی #${f.id} | ${f.description}`),...d.services.map(r=>`سرویس | ${r.service_date} | ${r.result}`),...d.parts.map(r=>`قطعه | ${r.name} × ${r.quantity}`)].join('\n')||'سابقه‌ای ثبت نشده است.');}),
+button('ثبت قطعه',async()=>{const name=(prompt('نام قطعه تعویض‌شده:')||'').trim();if(!name)return;const quantity=Number(prompt('تعداد:','1'));if(!Number.isInteger(quantity)||quantity<1)throw Error('تعداد نامعتبر است.');alert((await api('/equipment/assets/'+a.id+'/parts','POST',{name,quantity})).message);}));
+row.append(button('گزارش تعمیر',async()=>{const operations=(prompt('شرح عملیات انجام‌شده:')||'').trim();if(!operations)return;const test_result=(prompt('نتیجه تست:')||'').trim();if(!test_result)return;const final_status=(prompt('وضعیت نهایی تجهیز (اختیاری):')||'').trim()||null,next_service_note=(prompt('پیشنهاد سرویس بعدی (اختیاری):')||'').trim()||null;const parts=[];for(;;){const name=(prompt('نام قطعه تعویض‌شده (برای پایان خالی بگذارید):')||'').trim();if(!name)break;const quantity=Number(prompt('تعداد:','1'));if(!Number.isInteger(quantity)||quantity<1)throw Error('تعداد نامعتبر است.');parts.push({name,quantity});}alert((await api('/equipment/assets/'+a.id+'/reports','POST',{operations,test_result,final_status,next_service_note,parts})).message);}));
+row.append(button('تصویر قبل',async()=>eqUpload(a.id,'before')),button('تصویر بعد',async()=>eqUpload(a.id,'after')),button('تصاویر',()=>eqShow(a.id)));
+box.append(row);}}
+load().catch(e=>box.textContent=e.message);})();
+</script>
+<script src="../js/panel-fixes.js?v=13" defer></script></body>
 </html>

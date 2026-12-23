@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ثبت خرابی جدید | سوخت‌یار</title>
-  <link rel="stylesheet" href="../panel/panel.css" />
+  <title>ثبت خرابی جدید | سوختینو</title>
+  <link rel="stylesheet" href="../panel/panel.css?v=13" />
   <style>
     .fault-grid {
       display: grid;
@@ -293,9 +293,9 @@
   }
 }
   </style>
-  <link rel="stylesheet" href="../css/role-redesign.css">
+  <link rel="stylesheet" href="../css/role-redesign.css?v=13">
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./sidebar.css"><script src="./sidebar.js" defer data-role="operator"></script><link rel="stylesheet" href="../css/app-shell.css">
+<link rel="stylesheet" href="./sidebar.css?v=13"><script src="./sidebar.js?v=13" defer data-role="operator"></script><link rel="stylesheet" href="../css/app-shell.css?v=13">
 </head>
 <body class="panel" hidden>
   <div class="layout">
@@ -319,30 +319,29 @@
           <form id="newFaultForm">
             <div class="form-row">
               <div class="form-group">
-                <label for="stationName">جایگاه / سکو</label>
+                <label for="stationName">جایگاه</label>
                 <select id="stationName" required>
                   <option value="">انتخاب کنید...</option>
-                  <option value="جایگاه مرکزی - سکو ۱">جایگاه مرکزی - سکو ۱</option>
-                  <option value="جایگاه مرکزی - سکو ۲">جایگاه مرکزی - سکو ۲</option>
-                  <option value="جایگاه شمالی - سکو ۱">جایگاه شمالی - سکو ۱</option>
-                  <option value="جایگاه غربی - سکو ۳">جایگاه غربی - سکو ۳</option>
                 </select>
               </div>
               <div class="form-group">
-                <label for="equipmentCode">شماره نازل یا تجهیز</label>
-                <input id="equipmentCode" type="text" placeholder="مثلاً: نازل ۴ یا پمپ بنزین ۲" required />
+                <label for="platformSelect">سکو</label>
+                <select id="platformSelect"><option value="">همه سکوها</option></select>
               </div>
             </div>
+
+            <div class="form-group">
+                <label for="equipmentCode">شماره نازل یا تجهیز</label>
+                <select id="equipmentCode" required><option value="">ابتدا جایگاه را انتخاب کنید</option></select>
+                <small id="assetHint"></small>
+            </div>
+
+            
 
             <div class="form-row">
               <div class="form-group">
                 <label for="faultType">نوع خرابی</label>
-                <select id="faultType" required>
-                  <option value="نشتی یا قطعی جریان">نشتی یا قطعی جریان</option>
-                  <option value="خطای نمایشگر / کارت‌خوان">خطای نمایشگر / کارت‌خوان</option>
-                  <option value="افت فشار پمپ">افت فشار پمپ</option>
-                  <option value="خرابی شیلنگ یا نازل">خرابی شیلنگ یا نازل</option>
-                </select>
+                <select id="faultType" required><option value="">ابتدا تجهیز را انتخاب کنید</option></select>
               </div>
               <div class="form-group">
                 <label for="priority">اولویت پیشنهادی (اولویت نهایی را سامانه محاسبه می‌کند)</label>
@@ -386,10 +385,11 @@
     </main>
   </div>
 
-  <script src="../panel/panel.js"></script>
+  <script src="../panel/panel.js?v=13"></script>
 
-<script src="../js/auth.js" data-guard="station_operator" data-login="../login.html" data-panel="dashboard.html"></script>
-<script src="./operator-api.js"></script>
-<script src="../js/app-shell.js"></script>
-</body>
+<script src="../js/auth.js?v=13" data-guard="station_operator" data-login="../login.html" data-panel="dashboard.html"></script>
+<script src="./fault-types.js?v=13"></script>
+<script src="./operator-api.js?v=13"></script>
+<script src="../js/app-shell.js?v=13"></script>
+<script src="../js/panel-fixes.js?v=13" defer></script></body>
 </html>

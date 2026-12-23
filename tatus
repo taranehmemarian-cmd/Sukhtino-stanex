@@ -557,7 +557,7 @@ Binary files a/site.zip and b/site.zip differ
 [32m+[m[32m<head>[m
 [32m+[m[32m  <meta charset="UTF-8">[m
 [32m+[m[32m  <meta name="viewport" content="width=device-width, initial-scale=1">[m
-[32m+[m[32m  <title>بازیابی رمز عبور | سوخت‌یار</title>[m
+[32m+[m[32m  <title>بازیابی رمز عبور | سوختینو</title>[m
 [32m+[m[32m  <link rel="preconnect" href="https://fonts.googleapis.com">[m
 [32m+[m[32m  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>[m
 [32m+[m[32m  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">[m
@@ -567,7 +567,7 @@ Binary files a/site.zip and b/site.zip differ
 [32m+[m[32m<body>[m
 [32m+[m[32m<div class="shell">[m
 [32m+[m[32m  <aside class="brand-pane">[m
-[32m+[m[32m    <a class="logo" href="index.html" aria-label="بازگشت به سایت"><span class="logo-mark"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M5 21h10M15 9h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3M8 8h4"/></svg></span><span><b>سوخت‌یار</b><small>سامانهٔ مدیریت خدمات جایگاه‌های سوخت</small></span></a>[m
+[32m+[m[32m    <a class="logo" href="index.html" aria-label="بازگشت به سایت"><span class="logo-mark"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M5 21h10M15 9h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3M8 8h4"/></svg></span><span><b>سوختینو</b><small>سامانهٔ مدیریت خدمات جایگاه‌های سوخت</small></span></a>[m
 [32m+[m[32m    <span class="chip">زیرساخت عملیاتی و تعمیراتی</span>[m
 [32m+[m[32m    <h2>کنترل یکپارچهٔ خرابی‌ها، اعزام نیرو و سرویس دوره‌ای جایگاه‌ها</h2>[m
 [32m+[m[32m    <p>مدیریت شفاف گزارش‌های ثبت‌شده توسط اپراتورها، تأیید و پیگیری مدیر جایگاه، تخصیص مأموریت و ثبت اقدامات تعمیرکاران در یک بستر منسجم.</p>[m
@@ -774,26 +774,26 @@ Binary files a/site.zip and b/site.zip differ
  <head>[m
    <meta charset="UTF-8">[m
 [31m-  <meta name="viewport" content="width=device-width, initial-scale=1">[m
-[31m-  <title>ورود | سوخت‌یار</title>[m
+[31m-  <title>ورود | سوختینو</title>[m
 [31m-  <link rel="preconnect" href="https://fonts.googleapis.com">[m
 [31m-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>[m
 [31m-  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">[m
 [31m-  <link rel="stylesheet" href="css/tokens.css">[m
 [31m-  <link rel="stylesheet" href="css/site.css">[m
 [32m+[m[32m  <meta name="viewport" content="width=device-width, initial-scale=1.0">[m
-[32m+[m[32m  <title>ورود و ثبت‌نام | سوخت‌یار - مدیریت هوشمند جایگاه‌ها</title>[m
+[32m+[m[32m  <title>ورود و ثبت‌نام | سوختینو - مدیریت هوشمند جایگاه‌ها</title>[m
 [32m+[m[32m  <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />[m
 [32m+[m[32m  <link rel="stylesheet" href="css/auth.css">[m
  </head>[m
  <body>[m
-[31m-<header class="site-header"><div class="container nav"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M5 21h10M15 9h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3M8 8h4"/></svg></span><span>سوخت‌یار</span></a>[m
+[31m-<header class="site-header"><div class="container nav"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M5 21h10M15 9h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3M8 8h4"/></svg></span><span>سوختینو</span></a>[m
 [31m-<button class="nav-toggle" aria-label="منو" aria-expanded="false" aria-controls="nav-menu"><span></span><span></span><span></span></button>[m
 [31m-<nav id="nav-menu" class="nav-menu"><ul class="nav-links"><li><a href="about.html">درباره ما</a></li><li><a href="features.html">امکانات</a></li><li><a href="how-it-works.html">نحوهٔ کار</a></li><li><a href="pricing.html">تعرفه‌ها</a></li><li><a href="contact.html">تماس</a></li></ul>[m
 [31m-<div class="nav-actions"><a class="btn btn-paper btn-sm" href="login.html">ورود</a><a class="btn btn-yellow btn-sm" href="register.html">ثبت‌نام</a></div></nav></div></header>[m
 [31m-<main>[m
-[31m-<div class="container auth"><div class="form-card"><h1>ورود به سوخت‌یار</h1><p class="sub">از حساب سازمانی خود وارد شوید.</p><form id="loginForm"><label class="field">نام کاربری<input name="user" type="text" placeholder="نام کاربری خود را وارد کنید" required></label><label class="field">رمز عبور<input name="pass" type="password" placeholder="••••••••" required></label><p id="loginMsg" class="form-msg" role="alert"></p><div class="row"><button class="btn btn-yellow" type="submit">ورود به سامانه</button><a class="btn btn-soft" href="register.html">ایجاد حساب</a></div></form></div><aside class="auth-side"><div class="brand"><span class="brand-mark"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M5 21h10M15 9h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3M8 8h4"/></svg></span><span>سوخت‌یار</span></div><h2>یک مسیر مشترک برای نگهداری مطمئن</h2><p>ثبت گزارش، پیگیری مأموریت و یک سابقهٔ روشن برای هر تعمیر.</p></aside></div>[m
+[31m-<div class="container auth"><div class="form-card"><h1>ورود به سوختینو</h1><p class="sub">از حساب سازمانی خود وارد شوید.</p><form id="loginForm"><label class="field">نام کاربری<input name="user" type="text" placeholder="نام کاربری خود را وارد کنید" required></label><label class="field">رمز عبور<input name="pass" type="password" placeholder="••••••••" required></label><p id="loginMsg" class="form-msg" role="alert"></p><div class="row"><button class="btn btn-yellow" type="submit">ورود به سامانه</button><a class="btn btn-soft" href="register.html">ایجاد حساب</a></div></form></div><aside class="auth-side"><div class="brand"><span class="brand-mark"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M5 21h10M15 9h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3M8 8h4"/></svg></span><span>سوختینو</span></div><h2>یک مسیر مشترک برای نگهداری مطمئن</h2><p>ثبت گزارش، پیگیری مأموریت و یک سابقهٔ روشن برای هر تعمیر.</p></aside></div>[m
 [31m-</main>[m
-[31m-<footer class="site-footer"><div class="container"><div><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M5 21h10M15 9h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3M8 8h4"/></svg></span><span>سوخت‌یار</span></a><p>سامانهٔ مدیریت سرویس جایگاه‌های سوخت · سمنان، ایران</p></div>[m
+[31m-<footer class="site-footer"><div class="container"><div><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M5 21h10M15 9h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3M8 8h4"/></svg></span><span>سوختینو</span></a><p>سامانهٔ مدیریت سرویس جایگاه‌های سوخت · سمنان، ایران</p></div>[m
 [31m-<ul><li><a href="for-stations.html">ویژهٔ جایگاه‌ها</a></li><li><a href="for-companies.html">ویژهٔ شرکت‌ها</a></li><li><a href="contact.html">تماس با ما</a></li></ul></div></footer>[m
 [31m-<script src="js/site.js"></script>[m
 [31m-<script src="js/auth.js" data-login="login.html"></script>[m
@@ -825,7 +825,7 @@ Binary files a/site.zip and b/site.zip differ
 [32m+[m[32m        </p>[m
 [32m+[m
 [32m+[m[32m        <div class="showcase-visual">[m
-[32m+[m[32m          <img src="img/home-hero.webp" alt="داشبورد مدیریت جایگاه سوخت‌یار">[m
+[32m+[m[32m          <img src="img/home-hero.webp" alt="داشبورد مدیریت جایگاه سوختینو">[m
 [32m+[m[32m        </div>[m
 [32m+[m[32m      </div>[m
 [32m+[m
@@ -1251,7 +1251,7 @@ Binary files a/site.zip and b/site.zip differ
  <head>[m
 [31m-  <meta charset="UTF-8">[m
 [31m-  <meta name="viewport" content="width=device-width, initial-scale=1">[m
-[31m-  <title>ثبت گزارش خرابی | سوخت‌یار</title>[m
+[31m-  <title>ثبت گزارش خرابی | سوختینو</title>[m
 [31m-  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">[m
 [31m-  <link rel="stylesheet" href="../css/tokens.css">[m
 [31m-  <link rel="stylesheet" href="../css/site.css">[m
@@ -1259,7 +1259,7 @@ Binary files a/site.zip and b/site.zip differ
 [31m-  <link rel="stylesheet" href="../css/responsive.css">[m
 [32m+[m[32m  <meta charset="UTF-8" />[m
 [32m+[m[32m  <meta name="viewport" content="width=device-width, initial-scale=1.0" />[m
-[32m+[m[32m  <title>ثبت خرابی جدید | سوخت‌یار</title>[m
+[32m+[m[32m  <title>ثبت خرابی جدید | سوختینو</title>[m
 [32m+[m[32m  <link rel="stylesheet" href="../panel/panel.css" />[m
 [32m+[m[32m  <style>[m
 [32m+[m[32m    .fault-grid {[m
@@ -1551,7 +1551,7 @@ Binary files a/site.zip and b/site.zip differ
 [32m+[m[32m  </style>[m
  </head>[m
 [31m-<body class="panel" hidden>[m
-[31m-<aside class="side"><a class="brand" href="dashboard.html"><span class="brand-mark"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M5 21h10M15 9h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3M8 8h4"/></svg></span><span>سوخت‌یار</span></a><small>اپراتور جایگاه</small><a class="nl" href="dashboard.html">نمای کلی</a><a class="nl" href="faults.html">گزارش‌های من</a><a class="nl on" href="new-fault.html">ثبت خرابی</a><a class="nl" href="notifications.html">اعلان‌ها</a><a class="nl" href="account.html">حساب من</a>[m
+[31m-<aside class="side"><a class="brand" href="dashboard.html"><span class="brand-mark"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M5 21h10M15 9h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3M8 8h4"/></svg></span><span>سوختینو</span></a><small>اپراتور جایگاه</small><a class="nl" href="dashboard.html">نمای کلی</a><a class="nl" href="faults.html">گزارش‌های من</a><a class="nl on" href="new-fault.html">ثبت خرابی</a><a class="nl" href="notifications.html">اعلان‌ها</a><a class="nl" href="account.html">حساب من</a>[m
 [31m-<div class="me"><b id="meName">اپراتور جایگاه</b>اپراتور جایگاه · <a href="#" data-logout>خروج</a></div></aside>[m
 [31m-<div class="mainp"><div class="top"><span>خانه / <b>ثبت گزارش خرابی</b></span><span>چهارشنبه ۲۵ آذر ۱۴۰۵</span></div>[m
 [31m-<main class="content">[m
@@ -1565,7 +1565,7 @@ Binary files a/site.zip and b/site.zip differ
 [32m+[m[41m    [m
 [32m+[m[32m<aside class="sidebar">[m
 [32m+[m[32m  <div>[m
-[32m+[m[32m    <!-- لوگوی سوخت‌یار -->[m
+[32m+[m[32m    <!-- لوگوی سوختینو -->[m
 [32m+[m[32m    <div class="sidebar-brand">[m
 [32m+[m[32m      <svg width="28" height="28" viewBox="0 0 24 24" fill="none"[m
 [32m+[m[32m        stroke="#f5b81d" stroke-width="2.2"[m
@@ -1836,18 +1836,18 @@ Binary files a/site.zip and b/site.zip differ
  <head>[m
    <meta charset="UTF-8">[m
 [31m-  <meta name="viewport" content="width=device-width, initial-scale=1">[m
-[31m-  <title>تقویم نگهداری | سوخت‌یار</title>[m
+[31m-  <title>تقویم نگهداری | سوختینو</title>[m
 [31m-  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">[m
 [31m-  <link rel="stylesheet" href="../css/tokens.css">[m
 [31m-  <link rel="stylesheet" href="../css/site.css">[m
 [32m+[m[32m  <meta name="viewport" content="width=device-width, initial-scale=1.0">[m
-[32m+[m[32m  <title>تکنسین‌ها و ماموریت‌ها | سوخت‌یار</title>[m
+[32m+[m[32m  <title>تکنسین‌ها و ماموریت‌ها | سوختینو</title>[m
 [32m+[m[32m  <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />[m
    <link rel="stylesheet" href="panel.css">[m
 [31m-  <link rel="stylesheet" href="../css/responsive.css">[m
  </head>[m
 [31m-<body class="panel" hidden>[m
-[31m-<aside class="side"><a class="brand" href="dashboard.html"><span class="brand-mark"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M5 21h10M15 9h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3M8 8h4"/></svg></span><span>سوخت‌یار</span></a><small>مدیر جایگاه</small><a class="nl" href="dashboard.html">داشبورد عملیاتی</a><a class="nl" href="faults.html">گزارش‌های خرابی</a><a class="nl" href="stations.html">مدیریت جایگاه‌ها</a><a class="nl" href="maintenance.html">نگهداری و سرویس</a><a class="nl on" href="calendar.html">تقویم نگهداری</a><a class="nl" href="maint-history.html">تاریخچهٔ نگهداری</a><a class="nl" href="notifications.html">مرکز اعلان‌ها</a><a class="nl" href="reports.html">گزارش‌ها و تحلیل</a><a class="nl" href="settings.html">پروفایل و تنظیمات</a>[m
+[31m-<aside class="side"><a class="brand" href="dashboard.html"><span class="brand-mark"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M5 21h10M15 9h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3M8 8h4"/></svg></span><span>سوختینو</span></a><small>مدیر جایگاه</small><a class="nl" href="dashboard.html">داشبورد عملیاتی</a><a class="nl" href="faults.html">گزارش‌های خرابی</a><a class="nl" href="stations.html">مدیریت جایگاه‌ها</a><a class="nl" href="maintenance.html">نگهداری و سرویس</a><a class="nl on" href="calendar.html">تقویم نگهداری</a><a class="nl" href="maint-history.html">تاریخچهٔ نگهداری</a><a class="nl" href="notifications.html">مرکز اعلان‌ها</a><a class="nl" href="reports.html">گزارش‌ها و تحلیل</a><a class="nl" href="settings.html">پروفایل و تنظیمات</a>[m
 [31m-<div class="me"><b id="meName">مدیر جایگاه</b>مدیر جایگاه · <a href="#" data-logout>خروج</a></div></aside>[m
 [31m-<div class="mainp"><div class="top"><span>خانه / نگهداری / <b>تقویم</b></span><span>چهارشنبه ۲۵ آذر ۱۴۰۵</span></div>[m
 [31m-<main class="content">[m
@@ -1965,19 +1965,19 @@ Binary files a/site.zip and b/site.zip differ
  <head>[m
    <meta charset="UTF-8">[m
 [31m-  <meta name="viewport" content="width=device-width, initial-scale=1">[m
-[31m-  <title>داشبورد عملیاتی | سوخت‌یار</title>[m
+[31m-  <title>داشبورد عملیاتی | سوختینو</title>[m
 [31m-  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">[m
 [31m-  <link rel="stylesheet" href="../css/tokens.css">[m
 [31m-  <link rel="stylesheet" href="../css/site.css">[m
 [32m+[m[32m  <meta name="viewport" content="width=device-width, initial-scale=1.0">[m
-[32m+[m[32m  <title>پنل مدیریت جایگاه | سوخت‌یار</title>[m
+[32m+[m[32m  <title>پنل مدیریت جایگاه | سوختینو</title>[m
 [32m+[m[32m  <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />[m
    <link rel="stylesheet" href="panel.css">[m
 [31m-  <link rel="stylesheet" href="../css/responsive.css">[m
 [32m+[m[32m  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>[m
  </head>[m
 [31m-<body class="panel" hidden>[m
-[31m-<aside class="side"><a class="brand" href="dashboard.html"><span class="brand-mark"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M5 21h10M15 9h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3M8 8h4"/></svg></span><span>سوخت‌یار</span></a><small>مدیر جایگاه</small><a class="nl on" href="dashboard.html">داشبورد عملیاتی</a><a class="nl" href="faults.html">گزارش‌های خرابی</a><a class="nl" href="stations.html">مدیریت جایگاه‌ها</a><a class="nl" href="maintenance.html">نگهداری و سرویس</a><a class="nl" href="calendar.html">تقویم نگهداری</a><a class="nl" href="maint-history.html">تاریخچهٔ نگهداری</a><a class="nl" href="notifications.html">مرکز اعلان‌ها</a><a class="nl" href="reports.html">گزارش‌ها و تحلیل</a><a class="nl" href="settings.html">پروفایل و تنظیمات</a>[m
+[31m-<aside class="side"><a class="brand" href="dashboard.html"><span class="brand-mark"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M5 21h10M15 9h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3M8 8h4"/></svg></span><span>سوختینو</span></a><small>مدیر جایگاه</small><a class="nl on" href="dashboard.html">داشبورد عملیاتی</a><a class="nl" href="faults.html">گزارش‌های خرابی</a><a class="nl" href="stations.html">مدیریت جایگاه‌ها</a><a class="nl" href="maintenance.html">نگهداری و سرویس</a><a class="nl" href="calendar.html">تقویم نگهداری</a><a class="nl" href="maint-history.html">تاریخچهٔ نگهداری</a><a class="nl" href="notifications.html">مرکز اعلان‌ها</a><a class="nl" href="reports.html">گزارش‌ها و تحلیل</a><a class="nl" href="settings.html">پروفایل و تنظیمات</a>[m
 [31m-<div class="me"><b id="meName">مدیر جایگاه</b>مدیر جایگاه · <a href="#" data-logout>خروج</a></div></aside>[m
 [31m-<div class="mainp"><div class="top"><span>خانه / <b>داشبورد</b></span><span>چهارشنبه ۲۵ آذر ۱۴۰۵</span></div>[m
 [31m-<main class="content">[m
@@ -2343,18 +2343,18 @@ Binary files a/site.zip and b/site.zip differ
  <head>[m
    <meta charset="UTF-8">[m
 [31m-  <meta name="viewport" content="width=device-width, initial-scale=1">[m
-[31m-  <title>گزارش‌های خرابی | سوخت‌یار</title>[m
+[31m-  <title>گزارش‌های خرابی | سوختینو</title>[m
 [31m-  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">[m
 [31m-  <link rel="stylesheet" href="../css/tokens.css">[m
 [31m-  <link rel="stylesheet" href="../css/site.css">[m
 [32m+[m[32m  <meta name="viewport" content="width=device-width, initial-scale=1.0">[m
-[32m+[m[32m  <title>مدیریت و تایید خرابی‌ها | سوخت‌یار</title>[m
+[32m+[m[32m  <title>مدیریت و تایید خرابی‌ها | سوختینو</title>[m
 [32m+[m[32m  <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />[m
    <link rel="stylesheet" href="panel.css">[m
 [31m-  <link rel="stylesheet" href="../css/responsive.css">[m
  </head>[m
 [31m-<body class="panel" hidden>[m
-[31m-<aside class="side"><a class="brand" href="dashboard.html"><span class="brand-mark"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M5 21h10M15 9h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3M8 8h4"/></svg></span><span>سوخت‌یار</span></a><small>مدیر جایگاه</small><a class="nl" href="dashboard.html">داشبورد عملیاتی</a><a class="nl on" href="faults.html">گزارش‌های خرابی</a><a class="nl" href="stations.html">مدیریت جایگاه‌ها</a><a class="nl" href="maintenance.html">نگهداری و سرویس</a><a class="nl" href="calendar.html">تقویم نگهداری</a><a class="nl" href="maint-history.html">تاریخچهٔ نگهداری</a><a class="nl" href="notifications.html">مرکز اعلان‌ها</a><a class="nl" href="reports.html">گزارش‌ها و تحلیل</a><a class="nl" href="settings.html">پروفایل و تنظیمات</a>[m
+[31m-<aside class="side"><a class="brand" href="dashboard.html"><span class="brand-mark"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M5 21h10M15 9h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3M8 8h4"/></svg></span><span>سوختینو</span></a><small>مدیر جایگاه</small><a class="nl" href="dashboard.html">داشبورد عملیاتی</a><a class="nl on" href="faults.html">گزارش‌های خرابی</a><a class="nl" href="stations.html">مدیریت جایگاه‌ها</a><a class="nl" href="maintenance.html">نگهداری و سرویس</a><a class="nl" href="calendar.html">تقویم نگهداری</a><a class="nl" href="maint-history.html">تاریخچهٔ نگهداری</a><a class="nl" href="notifications.html">مرکز اعلان‌ها</a><a class="nl" href="reports.html">گزارش‌ها و تحلیل</a><a class="nl" href="settings.html">پروفایل و تنظیمات</a>[m
 [31m-<div class="me"><b id="meName">مدیر جایگاه</b>مدیر جایگاه · <a href="#" data-logout>خروج</a></div></aside>[m
 [31m-<div class="mainp"><div class="top"><span>خانه / <b>گزارش‌های خرابی</b></span><span>چهارشنبه ۲۵ آذر ۱۴۰۵</span></div>[m
 [31m-<main class="content">[m
@@ -2471,18 +2471,18 @@ Binary files a/site.zip and b/site.zip differ
  <head>[m
    <meta charset="UTF-8">[m
 [31m-  <meta name="viewport" content="width=device-width, initial-scale=1">[m
-[31m-  <title>تاریخچهٔ نگهداری | سوخت‌یار</title>[m
+[31m-  <title>تاریخچهٔ نگهداری | سوختینو</title>[m
 [31m-  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">[m
 [31m-  <link rel="stylesheet" href="../css/tokens.css">[m
 [31m-  <link rel="stylesheet" href="../css/site.css">[m
 [32m+[m[32m  <meta name="viewport" content="width=device-width, initial-scale=1.0">[m
-[32m+[m[32m  <title>تاریخچه تعمیرات و سرویس | سوخت‌یار</title>[m
+[32m+[m[32m  <title>تاریخچه تعمیرات و سرویس | سوختینو</title>[m
 [32m+[m[32m  <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />[m
    <link rel="stylesheet" href="panel.css">[m
 [31m-  <link rel="stylesheet" href="../css/responsive.css">[m
  </head>[m
 [31m-<body class="panel" hidden>[m
-[31m-<aside class="side"><a class="brand" href="dashboard.html"><span class="brand-mark"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M5 21h10M15 9h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3M8 8h4"/></svg></span><span>سوخت‌یار</span></a><small>مدیر جایگاه</small><a class="nl" href="dashboard.html">داشبورد عملیاتی</a><a class="nl" href="faults.html">گزارش‌های خرابی</a><a class="nl" href="stations.html">مدیریت جایگاه‌ها</a><a class="nl" href="maintenance.html">نگهداری و سرویس</a><a class="nl" href="calendar.html">تقویم نگهداری</a><a class="nl on" href="maint-history.html">تاریخچهٔ نگهداری</a><a class="nl" href="notifications.html">مرکز اعلان‌ها</a><a class="nl" href="reports.html">گزارش‌ها و تحلیل</a><a class="nl" href="settings.html">پروفایل و تنظیمات</a>[m
+[31m-<aside class="side"><a class="brand" href="dashboard.html"><span class="brand-mark"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M5 21h10M15 9h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3M8 8h4"/></svg></span><span>سوختینو</span></a><small>مدیر جایگاه</small><a class="nl" href="dashboard.html">داشبورد عملیاتی</a><a class="nl" href="faults.html">گزارش‌های خرابی</a><a class="nl" href="stations.html">مدیریت جایگاه‌ها</a><a class="nl" href="maintenance.html">نگهداری و سرویس</a><a class="nl" href="calendar.html">تقویم نگهداری</a><a class="nl on" href="maint-history.html">تاریخچهٔ نگهداری</a><a class="nl" href="notifications.html">مرکز اعلان‌ها</a><a class="nl" href="reports.html">گزارش‌ها و تحلیل</a><a class="nl" href="settings.html">پروفایل و تنظیمات</a>[m
 [31m-<div class="me"><b id="meName">مدیر جایگاه</b>مدیر جایگاه · <a href="#" data-logout>خروج</a></div></aside>[m
 [31m-<div class="mainp"><div class="top"><span>خانه / نگهداری / <b>تاریخچه</b></span><span>چهارشنبه ۲۵ آذر ۱۴۰۵</span></div>[m
 [31m-<main class="content">[m
@@ -3254,18 +3254,18 @@ Binary files a/site.zip and b/site.zip differ
  <head>[m
    <meta charset="UTF-8">[m
 [31m-  <meta name="viewport" content="width=device-width, initial-scale=1">[m
-[31m-  <title>گزارش‌ها و تحلیل عملکرد | سوخت‌یار</title>[m
+[31m-  <title>گزارش‌ها و تحلیل عملکرد | سوختینو</title>[m
 [31m-  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">[m
 [31m-  <link rel="stylesheet" href="../css/tokens.css">[m
 [31m-  <link rel="stylesheet" href="../css/site.css">[m
 [32m+[m[32m  <meta name="viewport" content="width=device-width, initial-scale=1.0">[m
-[32m+[m[32m  <title>گزارش‌های عملکرد | سوخت‌یار</title>[m
+[32m+[m[32m  <title>گزارش‌های عملکرد | سوختینو</title>[m
 [32m+[m[32m  <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />[m
    <link rel="stylesheet" href="panel.css">[m
 [31m-  <link rel="stylesheet" href="../css/responsive.css">[m
  </head>[m
 [31m-<body class="panel" hidden>[m
-[31m-<aside class="side"><a class="brand" href="dashboard.html"><span class="brand-mark"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M5 21h10M15 9h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3M8 8h4"/></svg></span><span>سوخت‌یار</span></a><small>مدیر جایگاه</small><a class="nl" href="dashboard.html">داشبورد عملیاتی</a><a class="nl" href="faults.html">گزارش‌های خرابی</a><a class="nl" href="stations.html">مدیریت جایگاه‌ها</a><a class="nl" href="maintenance.html">نگهداری و سرویس</a><a class="nl" href="calendar.html">تقویم نگهداری</a><a class="nl" href="maint-history.html">تاریخچهٔ نگهداری</a><a class="nl" href="notifications.html">مرکز اعلان‌ها</a><a class="nl on" href="reports.html">گزارش‌ها و تحلیل</a><a class="nl" href="settings.html">پروفایل و تنظیمات</a>[m
+[31m-<aside class="side"><a class="brand" href="dashboard.html"><span class="brand-mark"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M5 21h10M15 9h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3M8 8h4"/></svg></span><span>سوختینو</span></a><small>مدیر جایگاه</small><a class="nl" href="dashboard.html">داشبورد عملیاتی</a><a class="nl" href="faults.html">گزارش‌های خرابی</a><a class="nl" href="stations.html">مدیریت جایگاه‌ها</a><a class="nl" href="maintenance.html">نگهداری و سرویس</a><a class="nl" href="calendar.html">تقویم نگهداری</a><a class="nl" href="maint-history.html">تاریخچهٔ نگهداری</a><a class="nl" href="notifications.html">مرکز اعلان‌ها</a><a class="nl on" href="reports.html">گزارش‌ها و تحلیل</a><a class="nl" href="settings.html">پروفایل و تنظیمات</a>[m
 [31m-<div class="me"><b id="meName">مدیر جایگاه</b>مدیر جایگاه · <a href="#" data-logout>خروج</a></div></aside>[m
 [31m-<div class="mainp"><div class="top"><span>خانه / <b>گزارش‌ها</b></span><span>چهارشنبه ۲۵ آذر ۱۴۰۵</span></div>[m
 [31m-<main class="content">[m
@@ -3366,12 +3366,12 @@ Binary files a/site.zip and b/site.zip differ
  <head>[m
    <meta charset="UTF-8">[m
 [31m-  <meta name="viewport" content="width=device-width, initial-scale=1">[m
-[31m-  <title>پروفایل و تنظیمات | سوخت‌یار</title>[m
+[31m-  <title>پروفایل و تنظیمات | سوختینو</title>[m
 [31m-  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">[m
 [31m-  <link rel="stylesheet" href="../css/tokens.css">[m
 [31m-  <link rel="stylesheet" href="../css/site.css">[m
 [32m+[m[32m  <meta name="viewport" content="width=device-width, initial-scale=1.0">[m
-[32m+[m[32m  <title>تنظیمات جایگاه | سوخت‌یار</title>[m
+[32m+[m[32m  <title>تنظیمات جایگاه | سوختینو</title>[m
 [32m+[m[32m  <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />[m
    <link rel="stylesheet" href="panel.css">[m
 [31m-  <link rel="stylesheet" href="../css/responsive.css">[m
@@ -3385,7 +3385,7 @@ Binary files a/site.zip and b/site.zip differ
 [32m+[m[32m  </style>[m
  </head>[m
 [31m-<body class="panel" hidden>[m
-[31m-<aside class="side"><a class="brand" href="dashboard.html"><span class="brand-mark"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M5 21h10M15 9h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3M8 8h4"/></svg></span><span>سوخت‌یار</span></a><small>مدیر جایگاه</small><a class="nl" href="dashboard.html">داشبورد عملیاتی</a><a class="nl" href="faults.html">گزارش‌های خرابی</a><a class="nl" href="stations.html">مدیریت جایگاه‌ها</a><a class="nl" href="maintenance.html">نگهداری و سرویس</a><a class="nl" href="calendar.html">تقویم نگهداری</a><a class="nl" href="maint-history.html">تاریخچهٔ نگهداری</a><a class="nl" href="notifications.html">مرکز اعلان‌ها</a><a class="nl" href="reports.html">گزارش‌ها و تحلیل</a><a class="nl on" href="settings.html">پروفایل و تنظیمات</a>[m
+[31m-<aside class="side"><a class="brand" href="dashboard.html"><span class="brand-mark"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M5 21h10M15 9h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3M8 8h4"/></svg></span><span>سوختینو</span></a><small>مدیر جایگاه</small><a class="nl" href="dashboard.html">داشبورد عملیاتی</a><a class="nl" href="faults.html">گزارش‌های خرابی</a><a class="nl" href="stations.html">مدیریت جایگاه‌ها</a><a class="nl" href="maintenance.html">نگهداری و سرویس</a><a class="nl" href="calendar.html">تقویم نگهداری</a><a class="nl" href="maint-history.html">تاریخچهٔ نگهداری</a><a class="nl" href="notifications.html">مرکز اعلان‌ها</a><a class="nl" href="reports.html">گزارش‌ها و تحلیل</a><a class="nl on" href="settings.html">پروفایل و تنظیمات</a>[m
 [31m-<div class="me"><b id="meName">مدیر جایگاه</b>مدیر جایگاه · <a href="#" data-logout>خروج</a></div></aside>[m
 [31m-<div class="mainp"><div class="top"><span>خانه / <b>تنظیمات</b></span><span>چهارشنبه ۲۵ آذر ۱۴۰۵</span></div>[m
 [31m-<main class="content">[m
@@ -3488,18 +3488,18 @@ Binary files a/site.zip and b/site.zip differ
  <head>[m
    <meta charset="UTF-8">[m
 [31m-  <meta name="viewport" content="width=device-width, initial-scale=1">[m
-[31m-  <title>مدیریت جایگاه‌ها | سوخت‌یار</title>[m
+[31m-  <title>مدیریت جایگاه‌ها | سوختینو</title>[m
 [31m-  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">[m
 [31m-  <link rel="stylesheet" href="../css/tokens.css">[m
 [31m-  <link rel="stylesheet" href="../css/site.css">[m
 [32m+[m[32m  <meta name="viewport" content="width=device-width, initial-scale=1.0">[m
-[32m+[m[32m  <title>وضعیت نازل‌ها و تجهیزات | سوخت‌یار</title>[m
+[32m+[m[32m  <title>وضعیت نازل‌ها و تجهیزات | سوختینو</title>[m
 [32m+[m[32m  <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />[m
    <link rel="stylesheet" href="panel.css">[m
 [31m-  <link rel="stylesheet" href="../css/responsive.css">[m
  </head>[m
 [31m-<body class="panel" hidden>[m
-[31m-<aside class="side"><a class="brand" href="dashboard.html"><span class="brand-mark"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M5 21h10M15 9h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3M8 8h4"/></svg></span><span>سوخت‌یار</span></a><small>مدیر جایگاه</small><a class="nl" href="dashboard.html">داشبورد عملیاتی</a><a class="nl" href="faults.html">گزارش‌های خرابی</a><a class="nl on" href="stations.html">مدیریت جایگاه‌ها</a><a class="nl" href="maintenance.html">نگهداری و سرویس</a><a class="nl" href="calendar.html">تقویم نگهداری</a><a class="nl" href="maint-history.html">تاریخچهٔ نگهداری</a><a class="nl" href="notifications.html">مرکز اعلان‌ها</a><a class="nl" href="reports.html">گزارش‌ها و تحلیل</a><a class="nl" href="settings.html">پروفایل و تنظیمات</a>[m
+[31m-<aside class="side"><a class="brand" href="dashboard.html"><span class="brand-mark"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M5 21h10M15 9h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3M8 8h4"/></svg></span><span>سوختینو</span></a><small>مدیر جایگاه</small><a class="nl" href="dashboard.html">داشبورد عملیاتی</a><a class="nl" href="faults.html">گزارش‌های خرابی</a><a class="nl on" href="stations.html">مدیریت جایگاه‌ها</a><a class="nl" href="maintenance.html">نگهداری و سرویس</a><a class="nl" href="calendar.html">تقویم نگهداری</a><a class="nl" href="maint-history.html">تاریخچهٔ نگهداری</a><a class="nl" href="notifications.html">مرکز اعلان‌ها</a><a class="nl" href="reports.html">گزارش‌ها و تحلیل</a><a class="nl" href="settings.html">پروفایل و تنظیمات</a>[m
 [31m-<div class="me"><b id="meName">مدیر جایگاه</b>مدیر جایگاه · <a href="#" data-logout>خروج</a></div></aside>[m
 [31m-<div class="mainp"><div class="top"><span>خانه / <b>جایگاه‌ها</b></span><span>چهارشنبه ۲۵ آذر ۱۴۰۵</span></div>[m
 [31m-<main class="content">[m
@@ -3608,4 +3608,4 @@ Binary files a/site.zip and b/site.zip differ
 [32m+[m[32m  <link rel="stylesheet" href="css/auth.css">[m
  </head>[m
  <body>[m
- <header class="site-header"><div class="container nav"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M5 21h10M15 9h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3M8 8h4"/></svg></span><span>سوخت‌یار</span></a>[m
+ <header class="site-header"><div class="container nav"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M5 21h10M15 9h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3M8 8h4"/></svg></span><span>سوختینو</span></a>[m

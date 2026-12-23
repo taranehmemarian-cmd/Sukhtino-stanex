@@ -130,3 +130,78 @@
     }
   }
 })();
+
+/* تاریخ شمسی: نمایش تاریخ‌ها و انتخابگر تاریخ در همه پنل‌ها */
+(() => {
+  const TZ = 'Asia/Tehran';
+  const day = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit'});
+  const time = new Intl.DateTimeFormat('fa-IR', {timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
+  const parts = new Intl.DateTimeFormat('en-US-u-ca-persian', {timeZone: 'UTC', year: 'numeric', month: 'numeric', day: 'numeric'});
+  const jalali = d => Object.fromEntries(parts.formatToParts(d).map(p => [p.type, parseInt(p.value, 10)]));
+  const RE = /\b(20\d\d-\d\d-\d\d)(?:[ T](\d\d:\d\d(?::\d\d(?:\.\d+)?)?)(Z|[+-]\d\d:\d\d)?)?/g;
+  const show = (all, d, t, z) => {
+    const x = new Date(t ? `${d}T${t.slice(0, 8)}${z || 'Z'}` : `${d}T12:00:00Z`);
+    return isNaN(x) ? all : day.format(x) + (t ? ' ساعت ' + time.format(x) : '');
+  };
+  const months = 'فروردین اردیبهشت خرداد تیر مرداد شهریور مهر آبان آذر دی بهمن اسفند'.split(' ');
+  function toISO(y, m, d) {
+    const x = new Date(Date.UTC(y + 621, 2, 15, 12));
+    for (let i = 0; i < 400; i++, x.setUTCDate(x.getUTCDate() + 1)) {
+      const j = jalali(x);
+      if (j.year === y && j.month === m && j.day === d) return x.toISOString().slice(0, 10);
+    }
+    return '';
+  }
+  function picker(input) {
+    if (input.dataset.jalali) return;
+    input.dataset.jalali = '1';
+    const now = jalali(new Date()).year;
+    const make = (label, list) => {
+      const s = document.createElement('select');
+      s.required = input.required;
+      s.add(new Option(label, ''));
+      list.forEach(([v, t]) => s.add(new Option(t, v)));
+      return s;
+    };
+    const num = n => n.toLocaleString('fa-IR', {useGrouping: false});
+    const d = make('روز', Array.from({length: 31}, (_, i) => [i + 1, num(i + 1)]));
+    const m = make('ماه', months.map((n, i) => [i + 1, n]));
+    const y = make('سال', Array.from({length: 12}, (_, i) => [now - 6 + i, num(now - 6 + i)]));
+    const box = document.createElement('span');
+    box.style.cssText = 'display:flex;gap:6px';
+    box.append(d, m, y);
+    input.after(box);
+    const native = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+    const load = () => {
+      const v = native.get.call(input);
+      const j = v ? jalali(new Date(v + 'T12:00:00Z')) : {};
+      d.value = j.day || ''; m.value = j.month || ''; y.value = j.year || '';
+    };
+    Object.defineProperty(input, 'value', {
+      get: () => native.get.call(input),
+      set: v => { native.set.call(input, v); load(); }
+    });
+    box.addEventListener('change', () => {
+      native.set.call(input, y.value && m.value && d.value ? toISO(+y.value, +m.value, +d.value) : '');
+      input.dispatchEvent(new Event('change', {bubbles: true}));
+    });
+    input.form?.addEventListener('reset', () => setTimeout(load));
+    input.type = 'hidden';
+    load();
+  }
+  function walk(root) {
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let n = root.nodeType === 3 ? root : w.nextNode(); n; n = w.nextNode()) {
+      if (/^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode?.nodeName)) continue;
+      const out = n.nodeValue.replace(RE, show);
+      if (out !== n.nodeValue) n.nodeValue = out;
+    }
+    root.querySelectorAll?.('input[type=date]').forEach(picker);
+  }
+  const start = () => {
+    walk(document.body);
+    new MutationObserver(list => list.forEach(r => r.type === 'characterData' ? walk(r.target) : r.addedNodes.forEach(walk)))
+      .observe(document.body, {childList: true, subtree: true, characterData: true});
+  };
+  document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', start) : start();
+})();

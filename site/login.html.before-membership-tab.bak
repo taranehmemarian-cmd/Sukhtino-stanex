@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ورود و ثبت‌نام | سوخت‌یار - مدیریت هوشمند جایگاه‌ها</title>
+  <title>ورود و ثبت‌نام | سوختینو - مدیریت هوشمند جایگاه‌ها</title>
   <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
   <link rel="stylesheet" href="css/auth.css">
 </head>
@@ -36,7 +36,7 @@
         </p>
 
         <div class="showcase-visual">
-          <img src="img/home-hero.webp" alt="داشبورد مدیریت جایگاه سوخت‌یار">
+          <img src="img/home-hero.webp" alt="داشبورد مدیریت جایگاه سوختینو">
         </div>
       </div>
 

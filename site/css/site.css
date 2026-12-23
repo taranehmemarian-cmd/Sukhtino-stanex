@@ -1,4 +1,4 @@
-/* استایل سایت عمومی سوخت‌یار — جدا از /static/style.css برنامه */
+/* استایل سایت عمومی سوختینو — جدا از /static/style.css برنامه */
 *,*::before,*::after{box-sizing:border-box}
 html,body{margin:0;min-height:100%}
 body{font-family:"Vazirmatn",Tahoma,sans-serif;background:var(--sookhtyar-semantic-color-paper);color:var(--sookhtyar-semantic-color-ink);line-height:1.8;-webkit-font-smoothing:antialiased}
@@ -135,3 +135,90 @@ ul{list-style:none;margin:0;padding:0}
   color: #d6a900;
   text-decoration: underline;
 }
+/* STANEX / SUKHTINO shared brand lockup */
+.brand{display:inline-flex;align-items:center;gap:10px}
+.brand .brand-mark{width:42px;height:42px;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;border-radius:10px;background:#08090b;flex:0 0 42px}
+.brand .brand-mark img{width:100%;height:100%;object-fit:cover;display:block}
+.brand .brand-lockup{display:flex;flex-direction:column;align-items:flex-start;gap:3px;line-height:1.05}
+.brand .brand-lockup .brand-word{font-weight:900;color:inherit}
+.brand .brand-lockup small{font-size:9px;letter-spacing:2px;color:#ffc400;font-weight:800;white-space:nowrap}
+
+
+/* Final compact brand lockup: small app icon beside SUKHTINO */
+.site-header .brand,
+.home-header .brand,
+header .brand,
+.footer-brand .brand,
+.site-footer .brand,
+.home-footer .brand{
+  display:inline-flex !important;
+  flex-direction:row !important;
+  align-items:center !important;
+  justify-content:flex-start !important;
+  gap:8px !important;
+}
+.site-header .brand .brand-mark,
+.home-header .brand .brand-mark,
+header .brand .brand-mark,
+.footer-brand .brand .brand-mark,
+.site-footer .brand .brand-mark,
+.home-footer .brand .brand-mark{
+  width:28px !important;
+  height:28px !important;
+  min-width:28px !important;
+  flex:0 0 28px !important;
+  border-radius:6px !important;
+  overflow:hidden !important;
+  background:transparent !important;
+  padding:0 !important;
+}
+.site-header .brand .brand-mark img,
+.home-header .brand .brand-mark img,
+header .brand .brand-mark img,
+.footer-brand .brand .brand-mark img,
+.site-footer .brand .brand-mark img,
+.home-footer .brand .brand-mark img{
+  display:block !important;
+  width:100% !important;
+  height:100% !important;
+  object-fit:contain !important;
+}
+.site-header .brand .brand-lockup,
+.home-header .brand .brand-lockup,
+header .brand .brand-lockup,
+.footer-brand .brand .brand-lockup,
+.site-footer .brand .brand-lockup,
+.home-footer .brand .brand-lockup{
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:flex-start !important;
+  justify-content:center !important;
+  gap:2px !important;
+  line-height:1 !important;
+}
+.site-header .brand .brand-word,
+.home-header .brand .brand-word,
+header .brand .brand-word,
+.footer-brand .brand .brand-word,
+.site-footer .brand .brand-word,
+.home-footer .brand .brand-word{
+  font-size:18px !important;
+  font-weight:900 !important;
+  letter-spacing:0 !important;
+  color:#fff !important;
+  line-height:1.1 !important;
+}
+.site-header .brand .brand-lockup small,
+.home-header .brand .brand-lockup small,
+header .brand .brand-lockup small,
+.footer-brand .brand .brand-lockup small,
+.site-footer .brand .brand-lockup small,
+.home-footer .brand .brand-lockup small{
+  display:block !important;
+  font-size:7px !important;
+  letter-spacing:1.7px !important;
+  line-height:1 !important;
+  color:#ffc400 !important;
+  white-space:nowrap !important;
+}
+

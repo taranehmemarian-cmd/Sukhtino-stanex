@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>سوخت‌یار | سامانه مدیریت خدمات جایگاه‌های سوخت</title>
+  <title>سوختینو | سامانه مدیریت خدمات جایگاه‌های سوخت</title>
   <meta name="theme-color" content="#14171a">
   <meta name="description" content="سامانه هوشمند مدیریت خدمات، خرابی و تعمیرات جایگاه‌های سوخت">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -21,7 +21,7 @@
         <div class="login-brand">
           <div class="login-logo">S</div>
           <div>
-            <h1>سوخت‌یار</h1>
+            <h1>سوختینو</h1>
             <p>سامانه مدیریت خدمات جایگاه‌های سوخت</p>
           </div>
         </div>
@@ -50,7 +50,7 @@
         <div class="login-card-header">
           <span class="login-badge">ورود به پنل مدیریت</span>
           <h2>ورود به حساب کاربری</h2>
-          <p class="login-description">برای ورود به سامانه سوخت‌یار، نام کاربری و رمز عبور خود را وارد کنید.</p>
+          <p class="login-description">برای ورود به سامانه سوختینو، نام کاربری و رمز عبور خود را وارد کنید.</p>
         </div>
 
         <form id="loginForm">
@@ -73,7 +73,7 @@
           <button id="loginButton" type="submit">ورود به سامانه</button>
         </form>
 
-        <div class="login-footer">دسترسی امن و یکپارچه سوخت‌یار</div>
+        <div class="login-footer">دسترسی امن و یکپارچه سوختینو</div>
       </div>
     </div>
   </section>
@@ -86,7 +86,7 @@
       <div class="brand">
         <div class="logo">S</div>
         <div>
-          <h2>سوخت‌یار</h2>
+          <h2>سوختینو</h2>
           <small>مدیریت هوشمند خدمات</small>
         </div>
       </div>
@@ -137,7 +137,7 @@
 
       <div class="sidebar-bottom">
         <div class="sidebar-status-dot"><span></span> وضعیت سامانه: فعال</div>
-        <strong>سوخت‌یار</strong>
+        <strong>سوختینو</strong>
         <p>نسخه عملیاتی 1.1</p>
         <span>سامانه مدیریت خدمات جایگاه‌ها</span>
       </div>
@@ -744,7 +744,7 @@
           <div class="section-header">
             <div>
               <h3>فهرست اعلان‌ها</h3>
-              <p>هشدارهای ثبت‌شده در سامانه سوخت‌یار</p>
+              <p>هشدارهای ثبت‌شده در سامانه سوختینو</p>
             </div>
 
             <button class="action" type="button" onclick="markAllNotificationsAsRead()">
@@ -932,7 +932,9 @@
               </tbody>
             </table>
           </div>
-        </section>
+        <h3>تجهیزات جایگاه‌های تحت قرارداد</h3>
+<div id="contractAssets"></div>
+</section>
 
         <section class="section">
           <div class="section-header">
@@ -1084,6 +1086,10 @@
           <label for="maintenanceEquipmentInput">نوع تجهیز *</label>
           <input id="maintenanceEquipmentInput" required minlength="2" placeholder="مثلاً نازل سوخت">
         </div>
+        <div class="form-group">
+          <label for="maintenanceAssetInput">تجهیز ثبت‌شده (اختیاری)</label>
+          <select id="maintenanceAssetInput"><option value="">بدون تغییر</option></select>
+        </div>
 
         <div class="form-group">
           <label for="maintenanceIntervalInput">فاصله بین سرویس‌ها (روز) *</label>
@@ -1233,6 +1239,11 @@
         <div class="form-group">
           <label for="equipment">نوع تجهیز</label>
           <input id="equipment" required placeholder="مثلاً نازل سوخت">
+        </div>
+
+        <div class="form-group">
+          <label for="assetSelect">تجهیز ثبت‌شده جایگاه (اختیاری)</label>
+          <select id="assetSelect"><option value="">انتخاب نشده</option></select>
         </div>
 
         <div class="form-group">

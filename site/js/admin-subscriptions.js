@@ -70,7 +70,7 @@
     const target = document.getElementById('codePlanId');
     if (!type || !target) return;
     const list = plans.filter(p => p.account_type === type.value && p.is_active);
-    target.innerHTML = list.map(p => `<option value="${p.id}">${esc(p.name)} — ${tier(p.tier_code)} — ${money(p.price_amount,p.currency)}</option>`).join('');
+    target.innerHTML = !list.length ? '<option value="">ابتدا برای این نوع حساب طرح تعریف کنید</option>' : list.map(p => `<option value="${p.id}">${esc(p.name)} — ${tier(p.tier_code)} — ${money(p.price_amount,p.currency)}</option>`).join('');
   }
 
   const form = document.getElementById('planForm');

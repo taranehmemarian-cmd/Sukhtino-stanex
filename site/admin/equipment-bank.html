@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>بانک تجهیزات | سوختینو</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
+<link rel="stylesheet" href="../panel/panel.css?v=13"><link rel="stylesheet" href="../css/app-shell.css?v=13">
+<style>
+:root{--am-gold:#f5b81d;--am-bg:#0b0e14;--am-card:#151b26;--am-line:rgba(255,255,255,.09);--am-muted:#9aa8bb}
+*{box-sizing:border-box}body{display:block!important;min-height:100vh;width:100%;margin:0;background:var(--am-bg);color:#f8fafc;font-family:Vazirmatn,sans-serif;overflow-x:hidden}
+.am-page{width:100%;max-width:1440px;margin:0 auto;padding:28px clamp(16px,3vw,44px) 56px}
+.am-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+.am-title h1{font-size:clamp(22px,2.4vw,30px);margin:0 0 7px;font-weight:800}.am-title p{margin:0;color:var(--am-muted);font-size:13px}
+.am-back{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:11px 17px;border:1px solid rgba(245,184,29,.38);border-radius:12px;background:rgba(245,184,29,.12);color:#ffd76b;text-decoration:none;font:600 14px Vazirmatn;cursor:pointer;transition:.2s;white-space:nowrap}.am-back:hover{background:rgba(245,184,29,.22);transform:translateY(-1px)}
+.am-layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(300px,.85fr);gap:20px;align-items:start}
+.am-card{min-width:0;background:var(--am-card);border:1px solid var(--am-line);border-radius:18px;padding:clamp(17px,2vw,25px);box-shadow:0 12px 32px rgba(0,0,0,.16)}
+.am-card h2{font-size:18px;margin:0 0 7px}.am-sub{color:var(--am-muted);font-size:12px;margin:0 0 20px}
+.am-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}.am-field{display:flex;flex-direction:column;gap:7px;min-width:0}.am-field.full{grid-column:1/-1}.am-field label{font-size:13px;color:#dbe4ef;font-weight:600}
+.am-field input,.am-field select,.am-field textarea{width:100%;min-width:0;min-height:44px;padding:10px 12px;border-radius:10px;border:1px solid #303b4b;background:#0e141e;color:#f8fafc;font:14px Vazirmatn;outline:none}.am-field textarea{min-height:90px;resize:vertical}.am-field input:focus,.am-field select:focus,.am-field textarea:focus{border-color:var(--am-gold);box-shadow:0 0 0 3px rgba(245,184,29,.12)}
+.am-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:17px}.am-btn{border:0;border-radius:10px;padding:11px 18px;font:700 13px Vazirmatn;cursor:pointer;transition:.2s}.am-btn.primary{background:var(--am-gold);color:#171717}.am-btn.primary:hover{background:#ffcf43;transform:translateY(-1px)}.am-btn.secondary{background:#263244;color:#e5edf7;border:1px solid #3a475a}.am-btn:disabled{opacity:.55;cursor:wait}
+.am-table-wrap{width:100%;overflow-x:auto;border:1px solid var(--am-line);border-radius:12px}table{width:100%;border-collapse:collapse;min-width:620px;font-size:13px}th,td{padding:12px 13px;text-align:right;border-bottom:1px solid var(--am-line);white-space:nowrap}th{background:#101722;color:#cbd5e1;font-weight:700}td{color:#e5eaf1}tbody tr:last-child td{border-bottom:0}tbody tr:hover{background:rgba(255,255,255,.025)}
+.am-pill{display:inline-block;padding:4px 9px;border-radius:20px;font-size:11px;background:rgba(34,197,94,.12);color:#6ee7a0}.am-pill.off{background:rgba(148,163,184,.13);color:#cbd5e1}.am-empty{padding:24px;text-align:center;color:var(--am-muted);font-size:13px}.am-msg{margin:16px 0 0;padding:11px 14px;border-radius:10px;font-size:13px;display:none}.am-msg.show{display:block}.am-msg.ok{background:rgba(34,197,94,.12);color:#86efac}.am-msg.err{background:rgba(239,68,68,.12);color:#fca5a5}
+.am-section{margin-top:20px}.am-section:first-child{margin-top:0}.am-operator-card{margin-top:20px}.am-mini{padding:7px 11px;border-radius:8px;background:#263244;color:#f8fafc;border:1px solid #3a475a;font:12px Vazirmatn;cursor:pointer}.am-mini:hover{border-color:var(--am-gold)}
+@media(max-width:900px){.am-layout{grid-template-columns:1fr}.am-page{padding-top:20px}}
+@media(max-width:560px){.am-head{align-items:stretch}.am-back{width:100%}.am-form-grid{grid-template-columns:1fr}.am-field.full{grid-column:auto}.am-card{padding:16px}.am-title h1{font-size:21px}}
+</style>
+</head><body hidden><main class="am-page">
+<header class="am-head"><div class="am-title"><h1>بانک تجهیزات</h1><p>مدیریت دسته‌ها و انواع تجهیزات</p></div><a class="am-back" href="dashboard.html">→ بازگشت</a></header>
+<section class="am-card"><h2>نوع تجهیز</h2><form id="f"><div class="am-form-grid">
+<div class="am-field"><label for="code">کد</label><input id="code" required minlength="2"></div>
+<div class="am-field"><label for="name">نام</label><input id="name" required minlength="2"></div>
+<div class="am-field"><label for="cat">دسته‌بندی</label><select id="cat" required></select></div>
+<div class="am-field"><label for="active">وضعیت</label><select id="active"><option value="1">فعال</option><option value="0">غیرفعال</option></select></div>
+<div class="am-field full"><label for="specs">مشخصات فنی</label><textarea id="specs"></textarea></div>
+</div><div class="am-actions"><button class="am-btn primary">ذخیره</button><button class="am-btn secondary" type="reset">فرم جدید</button><button class="am-btn secondary" type="button" id="newCat">دسته جدید</button><button class="am-btn secondary" type="button" id="editCat">ویرایش دسته انتخاب‌شده</button></div></form></section>
+<div id="m" class="am-msg"></div>
+<section class="am-card am-section"><h2>انواع تجهیزات</h2><div class="am-field"><input id="q" type="search" placeholder="جست‌وجو"></div><div id="types" class="am-table-wrap"></div></section>
+<section class="am-card am-section"><h2>تعداد تجهیزات به تفکیک دسته</h2><div id="counts" class="am-table-wrap"></div></section>
+<section class="am-card am-section"><h2>تجهیزات همه جایگاه‌ها</h2><div id="assets" class="am-table-wrap"></div></section>
+</main>
+<script src="../js/auth.js?v=13" data-guard="platform_admin" data-login="../login.html"></script>
+<script>
+(()=>{'use strict';const $=s=>document.querySelector(s);let cat={categories:[],types:[]},editing=null;
+const esc=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const msg=(t,k='ok')=>{const e=$('#m');e.textContent=t;e.className='am-msg show '+k;};
+async function api(url,method='GET',body){const t=sessionStorage.getItem('sookhtyar_access_token')||localStorage.getItem('sookhtyar_access_token');const r=await fetch(url,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:body&&JSON.stringify(body)});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(typeof d.detail==='string'?d.detail:'خطا در ارتباط با سرور');return d;}
+const table=(h,rows)=>'<table><tr>'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+rows+'</table>';
+const catName=id=>(cat.categories.find(c=>c.id===id)||{}).name;
+function render(){const q=$('#q').value.trim();$('#types').innerHTML=table(['کد','نام','دسته','وضعیت',''],cat.types.filter(t=>(t.code+' '+t.name+' '+catName(t.category_id)).includes(q)).map(t=>`<tr><td>${esc(t.code)}</td><td>${esc(t.name)}</td><td>${esc(catName(t.category_id))}</td><td>${t.is_active?'فعال':'غیرفعال'}</td><td><button class="am-mini" data-id="${t.id}">ویرایش</button></td></tr>`).join(''));}
+async function load(){cat=await api('/equipment/catalog');$('#cat').innerHTML=cat.categories.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');render();const a=(await api('/equipment/assets')).assets;const n={};a.forEach(x=>{const t=cat.types.find(y=>y.id===x.type_id),k=t?catName(t.category_id):'بدون دسته';n[k]=(n[k]||0)+1;});$('#counts').innerHTML=table(['دسته','تعداد'],Object.entries(n).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v}</td></tr>`).join(''));$('#assets').innerHTML=table(['جایگاه','نام','کد','وضعیت'],a.map(x=>`<tr><td>${esc(x.station_id)}</td><td>${esc(x.name)}</td><td>${esc(x.code)}</td><td>${esc(x.health)}</td></tr>`).join(''));}
+const fail=e=>msg(e.message,'err');
+$('#types').addEventListener('click',e=>{const t=cat.types.find(x=>x.id===Number(e.target.dataset.id));if(!t)return;editing=t.id;$('#code').value=t.code;$('#name').value=t.name;$('#cat').value=t.category_id;$('#active').value=t.is_active;$('#specs').value=t.specs||'';$('#f').scrollIntoView();});
+$('#f').addEventListener('reset',()=>editing=null);
+$('#f').addEventListener('submit',async e=>{e.preventDefault();try{await api('/equipment/types'+(editing?'/'+editing:''),editing?'PUT':'POST',{code:$('#code').value.trim(),name:$('#name').value.trim(),category_id:Number($('#cat').value),specs:$('#specs').value.trim()||null,is_active:$('#active').value==='1'});$('#f').reset();msg('ذخیره شد.');await load();}catch(x){fail(x);}});
+$('#newCat').addEventListener('click',async()=>{const name=(prompt('نام دسته:')||'').trim(),code=name&&(prompt('کد دسته (مثلاً CAT-14):')||'').trim();if(!code)return;try{msg((await api('/equipment/categories','POST',{code,name})).message);await load();}catch(x){fail(x);}});
+$('#editCat').addEventListener('click',async()=>{const c=cat.categories.find(x=>x.id===Number($('#cat').value));if(!c)return;const name=(prompt('نام دسته:',c.name)||'').trim();if(!name)return;const is_active=confirm('دسته فعال باشد؟');try{msg((await api('/equipment/categories/'+c.id,'PUT',{name,is_active})).message);await load();}catch(x){fail(x);}});
+$('#q').addEventListener('input',render);load().catch(fail);})();
+</script>  <script>
+(() => {
+  const loadMobileShell = () => {
+    if (window.matchMedia('(max-width: 900px)').matches && !document.documentElement.dataset.mobileShellLoaded) {
+      document.documentElement.dataset.mobileShellLoaded = '1';
+      const script = document.createElement('script');
+      script.src = '../js/app-shell.js';
+      document.body.appendChild(script);
+    }
+  };
+  loadMobileShell();
+  window.addEventListener('resize', loadMobileShell, { passive: true });
+})();
+</script>
+<script src="../js/panel-fixes.js?v=13" defer></script></body></html>

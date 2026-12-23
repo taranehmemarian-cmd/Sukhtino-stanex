@@ -50,7 +50,7 @@ if (contactForm) {
   });
 }
 
-// اتصال فرم ورود سایت عمومی به API احراز هویت موجود در سوخت‌یار
+// اتصال فرم ورود سایت عمومی به API احراز هویت موجود در سوختینو
 const authLoginForm = document.querySelector('[data-auth-login]');
 if (authLoginForm) {
   authLoginForm.addEventListener('submit', async (event) => {

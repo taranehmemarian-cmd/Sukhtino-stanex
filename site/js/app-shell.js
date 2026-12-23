@@ -36,11 +36,13 @@
   const FEATURE = {
     reports: 'گزارش‌ها', exports: 'خروجی گرفتن از گزارش', maintenance: 'سرویس و نگهداری',
     technician_management: 'مدیریت تعمیرکاران', advanced_analytics: 'تحلیل پیشرفته',
-    basic_faults: 'ثبت و پیگیری خرابی', basic_notifications: 'اعلان‌های پایه'
+    monitoring: 'مانیتورینگ جایگاه', operator_management: 'مدیریت اپراتورها', basic_faults: 'ثبت و پیگیری خرابی', basic_notifications: 'اعلان‌های پایه'
   };
   const TIER = { free: 'رایگان', pro: 'Pro', enterprise: 'سازمانی' };
   const featureOf = (href) => {
     const file = (href || '').split('?')[0].split('/').pop();
+    if (folder === 'company' && /^report/.test(file)) return 'advanced_analytics';
+    if (folder === 'panel' && /^report-export/.test(file)) return 'advanced_analytics';
     if (/^report-export/.test(file)) return 'exports';
     if (/^reports/.test(file)) return 'reports';
     if (/^(maint|maintenance)/.test(file) || (folder === 'company' && file === 'calendar.html')) return 'maintenance';
@@ -50,7 +52,7 @@
 
   const start = () => {
     document.body.classList.add('ash-panel');
-    const bar = el('header', 'ash-bar', '<button type="button" aria-label="منو" aria-expanded="false">☰</button><b>سوخت‌یار</b><button type="button" aria-label="بازگشت">←</button>');
+    const bar = el('header', 'ash-bar', '<button type="button" aria-label="منو" aria-expanded="false">☰</button><b>سوختینو</b><button type="button" aria-label="بازگشت">←</button>');
     const [menuButton, backButton] = bar.querySelectorAll('button');
     const shade = el('div', 'ash-shade');
     const drawer = el('nav', 'ash-drawer');
@@ -61,7 +63,7 @@
       seen.add(href);
       const link = el('a', href === page ? 'on' : '');
       link.href = href;
-      link.textContent = (a.querySelector('.sy-label') || a).textContent.trim();
+      link.textContent = (a.querySelector('.sy-label') || a).textContent.trim() || a.getAttribute('aria-label') || '';
       drawer.append(link);
     });
     if (!seen.size) drawer.append(Object.assign(el('a'), { href: 'dashboard.html', textContent: 'داشبورد' }));
@@ -89,7 +91,14 @@
       show(false);
       setTimeout(() => { location.href = link.href; }, 60);
     });
-    backButton.addEventListener('click', goBack);
+    backButton.addEventListener('click', () => {
+      if (drawer.classList.contains('open')) {
+        if (history.state?.drawer) history.back();
+        else show(false);
+        return;
+      }
+      goBack();
+    });
     document.body.append(bar, shade, drawer);
     plans(drawer);
   };
@@ -113,8 +122,21 @@
     new MutationObserver(mark).observe(document.body, { childList: true, subtree: true });
 
     const dialog = el('dialog', 'ash-dialog');
-    const rows = Object.keys(FEATURE).map((f) => `<tr><td>${FEATURE[f]}</td>${Object.keys(TIER).map((t) => `<td>${data.tiers[t].includes(f) ? '✅' : '🔒'}</td>`).join('')}</tr>`).join('');
-    dialog.innerHTML = `<b>طرح فعلی شما: ${TIER[data.tier] || data.tier}</b><table><tr><th>قابلیت</th>${Object.values(TIER).map((t) => `<th>${t}</th>`).join('')}</tr>${rows}</table><form method="dialog"><button>بستن</button></form>`;
+    // ردیف‌های هر پنل مطابق قوانین واقعی دسترسی در بک‌اند (null = همه طرح‌ها)
+    const ACCESS = {
+      panel: [['ثبت، تأیید و پیگیری خرابی، جزئیات و گزارش', null], ['تأیید نهایی تعمیر', null], ['اعلان‌ها', null],
+        ['تعداد اپراتور', ['۱ نفر', 'تا ۵ نفر', 'نامحدود']], ['بازنشانی رمز اپراتور', 'operator_management'], ['مانیتورینگ جایگاه', 'monitoring'],
+        ['تکنسین‌ها و مأموریت‌ها', 'technician_management'], ['سرویس و نگهداری، تاریخچه تعمیرات', 'maintenance'], ['گزارش‌های عملکرد', 'reports'],
+        ['خروجی گرفتن از گزارش', 'advanced_analytics'], ['تحلیل خرابی تجهیزات', 'advanced_analytics']],
+      company: [['درخواست‌ها و مأموریت‌ها', null], ['اعلان‌ها', null], ['مدیریت تعمیرکاران', 'technician_management'],
+        ['سرویس، نگهداری و تقویم', 'maintenance'], ['گزارش‌ها و عملکرد', 'advanced_analytics'], ['خروجی گرفتن از گزارش', 'advanced_analytics']],
+      operator: [['ثبت و پیگیری خرابی', null], ['اعلان‌ها', null], ['گزارش‌ها', 'reports'], ['خروجی گرفتن از گزارش', 'exports']],
+      technician: [['پذیرش مأموریت و ثبت گزارش تعمیر', null], ['سوابق مأموریت و عملکرد من', null], ['اعلان‌ها', null]],
+    };
+    const cell = (f, t, i) => Array.isArray(f) ? f[i] : (!f || data.tiers[t].includes(f) ? '✅' : '🔒');
+    const now = (t) => t === data.tier ? ' class="ash-now"' : '';
+    const rows = (ACCESS[folder] || []).map(([label, f]) => `<tr><td>${label}</td>${Object.keys(TIER).map((t, i) => `<td${now(t)}>${cell(f, t, i)}</td>`).join('')}</tr>`).join('');
+    dialog.innerHTML = `<b>طرح فعلی شما: ${TIER[data.tier] || data.tier}</b><table><tr><th>قابلیت</th>${Object.keys(TIER).map((t) => `<th${now(t)}>${TIER[t]}</th>`).join('')}</tr>${rows}</table><form method="dialog"><button>بستن</button></form>`;
     const chip = el('button', 'ash-tier', `طرح ${TIER[data.tier] || data.tier} — سطح دسترسی`);
     chip.type = 'button';
     chip.addEventListener('click', () => dialog.showModal());

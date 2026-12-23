@@ -1,4 +1,4 @@
-/* استایل سایت عمومی سوخت‌یار — جدا از /static/style.css برنامه */
+/* استایل سایت عمومی سوختینو — جدا از /static/style.css برنامه */
 *,*::before,*::after{box-sizing:border-box}
 html,body{margin:0;min-height:100%}
 body{font-family:"Vazirmatn",Tahoma,sans-serif;background:var(--sookhtyar-semantic-color-paper);color:var(--sookhtyar-semantic-color-ink);line-height:1.8;-webkit-font-smoothing:antialiased}
@@ -119,7 +119,7 @@ ul{list-style:none;margin:0;padding:0}
 button:disabled{opacity:.65;cursor:wait}
 
 /* =========================================================
-   صفحهٔ اصلی جدید سوخت‌یار — هویت تیره، زرد صنعتی و RTL
+   صفحهٔ اصلی جدید سوختینو — هویت تیره، زرد صنعتی و RTL
    استایل‌ها فقط روی body.home-page اعمال می‌شوند تا صفحات
    ورود، ثبت‌نام و سایر صفحات عمومی قبلی بدون تغییر بمانند.
    ========================================================= */
@@ -2440,4 +2440,221 @@ button:disabled{opacity:.65;cursor:wait}
     color:var(--home-yellow);
     background:rgba(10,13,19,.34);
   }
+}
+
+/* بازطراحی بخش تعرفه‌ها و نمایش هنگام اسکرول */
+.home-pricing .home-pricing-heading,
+.home-pricing .home-pricing-grid,
+.home-pricing .home-pricing-note,
+.home-pricing .home-pricing-actions {
+  transition: opacity .75s ease, transform .75s cubic-bezier(.2,.7,.2,1);
+}
+.home-pricing.pricing-reveal-pending:not(.pricing-revealed) .home-pricing-heading,
+.home-pricing.pricing-reveal-pending:not(.pricing-revealed) .home-pricing-grid,
+.home-pricing.pricing-reveal-pending:not(.pricing-revealed) .home-pricing-note,
+.home-pricing.pricing-reveal-pending:not(.pricing-revealed) .home-pricing-actions {
+  opacity: 0;
+  transform: translateY(34px);
+}
+.home-pricing.pricing-revealed .home-pricing-heading { transition-delay: .04s; }
+.home-pricing.pricing-revealed .home-pricing-grid { transition-delay: .16s; }
+.home-pricing.pricing-revealed .home-pricing-note { transition-delay: .25s; }
+.home-pricing.pricing-revealed .home-pricing-actions { transition-delay: .34s; }
+.home-pricing .home-plan-empty {
+  grid-column: 1 / -1;
+  width: min(100%, 1240px);
+  min-height: 188px;
+  margin: 0 auto;
+  padding: 28px 32px;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 9px;
+  border: 1px solid rgba(255,255,255,.15);
+  border-radius: 17px;
+  background: linear-gradient(115deg, rgba(28,35,46,.96), rgba(22,27,37,.96));
+  box-shadow: 0 18px 48px rgba(0,0,0,.2);
+}
+.home-pricing .home-plan-empty h3 { margin: 0; color: #fff; font-size: clamp(17px,2vw,20px); font-weight: 900; }
+.home-pricing .home-plan-empty p { max-width: 760px; margin: 0; color: #c1c8d2; font-size: 12px; line-height: 2.1; }
+.home-pricing .home-plan-empty .btn { margin-top: 3px; padding: 11px 24px; border-radius: 999px; }
+@media (max-width: 560px) {
+  .home-pricing .home-plan-empty { min-height: 0; padding: 24px 18px; }
+  .home-pricing .home-plan-empty p { font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-pricing .home-pricing-heading,
+  .home-pricing .home-pricing-grid,
+  .home-pricing .home-pricing-note,
+  .home-pricing .home-pricing-actions { transition: none !important; transform: none !important; opacity: 1 !important; }
+}
+
+
+/* پنل ثابت معرفی تعرفه‌ها مطابق طرح مرجع */
+.home-pricing-cta{width:min(100%,1240px);min-height:188px;margin:0 auto;padding:28px 32px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;text-align:center;border:1px solid rgba(255,255,255,.15);border-radius:17px;background:linear-gradient(115deg,rgba(28,35,46,.96),rgba(22,27,37,.96));box-shadow:0 18px 48px rgba(0,0,0,.2)}
+.home-pricing-cta h3{margin:0;color:#fff;font-size:clamp(17px,2vw,20px);font-weight:900}
+.home-pricing-cta p{max-width:760px;margin:0;color:#c1c8d2;font-size:12px;line-height:2.1}
+.home-pricing-cta .btn{margin-top:3px;padding:11px 24px;border-radius:999px}
+.home-pricing .home-pricing-heading,.home-pricing .home-pricing-cta,.home-pricing .home-pricing-note,.home-pricing .home-pricing-actions{transition:opacity .75s ease,transform .75s cubic-bezier(.2,.7,.2,1)}
+.home-pricing.pricing-reveal-pending:not(.pricing-revealed) .home-pricing-heading,.home-pricing.pricing-reveal-pending:not(.pricing-revealed) .home-pricing-cta,.home-pricing.pricing-reveal-pending:not(.pricing-revealed) .home-pricing-note,.home-pricing.pricing-reveal-pending:not(.pricing-revealed) .home-pricing-actions{opacity:0;transform:translateY(34px)}
+.home-pricing.pricing-revealed .home-pricing-heading{transition-delay:.04s}.home-pricing.pricing-revealed .home-pricing-cta{transition-delay:.16s}.home-pricing.pricing-revealed .home-pricing-note{transition-delay:.25s}.home-pricing.pricing-revealed .home-pricing-actions{transition-delay:.34s}
+@media(max-width:560px){.home-pricing-cta{min-height:0;padding:24px 18px}.home-pricing-cta p{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.home-pricing .home-pricing-heading,.home-pricing .home-pricing-cta,.home-pricing .home-pricing-note,.home-pricing .home-pricing-actions{transition:none!important;transform:none!important;opacity:1!important}}
+
+
+/* STANEX / SUKHTINO visual identity — homepage skin only */
+:root{
+ --sookhtyar-primitives-ink:#08090b;
+ --sookhtyar-semantic-color-ink:#08090b;
+ --sookhtyar-primitives-charcoal:#15171b;
+ --sookhtyar-semantic-color-charcoal:#15171b;
+ --sookhtyar-primitives-yellow:#ffc400;
+ --sookhtyar-semantic-color-yellow:#ffc400;
+ --sookhtyar-primitives-paper:#0b0d10;
+ --sookhtyar-semantic-color-paper:#0b0d10;
+ --sookhtyar-primitives-white:#f7f7f5;
+ --sookhtyar-semantic-color-white:#f7f7f5;
+ --sookhtyar-primitives-line:#303238;
+ --sookhtyar-semantic-color-line:#303238;
+ --sookhtyar-primitives-muted:#a4a7ad;
+ --sookhtyar-semantic-color-muted:#a4a7ad;
+ --sookhtyar-primitives-quiet:#b7bbc2;
+ --sookhtyar-semantic-color-quiet:#b7bbc2;
+ --sookhtyar-primitives-yellowbg:rgba(255,196,0,.12);
+ --sookhtyar-semantic-color-yellowbg:rgba(255,196,0,.12);
+ --home-yellow:#ffc400;
+ --home-bg:#08090b;
+ --home-card:#15171b;
+ --home-line:rgba(255,196,0,.2);
+}
+body.home-page{background:#08090b;color:#f7f7f5}
+.home-header,.site-header{background:rgba(7,8,10,.97);border-bottom:1px solid rgba(255,196,0,.2);backdrop-filter:blur(16px)}
+.brand{gap:10px}
+.brand-mark{width:48px;height:48px;border-radius:12px;background:transparent;color:inherit;overflow:hidden}
+.brand-mark img{width:100%;height:100%;object-fit:contain;display:block}
+.brand-lockup{display:flex;flex-direction:column;line-height:1.05;gap:5px}
+.brand-word{font-size:21px;font-weight:900;letter-spacing:1.7px;color:#fff}
+.brand-lockup small,.footer-product{font-size:9px;letter-spacing:3px;color:#ffc400;font-weight:800}
+.home-hero{background:#08090b}
+.hero-photo{background-image:url('../img/home-hero.webp');background-size:cover;background-position:center 52%;filter:saturate(1.04) contrast(1.04)}
+.hero-shade{background:linear-gradient(270deg,#08090b 0%,rgba(8,9,11,.97) 23%,rgba(8,9,11,.72) 43%,rgba(8,9,11,.04) 76%),linear-gradient(0deg,#08090b 0%,transparent 34%,rgba(8,9,11,.12) 100%)}
+.hero-copy h1 span{color:#ffc400}
+.hero-kicker{color:#ffc400}
+.hero-brandline{display:flex;align-items:center;gap:10px;color:#ffc400;font-size:10px;font-weight:900;letter-spacing:2.5px;margin-top:-12px}
+.hero-brandline i{width:22px;height:2px;background:#ffc400;display:inline-block}
+.btn-yellow{background:#ffc400;color:#090a0c;box-shadow:0 6px 22px rgba(255,196,0,.13)}
+.btn-outline-light{border:1px solid rgba(255,196,0,.7);color:#fff;background:rgba(8,9,11,.48)}
+.btn-outline-light:hover{background:rgba(255,196,0,.12);border-color:#ffc400}
+.hero-visual-note{border-color:rgba(255,196,0,.34);background:rgba(8,9,11,.84)}
+.pulse{background:#ffc400;box-shadow:0 0 0 6px rgba(255,196,0,.12),0 0 16px #ffc400}
+.hero-bottom-glow{background:radial-gradient(ellipse at 30% 0,rgba(255,196,0,.22),transparent 58%)}
+.feature-ribbon{background:transparent}
+.ribbon-grid{background:linear-gradient(110deg,rgba(24,25,28,.98),rgba(9,10,12,.98));border-color:rgba(255,196,0,.28);box-shadow:0 18px 48px rgba(0,0,0,.45)}
+.ribbon-item{border-color:rgba(255,196,0,.18)}
+.ribbon-icon,.metric-icon,.eyebrow,.text-link{color:#ffc400}
+.performance-section,.workflow-section,.roles-section,.testimonial-cta,.home-pricing{background-color:#0b0d10;color:#f7f7f5}
+.performance-section{background:radial-gradient(ellipse at 13% 58%,rgba(255,196,0,.10),transparent 40%),#0b0d10}
+.metric-card,.workflow-step,.role-card,.testimonial-card,.partner-card,.home-pricing-cta{background:#15171b;border-color:rgba(255,196,0,.18);color:#f7f7f5}
+.home-pricing-heading h2,.performance-intro h2,.roles-intro h2,.section-heading h2{color:#fff}
+.home-pricing p,.performance-intro p,.roles-intro p,.workflow-step p{color:#b7bbc2}
+.workflow-step .step-number,.workflow-step .step-icon{color:#ffc400}
+.role-content span,.quote-caption small,.home-pricing-note{color:#b7bbc2}
+.partner-card{border:1px solid rgba(255,196,0,.3)}
+.site-footer,.home-footer{background:#050607;color:#f7f7f5;border-top:1px solid rgba(255,196,0,.2)}
+.footer-brand .brand{align-items:flex-start;flex-direction:column;gap:5px}
+.footer-brand .brand-word{font-size:22px}
+.footer-product{letter-spacing:1.5px}
+.footer-social a{border-color:rgba(255,196,0,.3);color:#ffc400}
+@media(max-width:900px){
+ .hero-photo{inset:0;background-position:34% center;opacity:.72}
+ .hero-shade{background:linear-gradient(0deg,#08090b 0%,rgba(8,9,11,.75) 58%,rgba(8,9,11,.3) 100%),linear-gradient(270deg,rgba(8,9,11,.9),rgba(8,9,11,.18))}
+ .hero-copy{width:100%}
+}
+
+
+
+/* Final compact brand lockup: small app icon beside SUKHTINO */
+.site-header .brand,
+.home-header .brand,
+header .brand,
+.footer-brand .brand,
+.site-footer .brand,
+.home-footer .brand{
+  display:inline-flex !important;
+  flex-direction:row !important;
+  align-items:center !important;
+  justify-content:flex-start !important;
+  gap:8px !important;
+}
+.site-header .brand .brand-mark,
+.home-header .brand .brand-mark,
+header .brand .brand-mark,
+.footer-brand .brand .brand-mark,
+.site-footer .brand .brand-mark,
+.home-footer .brand .brand-mark{
+  width:28px !important;
+  height:28px !important;
+  min-width:28px !important;
+  flex:0 0 28px !important;
+  border-radius:6px !important;
+  overflow:hidden !important;
+  background:transparent !important;
+  padding:0 !important;
+}
+.site-header .brand .brand-mark img,
+.home-header .brand .brand-mark img,
+header .brand .brand-mark img,
+.footer-brand .brand .brand-mark img,
+.site-footer .brand .brand-mark img,
+.home-footer .brand .brand-mark img{
+  display:block !important;
+  width:100% !important;
+  height:100% !important;
+  object-fit:contain !important;
+}
+.site-header .brand .brand-lockup,
+.home-header .brand .brand-lockup,
+header .brand .brand-lockup,
+.footer-brand .brand .brand-lockup,
+.site-footer .brand .brand-lockup,
+.home-footer .brand .brand-lockup{
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:flex-start !important;
+  justify-content:center !important;
+  gap:2px !important;
+  line-height:1 !important;
+}
+.site-header .brand .brand-word,
+.home-header .brand .brand-word,
+header .brand .brand-word,
+.footer-brand .brand .brand-word,
+.site-footer .brand .brand-word,
+.home-footer .brand .brand-word{
+  font-size:18px !important;
+  font-weight:900 !important;
+  letter-spacing:0 !important;
+  color:#fff !important;
+  line-height:1.1 !important;
+}
+.site-header .brand .brand-lockup small,
+.home-header .brand .brand-lockup small,
+header .brand .brand-lockup small,
+.footer-brand .brand .brand-lockup small,
+.site-footer .brand .brand-lockup small,
+.home-footer .brand .brand-lockup small{
+  display:block !important;
+  font-size:7px !important;
+  letter-spacing:1.7px !important;
+  line-height:1 !important;
+  color:#ffc400 !important;
+  white-space:nowrap !important;
+}
+
+/* اصلاح کادر بخش «فرآیند کار STANEX» در صفحه اصلی */
+.home-page .workflow-track{
+  background:transparent !important;
+  border:1px solid #ffc400 !important;
+  border-radius:18px !important;
+  box-shadow:none !important;
 }

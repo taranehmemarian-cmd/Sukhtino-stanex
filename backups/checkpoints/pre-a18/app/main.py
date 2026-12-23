@@ -376,7 +376,7 @@ def initialize_database():
             )
         """)
 
-        # ساختار چندشرکتی سوخت‌یار
+        # ساختار چندشرکتی سوختینو
         connection.execute("""
             CREATE TABLE IF NOT EXISTS service_companies (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -1054,7 +1054,7 @@ def initialize_database():
         if default_company is None:
             default_company_id = connection.execute("""
                 INSERT INTO service_companies (company_name, phone, address)
-                VALUES ('شرکت خدماتی سوخت‌یار', NULL, NULL)
+                VALUES ('شرکت خدماتی سوختینو', NULL, NULL)
             """).lastrowid
         else:
             default_company_id = default_company["id"]
@@ -1957,7 +1957,7 @@ def has_station_access(connection, station_id: str, current_user: dict) -> bool:
 
 def require_platform_admin(current_user: dict):
     if not current_user.get("is_platform_admin"):
-        raise HTTPException(status_code=403, detail="این عملیات فقط برای مدیر کل سوخت‌یار مجاز است.")
+        raise HTTPException(status_code=403, detail="این عملیات فقط برای مدیر کل سوختینو مجاز است.")
 
 
 @app.get("/service-companies", dependencies=[Depends(require_roles("service_manager"))])
@@ -4798,7 +4798,7 @@ def export_fault_report(
         cell_style = ParagraphStyle("SookhtYarCell", parent=styles["BodyText"], fontName="SookhtYarDejaVu", alignment=TA_RIGHT, fontSize=6, leading=8)
         buffer = BytesIO()
         doc = SimpleDocTemplate(buffer, pagesize=landscape(A4), rightMargin=8*mm, leftMargin=8*mm, topMargin=10*mm, bottomMargin=10*mm)
-        story = [Paragraph(rtl("گزارش خرابی‌های سوخت‌یار"), title_style), Spacer(1, 5*mm)]
+        story = [Paragraph(rtl("گزارش خرابی‌های سوختینو"), title_style), Spacer(1, 5*mm)]
         data = [[Paragraph(rtl(label), cell_style) for label, _ in columns]]
         data.extend([[Paragraph(rtl(row.get(key)), cell_style) for _, key in columns] for row in rows])
         table = Table(data, repeatRows=1)

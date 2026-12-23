@@ -1,0 +1,13 @@
+.manager-notifications .main-wrapper{align-items:stretch}
+.manager-notifications #notificationsCenter{width:100%;max-width:900px;margin:0 auto;padding:20px;background:#151a24;border:1px solid rgba(255,255,255,.08);border-radius:16px;line-height:1.9}
+.manager-notifications .page-header{width:100%;max-width:900px;margin:0 auto}
+.manager-notifications #notificationsCenter h3{font-size:17px}
+.manager-notifications #notificationsCenter p{color:#94a3b8!important;overflow-wrap:anywhere}
+.manager-notifications #notificationsCenter article{border-color:rgba(255,255,255,.1)!important}
+.manager-notifications #notificationsCenter article>div{min-width:0;flex:1}
+.manager-notifications #notificationsCenter article a{color:#f5b81d}
+.manager-notifications #notificationsCenter small,.manager-notifications #notificationsCenter article>span{color:#64748b}
+.manager-notifications .btn{display:inline-block;padding:8px 14px;border:1px solid rgba(245,184,29,.4);border-radius:10px;background:rgba(245,184,29,.1);color:#f5b81d;font:inherit;font-size:13px;cursor:pointer;text-decoration:none;white-space:nowrap}
+.manager-notifications .btn-yellow{background:#f5b81d;color:#111}
+.manager-notifications .btn:disabled{opacity:.4;cursor:default}
+@media(max-width:520px){.manager-notifications #notificationsCenter{padding:13px}.manager-notifications #notificationsCenter article{flex-direction:column}}

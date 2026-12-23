@@ -6,7 +6,7 @@
   const $ = (s, root=document) => root.querySelector(s);
   const fa = (n) => Number(n || 0).toLocaleString('fa-IR');
   const esc = (v) => String(v ?? '—').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const statusText = f => ({PENDING_APPROVAL:'در انتظار تأیید مدیر',PUBLISHED:'منتظر پذیرش تعمیرکار',ASSIGNED:'ارجاع‌شده',IN_PROGRESS:'در حال تعمیر',WAITING_CONFIRMATION:'در انتظار تأیید اتمام',COMPLETED:'تکمیل‌شده',REJECTED:'ردشده',CANCELLED:'لغوشده'}[f.workflow_status] || ({NEW:'در انتظار بررسی',IN_PROGRESS:'در حال تعمیر',COMPLETED:'تکمیل‌شده'}[f.status] || f.status || '—'));
+  const statusText = f => ({PENDING_APPROVAL:'در انتظار تأیید مدیر',PUBLISHED:'منتظر پذیرش تعمیرکار',ASSIGNED:'ارجاع‌شده',IN_PROGRESS:'پذیرش توسط تکنسین',WAITING_CONFIRMATION:'در انتظار تأیید مدیر جایگاه',COMPLETED:'تمام شده',REJECTED:'ردشده',CANCELLED:'لغوشده'}[f.workflow_status] || ({NEW:'در انتظار بررسی',IN_PROGRESS:'در حال تعمیر',COMPLETED:'تکمیل‌شده'}[f.status] || f.status || '—'));
   const priorityClass = p => p === 'فوری' ? 'pill-err' : p === 'متوسط' ? 'pill-warn' : 'pill-ok';
   async function api(path, options={}) {
     const response = await fetch(path, { ...options, headers: { ...(options.headers||{}), ...(token()?{Authorization:`Bearer ${token()}`}:{}) } });
@@ -28,15 +28,29 @@
     location.replace('/site/index.html');
   }
   window.logoutUser = logout;
+  function labelMobileTables(root=document) {
+    root.querySelectorAll('table').forEach(table => {
+      const headers = [...table.querySelectorAll('thead th')].map(th => th.textContent.trim());
+      table.querySelectorAll('tbody tr').forEach(row => {
+        [...row.children].forEach((cell, index) => {
+          if (cell.tagName === 'TD' && !cell.hasAttribute('data-label')) {
+            cell.setAttribute('data-label', headers[index] || `ستون ${index + 1}`);
+          }
+        });
+      });
+    });
+  }
   document.addEventListener('DOMContentLoaded', () => {
     userInfo();
+    labelMobileTables();
     document.querySelectorAll('[data-logout]').forEach(el=>el.addEventListener('click',e=>{e.preventDefault();logout();}));
-    document.querySelectorAll('.nav-menu .nav-item').forEach(item=>{const a=$('a',item);if(a)item.classList.toggle('active',a.pathname===location.pathname);});
     const search=$('.search-box input');
     if(search) search.addEventListener('input',()=>document.querySelectorAll('tbody tr').forEach(row=>row.hidden=!row.textContent.toLowerCase().includes(search.value.trim().toLowerCase())));
     if(location.pathname.endsWith('/dashboard.html')) loadDashboard();
-    if(location.pathname.endsWith('/faults.html')) loadFaults();
+    if(location.pathname.endsWith('/faults.html')){ loadFaults(); const open=new URLSearchParams(location.search).get('id'); if(open) showFaultDetail(open); setInterval(loadFaults,15000); window.addEventListener('pageshow',e=>{if(e.persisted)loadFaults();}); }
     if(location.pathname.endsWith('/stations.html')) loadStationMonitoring();
+    const tableObserver = new MutationObserver(() => labelMobileTables());
+    document.querySelectorAll('table tbody').forEach(tbody => tableObserver.observe(tbody, {childList:true, subtree:true}));
   });
 
   async function loadStationMonitoring(){
@@ -105,10 +119,13 @@
       }).join('')||'<tr><td colspan="6">درخواستی برای جایگاه‌های شما ثبت نشده است.</td></tr>';
       table.querySelectorAll('[data-action]').forEach(btn=>btn.addEventListener('click',()=>performFaultAction(btn)));
       table.querySelectorAll('[data-detail]').forEach(btn=>btn.addEventListener('click',()=>showFaultDetail(btn.dataset.detail)));
+      const q=($('.search-box input')?.value||'').trim().toLowerCase();
+      if(q) table.querySelectorAll('tr').forEach(row=>row.hidden=!row.textContent.toLowerCase().includes(q));
     }catch(e){table.innerHTML=`<tr><td colspan="6">${esc(e.message)}</td></tr>`;}
   }
   async function showFaultDetail(id){
-    let modal=document.getElementById('faultDetailModal');if(!modal){modal=document.createElement('div');modal.id='faultDetailModal';modal.style.cssText='position:fixed;inset:0;background:#10182899;z-index:9999;display:none;align-items:center;justify-content:center;padding:18px';modal.innerHTML='<section style="background:white;border-radius:16px;max-width:850px;width:100%;max-height:88vh;overflow:auto;padding:22px;direction:rtl"><div style="display:flex;justify-content:space-between;align-items:center"><h2 id="faultDetailTitle">جزئیات خرابی</h2><button id="faultDetailClose" class="status-pill">بستن</button></div><div id="faultDetailBody">در حال دریافت…</div></section>';document.body.appendChild(modal);modal.querySelector('#faultDetailClose').onclick=()=>modal.style.display='none';modal.addEventListener('click',e=>{if(e.target===modal)modal.style.display='none'})}modal.style.display='flex';const body=modal.querySelector('#faultDetailBody');body.textContent='در حال دریافت جزئیات، گزارش تعمیر و تاریخچه…';try{const [fp,hp,ap]=await Promise.all([api('/faults'),api(`/faults/${id}/history`),api(`/faults/${id}/actions`)]);const f=(fp.faults||[]).find(x=>Number(x.id)===Number(id));if(!f)throw Error('خرابی در دسترس نیست');modal.querySelector('#faultDetailTitle').textContent=`جزئیات مأموریت #${fa(id)}`;const actions=ap||[],timeline=hp.timeline||[];body.innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:14px 0"><div><b>تجهیز</b><p>${esc(f.equipment_type)}</p></div><div><b>وضعیت</b><p>${esc(statusText(f))}</p></div><div><b>تعمیرکار</b><p>${esc(f.technician_name||'تخصیص نیافته')}</p></div><div><b>اولویت</b><p>${esc(f.priority||'عادی')}</p></div><div><b>زمان ثبت</b><p>${esc(f.created_at||'—')}</p></div></div><h3>شرح خرابی</h3><p>${esc(f.description)}</p><h3>گزارش اقدامات تعمیرکار</h3>${actions.length?actions.map(a=>`<article style="padding:12px;border:1px solid #eaecf0;border-radius:10px;margin:8px 0"><b>${esc(a.technician_name||'تعمیرکار')}</b><p>${esc(a.action_description)}</p><small>${esc(a.notes||'بدون توضیح')} · ${esc(a.performed_at||'')}</small></article>`).join(''):'<p>هنوز گزارشی از تعمیر ثبت نشده است.</p>'}<h3>تاریخچه عملیات</h3>${timeline.length?timeline.map(x=>`<div style="padding:9px;border-bottom:1px solid #eaecf0"><b>${esc(x.title||x.event)}</b><p>${esc(x.details||'')}</p><small>${esc(x.actor_name||'')} · ${esc(x.created_at||'')}</small></div>`).join(''):'<p>تاریخچه‌ای ثبت نشده است.</p>'}`;}catch(e){body.textContent='خطا در دریافت جزئیات: '+e.message}}
+    let modal=document.getElementById('faultDetailModal');if(!modal){modal=document.createElement('div');modal.id='faultDetailModal';modal.style.cssText='position:fixed;inset:0;background:#10182899;z-index:9999;display:none;align-items:center;justify-content:center;padding:18px';modal.innerHTML='<section style="background:white;border-radius:16px;max-width:850px;width:100%;max-height:88vh;overflow:auto;padding:22px;direction:rtl"><div style="display:flex;justify-content:space-between;align-items:center"><h2 id="faultDetailTitle">جزئیات خرابی</h2><button id="faultDetailClose" class="status-pill">بستن</button></div><div id="faultDetailBody">در حال دریافت…</div></section>';document.body.appendChild(modal);modal.querySelector('#faultDetailClose').onclick=()=>modal.style.display='none';modal.addEventListener('click',e=>{if(e.target===modal)modal.style.display='none'})}modal.style.display='flex';const body=modal.querySelector('#faultDetailBody');body.textContent='در حال دریافت جزئیات، گزارش تعمیر و تاریخچه…';try{const [fp,hp,ap]=await Promise.all([api('/faults'),api(`/faults/${id}/history`),api(`/faults/${id}/actions`)]);const f=(fp.faults||[]).find(x=>Number(x.id)===Number(id));if(!f)throw Error('خرابی در دسترس نیست');modal.querySelector('#faultDetailTitle').textContent=`جزئیات مأموریت #${fa(id)}`;const actions=ap||[],timeline=hp.timeline||[];const decide=f.workflow_status==='WAITING_CONFIRMATION'?`<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px"><button class="status-pill pill-ok" data-action="confirm" data-id="${f.id}">تأیید نهایی تعمیر</button><button class="status-pill pill-warn" data-action="reopen" data-id="${f.id}">عدم تأیید</button></div>`:'';body.innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:14px 0"><div><b>تجهیز</b><p>${esc(f.equipment_type)}</p></div><div><b>وضعیت</b><p>${esc(statusText(f))}</p></div><div><b>تعمیرکار</b><p>${esc(f.technician_name||'تخصیص نیافته')}</p></div><div><b>اولویت</b><p>${esc(f.priority||'عادی')}</p></div><div><b>زمان ثبت</b><p>${esc(f.created_at||'—')}</p></div></div><h3>شرح خرابی</h3><p>${esc(f.description)}</p><h3>گزارش اقدامات تعمیرکار</h3>${actions.length?actions.map(a=>`<article style="padding:12px;border:1px solid #eaecf0;border-radius:10px;margin:8px 0"><b>${esc(a.technician_name||'تعمیرکار')}</b><p>${esc(a.action_description)}</p><small>${esc(a.notes||'بدون توضیح')} · ${esc(a.performed_at||'')}</small></article>`).join(''):'<p>هنوز گزارشی از تعمیر ثبت نشده است.</p>'}<h3>تاریخچه عملیات</h3>${timeline.length?timeline.map(x=>`<div style="padding:9px;border-bottom:1px solid #eaecf0"><b>${esc(x.title||x.event)}</b><p>${esc(x.details||'')}</p><small>${esc(x.actor_name||'')} · ${esc(x.created_at||'')}</small></div>`).join(''):'<p>تاریخچه‌ای ثبت نشده است.</p>'}${decide}`;body.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('click',()=>performFaultAction(b)));}catch(e){body.textContent='خطا در دریافت جزئیات: '+e.message}}
+  window.showFaultDetail = showFaultDetail;
   async function performFaultAction(btn){
     const id=btn.dataset.id, action=btn.dataset.action;
     let path=`/faults/${id}/approve`, body={};
@@ -117,7 +134,58 @@
     if(action==='reopen'){path=`/faults/${id}/reject-completion`;body={reason:prompt('دلیل عدم تأیید اتمام را وارد کنید:')||'نیاز به ادامه تعمیر دارد.'};}
     if((action==='reject'||action==='reopen')&&!body.reason)return;
     btn.disabled=true;
-    try{await api(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});await loadFaults();}
+    try{await api(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const modal=document.getElementById('faultDetailModal');if(modal)modal.style.display='none';if(location.pathname.endsWith('/faults.html'))await loadFaults();}
     catch(e){alert(e.message);btn.disabled=false;}
   }
+})();
+
+// داده‌های زنده صفحه‌های تکنسین‌ها، تاریخچه و شمارنده خرابی
+(() => {
+  const page = location.pathname.split('/').pop();
+  if (!['calendar.html', 'maint-history.html', 'faults.html'].includes(page)) return;
+  const body = document.querySelector('main tbody');
+  const pill = document.querySelector('.system-health-pill');
+  const fa = n => n.toLocaleString('fa-IR');
+  const esc = v => String(v || '—').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  const api = async path => {
+    const r = await fetch(path, {headers: {Authorization: 'Bearer ' + sessionStorage.getItem('sookhtyar_access_token')}});
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.status);
+    return r.json();
+  };
+  const active = f => !['COMPLETED', 'REJECTED', 'CANCELLED'].includes(f.workflow_status) && f.status !== 'COMPLETED';
+  const rows = (list, cols, empty) => list.length ? list.join('') : `<tr><td colspan="${cols}">${empty}</td></tr>`;
+  if (page !== 'faults.html' && body) body.innerHTML = '';
+  if (pill) pill.textContent = 'در حال دریافت…';
+
+  async function load() {
+    try {
+      const faults = (await api('/faults')).faults || [];
+      if (page === 'faults.html') {
+        if (pill) pill.textContent = `${fa(faults.filter(active).length)} خرابی فعال`;
+      } else if (page === 'calendar.html') {
+        const all = (await api('/station-technicians')).technicians || [];
+        const techs = [...new Map(all.map(t => [t.id, t])).values()];
+        let busy = 0, free = 0;
+        const list = techs.map(t => {
+          const jobs = faults.filter(f => active(f) && f.assigned_technician_id === t.id);
+          const state = !t.is_active || !t.has_active_account ? 'غیرفعال' : jobs.length ? `در حال انجام ${fa(jobs.length)} مأموریت` : 'آزاد';
+          if (state === 'آزاد') free++; else if (state !== 'غیرفعال') busy++;
+          return `<tr><td>${esc(t.full_name)}</td><td>${esc(t.specialty)}</td><td>${jobs.map(f => `${esc(f.description)} (#${f.id})`).join('<br>') || '—'}</td><td>${jobs.map(f => esc(f.technician_assigned_at)).join('<br>') || '—'}</td><td><span class="${jobs.length ? 'badge-repair' : 'badge-done'}">${state}</span></td></tr>`;
+        });
+        body.innerHTML = rows(list, 5, 'تکنسینی برای این جایگاه ثبت نشده است.');
+        if (pill) pill.textContent = `${fa(busy)} تکنسین فعال، ${fa(free)} تکنسین آزاد`;
+      } else {
+        const done = faults.filter(f => f.workflow_status === 'COMPLETED' || f.status === 'COMPLETED');
+        body.innerHTML = rows(done.map(f => `<tr><td><span class="code-badge">#${f.id}</span></td><td>${esc(f.equipment_type)}</td><td>تعمیر: ${esc(f.description)}</td><td>${esc(f.last_technician_name)}</td><td>ثبت: ${esc(f.created_at)}</td><td><span class="badge-done">تمام شده</span> <button class="status-pill" data-detail="${f.id}">جزئیات و گزارش</button></td></tr>`), 6, 'هنوز تعمیر تکمیل‌شده‌ای ثبت نشده است.');
+        body.querySelectorAll('[data-detail]').forEach(b => b.addEventListener('click', () => window.showFaultDetail(b.dataset.detail)));
+        const head = document.querySelectorAll('main thead th')[4];
+        if (head) head.textContent = 'تاریخ ثبت خرابی';
+        if (pill) pill.textContent = `${fa(done.length)} تعمیر تکمیل‌شده`;
+      }
+    } catch (e) {
+      if (pill) pill.textContent = 'خطا در دریافت: ' + e.message;
+    }
+  }
+  load();
+  setInterval(load, 30000);
 })();

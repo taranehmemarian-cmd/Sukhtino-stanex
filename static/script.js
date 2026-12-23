@@ -310,6 +310,17 @@ document.getElementById("maintenancePlanForm")
         );
       }
 
+      const planAssetId = Number(document.getElementById("maintenanceAssetInput").value);
+      const planId = maintenanceEditingPlanId || result.plan_id || result.id;
+      if (planAssetId) {
+        const linked = await fetch(`${API_URL}/maintenance/plans/${planId}/asset`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ asset_id: planAssetId })
+        }).catch(() => null);
+        if (!linked || !linked.ok) alert("برنامه ذخیره شد، اما اتصال به تجهیز انجام نشد.");
+      }
+
       alert(
         maintenanceEditingPlanId
           ? "برنامه سرویس با موفقیت ویرایش شد."
@@ -1267,6 +1278,15 @@ document.getElementById("requestForm").addEventListener(
       );
 
       clearIdempotencyKey("create-fault");
+      const assetId = Number(document.getElementById("assetSelect").value);
+      if (assetId) {
+        const linked = await fetch(`${API_URL}/faults/${result.fault_id}/asset`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ asset_id: assetId })
+        }).catch(() => null);
+        if (!linked || !linked.ok) alert("خرابی ثبت شد، اما اتصال به تجهیز انجام نشد.");
+      }
       this.reset();
       closeModal();
       await loadFaults();
@@ -3453,7 +3473,7 @@ function showApplication(user) {
   };
   document.getElementById("currentUserName").textContent = name;
   document.getElementById("currentUserRole").textContent =
-    currentAuthenticatedUser.is_platform_admin ? "مدیر کل سوخت‌یار" :
+    currentAuthenticatedUser.is_platform_admin ? "مدیر کل سوختینو" :
     (roleNames[currentAuthenticatedUser.role] || "حساب کاربری");
   const avatarEl = document.querySelector(".profile .avatar");
   if (avatarEl && name.trim()) {
@@ -3481,7 +3501,7 @@ function applyRoleNavigation() {
   const dashboardTechSection = document.getElementById("dashboardTechnicians")?.closest(".section");
   if (dashboardTechSection) dashboardTechSection.style.display = role === "service_manager" ? "" : "none";
   const dashboardTitle = document.querySelector("#dashboardPage .topbar h1");
-  if (dashboardTitle) dashboardTitle.textContent = ({ service_manager: "پیشخوان مدیر شرکت خدماتی", station_manager: "پیشخوان مدیر جایگاه", station_operator: "پیشخوان اپراتور جایگاه", technician: "پیشخوان تعمیرکار" })[role] || "پیشخوان سوخت‌یار";
+  if (dashboardTitle) dashboardTitle.textContent = ({ service_manager: "پیشخوان مدیر شرکت خدماتی", station_manager: "پیشخوان مدیر جایگاه", station_operator: "پیشخوان اپراتور جایگاه", technician: "پیشخوان تعمیرکار" })[role] || "پیشخوان سوختینو";
 }
 
 function initializeApplication() {
@@ -3928,3 +3948,70 @@ async function cancelSubscription(subscriptionId) {
     await loadSubscriptionData();
   } catch (error) { alert(error.message); }
 }
+
+// فهرست تجهیزات همان جایگاه برای فرم ثبت خرابی
+async function loadFaultAssets() {
+  const select = document.getElementById("assetSelect");
+  const stationId = document.getElementById("station").value;
+  select.length = 1;
+  if (!stationId) return;
+  const response = await fetch(`${API_URL}/equipment/assets?station_id=${encodeURIComponent(stationId)}`).catch(() => null);
+  if (!response || !response.ok) return;
+  for (const asset of (await response.json()).assets) {
+    select.add(new Option([asset.name, asset.code].filter(Boolean).join(" - "), asset.id));
+  }
+}
+document.getElementById("station").addEventListener("change", loadFaultAssets);
+document.getElementById("assetSelect").addEventListener("focus", function () { if (this.length === 1) loadFaultAssets(); });
+
+async function loadPlanAssets() {
+  const select = document.getElementById("maintenanceAssetInput");
+  const stationId = document.getElementById("maintenanceStationInput").value;
+  select.length = 1;
+  if (!stationId) return;
+  const response = await fetch(`${API_URL}/equipment/assets?station_id=${encodeURIComponent(stationId)}`).catch(() => null);
+  if (!response || !response.ok) return;
+  for (const asset of (await response.json()).assets) {
+    select.add(new Option([asset.name, asset.code].filter(Boolean).join(" - "), asset.id));
+  }
+}
+document.getElementById("maintenanceStationInput").addEventListener("change", loadPlanAssets);
+document.getElementById("maintenanceAssetInput").addEventListener("focus", function () { if (this.length === 1) loadPlanAssets(); });
+
+// تجهیزات قابل مشاهده برای کاربر جاری (دامنه دید سمت سرور)
+async function loadContractAssets() {
+  const box = document.getElementById("contractAssets");
+  const response = await fetch(`${API_URL}/equipment/assets`).catch(() => null);
+  if (!response || !response.ok) return;
+  const { assets } = await response.json();
+  box.textContent = assets.length ? "" : "تجهیزی ثبت نشده است.";
+  for (const asset of assets) {
+    const row = document.createElement("p");
+    row.textContent = [asset.station_id, asset.name, asset.brand, asset.model, asset.health].filter(Boolean).join(" | ") + " ";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "تاریخچه";
+    button.onclick = async () => {
+      const r = await fetch(`${API_URL}/equipment/assets/${asset.id}/history`);
+      if (!r.ok) return alert("دریافت تاریخچه ناموفق بود.");
+      const d = await r.json();
+      alert([
+        ...d.faults.map(f => `خرابی #${f.id} | ${f.description}`),
+        ...d.services.map(s => `سرویس | ${s.service_date} | ${s.result}`),
+        ...d.reports.map(p => `گزارش تعمیر | ${p.operations} | تست: ${p.test_result}`),
+        ...d.plans.map(x => `برنامه سرویس | ${x.next_service_date} | ${x.status}`),
+        ...d.changes.map(x => `تغییر | ${x.created_at} | ${x.event}`),
+        ...d.parts.map(p => `قطعه | ${p.name} × ${p.quantity}`)
+      ].join("\n") || "سابقه‌ای ثبت نشده است.");
+    };
+    row.append(button);
+    box.append(row);
+  }
+}
+document.getElementById("contractAssets").closest("section").addEventListener("mouseenter", function () {
+  if (!document.getElementById("contractAssets").childNodes.length) loadContractAssets();
+});
+document.addEventListener("click", () => setTimeout(() => {
+  const box = document.getElementById("contractAssets");
+  if (box.offsetParent && !box.childNodes.length) loadContractAssets();
+}, 0));

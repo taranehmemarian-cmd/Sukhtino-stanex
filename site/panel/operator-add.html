@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مدیریت امکانات و اپراتورها | سوختینو</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
+<link rel="stylesheet" href="panel.css?v=13"><link rel="stylesheet" href="../css/app-shell.css?v=13">
+<style>
+:root{--am-gold:#f5b81d;--am-bg:#0b0e14;--am-card:#151b26;--am-line:rgba(255,255,255,.09);--am-muted:#9aa8bb}
+*{box-sizing:border-box}body{display:block!important;min-height:100vh;width:100%;margin:0;background:var(--am-bg);color:#f8fafc;font-family:Vazirmatn,sans-serif;overflow-x:hidden}
+.am-page{width:100%;max-width:1440px;margin:0 auto;padding:28px clamp(16px,3vw,44px) 56px}
+.am-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+.am-title h1{font-size:clamp(22px,2.4vw,30px);margin:0 0 7px;font-weight:800}.am-title p{margin:0;color:var(--am-muted);font-size:13px}
+.am-back{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:11px 17px;border:1px solid rgba(245,184,29,.38);border-radius:12px;background:rgba(245,184,29,.12);color:#ffd76b;text-decoration:none;font:600 14px Vazirmatn;cursor:pointer;transition:.2s;white-space:nowrap}.am-back:hover{background:rgba(245,184,29,.22);transform:translateY(-1px)}
+.am-layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(300px,.85fr);gap:20px;align-items:start}
+.am-card{min-width:0;background:var(--am-card);border:1px solid var(--am-line);border-radius:18px;padding:clamp(17px,2vw,25px);box-shadow:0 12px 32px rgba(0,0,0,.16)}
+.am-card h2{font-size:18px;margin:0 0 7px}.am-sub{color:var(--am-muted);font-size:12px;margin:0 0 20px}
+.am-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}.am-field{display:flex;flex-direction:column;gap:7px;min-width:0}.am-field.full{grid-column:1/-1}.am-field label{font-size:13px;color:#dbe4ef;font-weight:600}
+.am-field input,.am-field select,.am-field textarea{width:100%;min-width:0;min-height:44px;padding:10px 12px;border-radius:10px;border:1px solid #303b4b;background:#0e141e;color:#f8fafc;font:14px Vazirmatn;outline:none}.am-field textarea{min-height:90px;resize:vertical}.am-field input:focus,.am-field select:focus,.am-field textarea:focus{border-color:var(--am-gold);box-shadow:0 0 0 3px rgba(245,184,29,.12)}
+.am-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:17px}.am-btn{border:0;border-radius:10px;padding:11px 18px;font:700 13px Vazirmatn;cursor:pointer;transition:.2s}.am-btn.primary{background:var(--am-gold);color:#171717}.am-btn.primary:hover{background:#ffcf43;transform:translateY(-1px)}.am-btn.secondary{background:#263244;color:#e5edf7;border:1px solid #3a475a}.am-btn:disabled{opacity:.55;cursor:wait}
+.am-table-wrap{width:100%;overflow-x:auto;border:1px solid var(--am-line);border-radius:12px}table{width:100%;border-collapse:collapse;min-width:620px;font-size:13px}th,td{padding:12px 13px;text-align:right;border-bottom:1px solid var(--am-line);white-space:nowrap}th{background:#101722;color:#cbd5e1;font-weight:700}td{color:#e5eaf1}tbody tr:last-child td{border-bottom:0}tbody tr:hover{background:rgba(255,255,255,.025)}
+.am-pill{display:inline-block;padding:4px 9px;border-radius:20px;font-size:11px;background:rgba(34,197,94,.12);color:#6ee7a0}.am-pill.off{background:rgba(148,163,184,.13);color:#cbd5e1}.am-empty{padding:24px;text-align:center;color:var(--am-muted);font-size:13px}.am-msg{margin:16px 0 0;padding:11px 14px;border-radius:10px;font-size:13px;display:none}.am-msg.show{display:block}.am-msg.ok{background:rgba(34,197,94,.12);color:#86efac}.am-msg.err{background:rgba(239,68,68,.12);color:#fca5a5}
+.am-section{margin-top:20px}.am-section:first-child{margin-top:0}.am-operator-card{margin-top:20px}.am-mini{padding:7px 11px;border-radius:8px;background:#263244;color:#f8fafc;border:1px solid #3a475a;font:12px Vazirmatn;cursor:pointer}.am-mini:hover{border-color:var(--am-gold)}
+@media(max-width:900px){.am-layout{grid-template-columns:1fr}.am-page{padding-top:20px}}
+@media(max-width:560px){.am-head{align-items:stretch}.am-back{width:100%}.am-form-grid{grid-template-columns:1fr}.am-field.full{grid-column:auto}.am-card{padding:16px}.am-title h1{font-size:21px}}
+</style>
+<link rel="stylesheet" href="../css/manager-sidebar.css?v=13">
+</head>
+<body hidden>
+<main class="am-page"><header class="am-head"><div class="am-title"><h1>ثبت اپراتور جدید</h1></div><a class="am-back" href="assets-operators.html">→ بازگشت</a></header><p id="opMsg" role="status"></p><section class="am-card"><h2>ثبت اپراتور جدید</h2><p class="am-sub">برای اپراتور جایگاه حساب کاربری ایجاد کنید.</p><form id="operatorForm"><div class="am-form-grid">
+<div class="am-field full"><label for="opName">نام و نام خانوادگی</label><input id="opName" required maxlength="120"></div>
+<div class="am-field"><label for="opUsername">نام کاربری</label><input id="opUsername" required minlength="3" maxlength="60" autocomplete="off"></div>
+<div class="am-field"><label for="opPhone">شماره همراه</label><input id="opPhone" inputmode="tel"></div>
+<div class="am-field full"><label for="opPassword">رمز اولیه</label><input id="opPassword" type="password" required minlength="8" autocomplete="new-password"></div>
+</div><div class="am-actions"><button class="am-btn primary" id="operatorSubmit" type="submit">ایجاد حساب اپراتور</button></div></form></section></main><script src="../js/manager-sidebar.js?v=13"></script>
+<script src="../js/auth.js?v=13" data-guard="station_manager" data-login="../login.html"></script><script>
+document.getElementById('operatorForm').addEventListener('submit',async e=>{e.preventDefault();const v=id=>document.getElementById(id).value,m=document.getElementById('opMsg'),b=e.submitter;b.disabled=true;
+try{const r=await fetch('/station-operators',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+sessionStorage.getItem('sookhtyar_access_token')},body:JSON.stringify({full_name:v('opName').trim(),username:v('opUsername').trim(),password:v('opPassword'),phone:v('opPhone').trim()||null})});
+const d=await r.json();if(!r.ok)throw Error(typeof d.detail==='string'?d.detail:'اطلاعات فرم را بررسی کنید.');e.target.reset();m.textContent=d.message||'حساب اپراتور ایجاد شد.';}catch(x){m.textContent=x.message}finally{b.disabled=false}});
+</script><script src="../js/app-shell.js?v=13"></script></body></html>
