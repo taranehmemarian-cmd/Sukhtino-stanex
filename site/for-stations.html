@@ -249,27 +249,29 @@
 
 <body class="stations-v2-page">
 
-<header class="home-header">
-  <div class="container home-nav">
-    <a class="home-brand" href="index.html">
-      <span class="brand-symbol">SY</span>
-      <span>سوختینو</span>
+<header class="site-header home-header">
+  <div class="container nav">
+    <a class="brand" href="index.html" aria-label="سوختینو، محصول STANEX، صفحه اصلی">
+      <span class="brand-mark" aria-hidden="true"><img src="img/sukhtino-app-icon.webp" alt=""></span>
+      <span class="brand-lockup"><span class="brand-word">سوختینو</span><small>STANEX · SUKHTINO</small></span>
     </a>
-
-    <nav class="home-nav-links">
-      <a href="index.html">صفحه اصلی</a>
-      <a href="features.html">امکانات</a>
-      <a href="how-it-works.html">راهکارها</a>
-      <a href="for-stations.html" class="active">ویژه جایگاه‌ها</a>
-      <a href="for-companies.html">ویژه شرکت‌ها</a>
-      <a href="about.html">درباره ما</a>
-      <a href="contact.html">تماس با ما</a>
+    <button class="nav-toggle" aria-label="باز کردن منو" aria-expanded="false" aria-controls="nav-menu"><span></span><span></span><span></span></button>
+    <nav id="nav-menu" class="nav-menu">
+      <ul class="nav-links">
+        <li><a href="index.html">خانه</a></li>
+        <li><a href="features.html">قابلیت‌ها</a></li>
+        <li><a href="how-it-works.html">نحوه کار</a></li>
+        <li><a href="tariffs.html">تعرفه‌ها</a></li>
+        <li><a href="for-stations.html" aria-current="page">جایگاه‌ها</a></li>
+        <li><a href="for-companies.html">شرکت‌ها</a></li>
+        <li><a href="about.html">درباره ما</a></li>
+        <li><a href="contact.html">تماس با ما</a></li>
+      </ul>
+      <div class="nav-actions">
+        <a class="btn btn-yellow btn-sm" href="login.html">ورود به سامانه 
+          <span aria-hidden="true"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.6" style="vertical-align:-.125em"><path d="M7 17 17 7M8 7h9v9"/></svg></span></a>
+      </div>
     </nav>
-
-    <div class="home-nav-actions">
-      <a href="login.html" class="btn btn-outline">ورود</a>
-      <a href="register.html" class="btn btn-yellow">ثبت‌نام</a>
-    </div>
   </div>
 </header>
 
@@ -548,23 +550,31 @@
 </main>
 
 
-<footer class="home-footer">
-  <div class="container home-footer-content">
-    <div>
-      <a class="home-brand" href="index.html">
-        <span class="brand-symbol">SY</span>
-        <span>سوختینو</span>
-      </a>
-      <p>سامانه مدیریت هوشمند خدمات و تعمیرات جایگاه‌های سوخت</p>
-    </div>
-
-    <div class="home-footer-links">
-      <a href="for-stations.html">ویژه جایگاه‌ها</a>
-      <a href="for-companies.html">ویژه شرکت‌ها</a>
-      <a href="features.html">امکانات</a>
+<footer class="site-footer home-footer">
+  <div class="container footer-main">
+    <div class="footer-brand">
+      <a class="brand" href="index.html" aria-label="سوختینو، محصول STANEX">
+      <span class="brand-mark" aria-hidden="true"><img src="img/sukhtino-app-icon.webp" alt=""></span>
+      <span class="brand-lockup"><span class="brand-word">سوختینو</span><small>STANEX · SUKHTINO</small></span>
+    </a>
+    <p>مدیریت هوشمند جایگاه‌های سوخت</p>
+  </div>
+    <nav class="footer-nav" aria-label="پیوندهای پایین صفحه">
+      <a href="index.html">خانه</a>
+      <a href="features.html">قابلیت‌ها</a>
       <a href="about.html">درباره ما</a>
       <a href="contact.html">تماس با ما</a>
+      <a href="pricing.html">تعرفه‌ها</a>
+    </nav>
+    <div class="footer-social">
+      <a href="contact.html" aria-label="تماس با STANEX">✉</a>
+      <a href="contact.html" aria-label="شبکه‌های اجتماعی">◎</a>
+      <a href="contact.html" aria-label="پشتیبانی">◌</a>
     </div>
+  </div>
+  <div class="container footer-bottom">
+    <span>© STANEX - تمامی حقوق محفوظ است.</span>
+    <span>سامانه مدیریت هوشمند جایگاه‌های سوخت</span>
   </div>
 </footer>
 

@@ -166,39 +166,27 @@
 <body class="home-page companies-v2-page">
     <header class="site-header home-header">
   <div class="container nav">
-
     <a class="brand" href="index.html" aria-label="سوختینو، محصول STANEX، صفحه اصلی">
       <span class="brand-mark" aria-hidden="true"><img src="img/sukhtino-app-icon.webp" alt=""></span>
       <span class="brand-lockup"><span class="brand-word">سوختینو</span><small>STANEX · SUKHTINO</small></span>
     </a>
-
-    <button class="nav-toggle"
-            type="button"
-            aria-label="باز کردن منو"
-            aria-expanded="false"
-            aria-controls="nav-menu">
-      <span></span>
-      <span></span>
-      <span></span>
-    </button>
-
+    <button class="nav-toggle" aria-label="باز کردن منو" aria-expanded="false" aria-controls="nav-menu"><span></span><span></span><span></span></button>
     <nav id="nav-menu" class="nav-menu">
       <ul class="nav-links">
-        <li><a href="index.html">صفحه اصلی</a></li>
+        <li><a href="index.html">خانه</a></li>
         <li><a href="features.html">قابلیت‌ها</a></li>
         <li><a href="how-it-works.html">نحوه کار</a></li>
+        <li><a href="tariffs.html">تعرفه‌ها</a></li>
         <li><a href="for-stations.html">جایگاه‌ها</a></li>
-        <li><a class="active" href="for-companies.html">شرکت‌های خدماتی</a></li>
+        <li><a href="for-companies.html" aria-current="page">شرکت‌ها</a></li>
         <li><a href="about.html">درباره ما</a></li>
         <li><a href="contact.html">تماس با ما</a></li>
       </ul>
-
       <div class="nav-actions">
-        <a class="btn btn-outline-light btn-sm" href="login.html">ورود</a>
-        <a class="btn btn-yellow btn-sm" href="register.html">ثبت‌نام</a>
+        <a class="btn btn-yellow btn-sm" href="login.html">ورود به سامانه 
+          <span aria-hidden="true"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.6" style="vertical-align:-.125em"><path d="M7 17 17 7M8 7h9v9"/></svg></span></a>
       </div>
     </nav>
-
   </div>
 </header>
 
@@ -255,15 +243,33 @@
     </section>
   </main>
 
-  <footer class="home-footer">
-    <div class="home-footer-content">
-      <a class="home-brand" href="index.html"><span class="home-brand-mark"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M5 28V5.8C5 4.25 6.25 3 7.8 3h10.4C19.75 3 21 4.25 21 5.8V28M3 28h20M8.5 8h8.8v7.2H8.5zM21 9h3.1l3.4 3.8V24c0 1.2-.8 2-2 2s-2-.8-2-2v-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 28v-5h5v5" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><span>سوختینو</span></a>
-      <div class="home-footer-links">
-        <a href="features.html">قابلیت‌ها</a><a href="for-stations.html">ویژه جایگاه‌ها</a><a href="for-companies.html">ویژه شرکت‌ها</a><a href="contact.html">تماس با ما</a>
-      </div>
-      <span class="footer-note">© سوختینو</span>
+  <footer class="site-footer home-footer">
+  <div class="container footer-main">
+    <div class="footer-brand">
+      <a class="brand" href="index.html" aria-label="سوختینو، محصول STANEX">
+      <span class="brand-mark" aria-hidden="true"><img src="img/sukhtino-app-icon.webp" alt=""></span>
+      <span class="brand-lockup"><span class="brand-word">سوختینو</span><small>STANEX · SUKHTINO</small></span>
+    </a>
+    <p>مدیریت هوشمند جایگاه‌های سوخت</p>
+  </div>
+    <nav class="footer-nav" aria-label="پیوندهای پایین صفحه">
+      <a href="index.html">خانه</a>
+      <a href="features.html">قابلیت‌ها</a>
+      <a href="about.html">درباره ما</a>
+      <a href="contact.html">تماس با ما</a>
+      <a href="pricing.html">تعرفه‌ها</a>
+    </nav>
+    <div class="footer-social">
+      <a href="contact.html" aria-label="تماس با STANEX">✉</a>
+      <a href="contact.html" aria-label="شبکه‌های اجتماعی">◎</a>
+      <a href="contact.html" aria-label="پشتیبانی">◌</a>
     </div>
-  </footer>
+  </div>
+  <div class="container footer-bottom">
+    <span>© STANEX - تمامی حقوق محفوظ است.</span>
+    <span>سامانه مدیریت هوشمند جایگاه‌های سوخت</span>
+  </div>
+</footer>
   
   <script src="js/home-v2.js?v=13"></script>
 
